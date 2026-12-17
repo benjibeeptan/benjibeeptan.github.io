@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ATAR career finder</title>
-<meta name="claude:search" content="A free step-by-step planner for NSW school leavers. Enter your ATAR or estimated ATAR, type in your HSC subjects and marks, say what you want from work and study, and at the end you get careers ranked for you across health, law, engineering, computing, teaching, science, design, media and finance, the 173 courses at Sydney, Canberra, Newcastle and Wollongong universities you can realistically get into (real 2026 UAC entry data, subject bonus points estimated), and a degree-to-job explorer showing what each degree leads to and what each job needs.">
+<meta name="claude:search" content="A free step-by-step planner for NSW school leavers. Enter your ATAR or estimated ATAR, type in your HSC subjects and marks, say what you want from work and study, and at the end you get careers ranked for you across health, law, engineering, computing, teaching, science, design, media, finance, creative and freelance work, and trades, the 173 courses at Sydney, Canberra, Newcastle and Wollongong universities you can realistically get into (real 2026 UAC entry data, subject bonus points estimated), and a degree-to-job explorer showing what each degree leads to and what each job needs.">
 <meta name="description" content="Enter your ATAR and HSC subjects to see which careers suit you and which of 173 NSW and ACT university courses you can realistically get into, from medicine and law to engineering, nursing, teaching and commerce. Real 2026 UAC data, cited pay, and what each degree leads to.">
 <meta name="keywords" content="ATAR calculator courses, what can I get into with my ATAR, career quiz Australia, which degree should I do, UAC selection rank 2027, HSC Plus calculator, careers from my degree, nursing ATAR NSW, engineering ATAR Sydney, law ATAR NSW, medicine UCAT ATAR">
 <meta name="author" content="Benjamin Tan">
@@ -200,7 +200,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
    <p class="fine" style="margin-top:18px">Nothing you type leaves this browser. Answers are kept on this device so you can come back.</p>
    <div id="restore"></div>
   </div>
-  <div class="prof" style="margin:0" aria-label="What it covers"><div><b>Courses</b><span class="v">173</span></div><div><b>Careers</b><span class="v">56</span></div><div><b>Universities</b><span class="v">10</span></div><div><b>Fields</b><span class="v">15</span></div><div><b>HSC subjects</b><span class="v">80+</span></div><div><b>Entry data</b><span class="v">2026</span></div></div>
+  <div class="prof" style="margin:0" aria-label="What it covers"><div><b>Courses</b><span class="v">173</span></div><div><b>Careers</b><span class="v" id="ncar">72</span></div><div><b>Universities</b><span class="v">10</span></div><div><b>Interests</b><span class="v" id="nint">18</span></div><div><b>HSC subjects</b><span class="v">80+</span></div><div><b>Entry data</b><span class="v">2026</span></div></div>
  </div>
 </section>
 
@@ -1305,6 +1305,7 @@ async function doRestore(){const m=$("rmsg"),f=$("rfile").files[0];let t=$("rtex
 $("restore").innerHTML=restoreHTML();
 document.addEventListener("click",e=>{const id=e.target.id;if(id==="savepdf")savePdf();else if(id==="copyb")copyBrief();else if(id==="rgo")doRestore()});
 
+$("ncar").textContent=ALL.length;$("nint").textContent=INTS.length;
 load();go(step===4&&!(parseFloat(S.atar)>0)?0:step);
 }
 </script>
