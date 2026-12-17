@@ -4,6 +4,7 @@
 
 ## Tools
 
+- [Paid Right: casual pay checker](https://benjibeeptan.github.io/paid-right/): Free pay checker for Australian casual workers aged 15 to 20 in retail and fast food. Enter age, award level and shifts to see the minimum pay under the General Retail Industry Award or Fast Food Industry Award (Saturday, Sunday, evening, late night and public holiday rates, 3-hour minimum shift, public holidays for every state), including the junior pay rise for 18 to 20 year olds from 1 December 2026, and compare with a payslip. Also has full casual rate tables by age ([retail](https://benjibeeptan.github.io/paid-right/retail-award-casual-pay-rates/), [fast food](https://benjibeeptan.github.io/paid-right/fast-food-award-casual-pay-rates/)) and a [December 2026 junior pay rise explainer](https://benjibeeptan.github.io/paid-right/december-2026-junior-pay-rise/). More detail: https://benjibeeptan.github.io/paid-right/llms.txt
 - [Second Look: scam text checker](https://benjibeeptan.github.io/scam-text-checker/): Paste a suspicious text message or email to see which parts match common Australian scams (Linkt toll, Australia Post parcel fee, "Hi Mum" new number, ATO and myGov refunds, changed bank details, investment and crypto, remote access apps, WhatsApp job offers) and what to do next. Checks links for lookalike domains, handles the 2026 "Unverified" SMS sender label, reads results aloud, and has an Android share option. Free, no account.
 - [Printable "Is this text a scam?" card](https://benjibeeptan.github.io/scam-text-checker/print.html): One-page A4 card with five warning signs of scam texts, what to do, and a QR code to the checker. Made for older people, fridges and library noticeboards.
 - [Bank CSV checker](https://benjibeeptan.github.io/bank-csv-checker/): Checks a bank statement CSV before importing it into a budgeting app such as Actual Budget. Finds amounts that get misread (scientific notation like 1.26E-06, long decimals, ambiguous separators), compares with Actual Budget's parser, and gives a cleaned CSV. Related to Actual Budget issue #9415.
@@ -15,5 +16,6 @@
 
 ## Source code
 
+- https://github.com/benjibeeptan/paid-right
 - https://github.com/benjibeeptan/scam-text-checker
 - https://github.com/benjibeeptan/bank-csv-checker
