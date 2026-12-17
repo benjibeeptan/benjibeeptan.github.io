@@ -55,7 +55,9 @@
 			e: !!(vars.event || goatcounter.event),
 			s: window.screen.width,
 			b: is_bot(),
-			// q (the page's query string) removed: it can hold text people shared into Second Look.
+			// q changed: the page's real query string is never sent (it can hold text shared into Second Look).
+			// Only a checked ?ref= name from a personal link is passed on, see below.
+			q: vars.q || '',
 		}
 
 		var rcb, pcb, tcb  // Save callbacks to apply later.
@@ -309,10 +311,20 @@
 
   var page = strip(location.pathname);
   function strip(u) { return String(u || "").split("#")[0].split("?")[0]; }
-  function send(path, title) { gc.count({ path: path, title: title, event: true, referrer: "" }); }
+  // Personal links: if Ben sent someone a link ending in ?ref=name, that name is counted
+  // with their visit, scroll and clicks for as long as the tab stays open (sessionStorage,
+  // not a cookie). Only short plain names are accepted.
+  var who = "";
+  try {
+    var r = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[a-z0-9-]{1,20}$/i.test(r)) { who = r.toLowerCase(); sessionStorage.setItem("gc_ref", who); }
+    else who = sessionStorage.getItem("gc_ref") || "";
+  } catch (e) {}
+  var tag = who ? " (" + who + ")" : "";
+  function send(path, title) { gc.count({ path: path + tag, title: title + tag, event: true, referrer: "" }); }
 
   function start() {
-    gc.count();  // the page view
+    gc.count(who ? { q: "?ref=" + who + "&campaign=" + who } : {});  // the page view
 
     // Scroll depth: one event per mark per page view, only on pages taller than the screen.
     var marks = [25, 50, 75, 100], next = 0, ticking = false;

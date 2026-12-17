@@ -48,6 +48,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <li>Rough country, browser, device type and screen size, worked out once and stored only as totals</li>
 <li>How far down a page people scroll (25%, 50%, 75% or the bottom)</li>
 <li>Which outside website someone leaves to, by domain only (for example fairwork.gov.au)</li>
+<li>If I sent you a personal link (one ending in <code>?ref=</code> and a name), that name is counted with your visit, so I can see if friends opened what I sent. Remove that part of the link if you'd rather not</li>
 </ul>
 
 <h2>What never gets collected</h2>
@@ -60,7 +61,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <p>Nothing is sold or shared, and there are no ads.</p>
 
 <h2>How it works</h2>
-<p>The counter is <a href="https://www.goatcounter.com">GoatCounter</a>, an open source counter that stores totals, not people. Its script is hosted on this site rather than loaded from somewhere else, and I removed the part that sends the page's web address extras (the bit after a "?"), because that can hold text shared into Second Look. You can read the whole script at <a href="/analytics.js">/analytics.js</a>. GoatCounter explains why it doesn't need a cookie banner on its <a href="https://www.goatcounter.com/gdpr">GDPR page</a>.</p>
+<p>The counter is <a href="https://www.goatcounter.com">GoatCounter</a>, an open source counter that stores totals, not people. Its script is hosted on this site rather than loaded from somewhere else, and I changed it so it never sends the extra part of a web address (the bit after a "?"), because that can hold text shared into Second Look. The only exception is a personal link name, as above. You can read the whole script at <a href="/analytics.js">/analytics.js</a>. GoatCounter explains why it doesn't need a cookie banner on its <a href="https://www.goatcounter.com/gdpr">GDPR page</a>.</p>
 <p>Because no one can be identified from these counts, they aren't personal information under the Australian Privacy Act.</p>
 
 <h2>Switching it off</h2>
