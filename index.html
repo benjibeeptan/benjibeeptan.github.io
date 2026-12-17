@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benjamin Tan: free tools for scam texts and bank CSV imports</title>
+<meta name="description" content="Projects by Benjamin Tan, Sydney: Second Look, a free scam text checker for Australians, and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps.">
+<meta name="author" content="Benjamin Tan">
+<link rel="canonical" href="https://benjibeeptan.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Benjamin Tan: projects">
+<meta property="og:description" content="Free browser tools: a scam text checker for Australians and a bank CSV checker for budgeting apps.">
+<meta property="og:url" content="https://benjibeeptan.github.io/">
+<meta property="og:image" content="https://benjibeeptan.github.io/scam-text-checker/og.png">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500&family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Person",
+   "@id": "https://benjibeeptan.github.io/#ben",
+   "name": "Benjamin Tan",
+   "url": "https://benjibeeptan.github.io/",
+   "sameAs": [
+    "https://github.com/benjibeeptan"
+   ],
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Sydney",
+    "addressCountry": "AU"
+   },
+   "knowsAbout": [
+    "web development",
+    "scam prevention",
+    "personal finance tools",
+    "accessibility"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://benjibeeptan.github.io/#site",
+   "url": "https://benjibeeptan.github.io/",
+   "name": "Benjamin Tan's projects",
+   "inLanguage": "en-AU",
+   "author": {
+    "@id": "https://benjibeeptan.github.io/#ben"
+   }
+  },
+  {
+   "@type": "ItemList",
+   "name": "Projects",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "url": "https://benjibeeptan.github.io/scam-text-checker/",
+     "name": "Second Look: scam text checker"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "url": "https://benjibeeptan.github.io/bank-csv-checker/",
+     "name": "Bank CSV checker"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{--bg:#1c1a15;--ink:#f3eee2;--soft:#c9c1ae;--card:#26231c;--rule:#3d382d;--red:#ff8a7a;--blue:#9fc0ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(5vw,16px)}
+header{padding:72px 0 40px}
+h1{font:800 clamp(2.4rem,7vw,4.6rem)/1 "Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 16px}
+.lede{font-size:1.2rem;color:var(--soft);max-width:60ch;margin:0}
+.projects{display:grid;gap:20px;padding-bottom:48px}
+article{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:820px){article{grid-template-columns:1fr}}
+article h2{font:800 clamp(1.5rem,3vw,2.1rem)/1.1 "Atkinson Hyperlegible Next",system-ui,sans-serif;margin:0 0 10px}
+article p{margin:0 0 12px;color:var(--soft)}
+.problem{font:500 .9rem/1.4 "Atkinson Hyperlegible Mono",monospace;color:var(--red);margin:0 0 10px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;text-decoration:none}
+.links a.go{background:var(--ink);color:var(--bg)}
+.links a.src{border:1.5px solid var(--soft);color:var(--ink)}
+.links a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+article img{width:100%;border-radius:12px;display:block;border:1px solid var(--rule)}
+.other{border-top:1px solid var(--rule);padding:28px 0 56px;color:var(--soft)}
+.other h2{font:800 1.3rem "Atkinson Hyperlegible Next",system-ui,sans-serif;color:var(--ink);margin:0 0 10px}
+.other a{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Benjamin Tan</h1>
+  <p class="lede">I'm a 2026 graduate in Sydney. I build small, free tools for problems people are already talking about publicly, using AI coding tools. Everything here runs in your browser, so nothing you type is sent anywhere.</p>
+</header>
+<main class="projects">
+  <article>
+    <div>
+      <p class="problem">Australians reported $2.18b in scam losses in 2025</p>
+      <h2>Second Look: scam text checker</h2>
+      <p>Paste a text or email you're unsure about. It marks the parts that match common Australian scams, such as toll and parcel fees, “Hi Mum” texts, fake ATO refunds and changed bank details, then explains what to do next.</p>
+      <p>Built for older people: big adjustable text, one-tap paste, read-aloud results, an Android share option and a printable QR card.</p>
+      <div class="links"><a class="go" href="/scam-text-checker/">Check a message</a><a class="src" href="/scam-text-checker/print.html">Printable card</a><a class="src" href="https://github.com/benjibeeptan/scam-text-checker">Source code</a></div>
+    </div>
+    <img src="/scam-text-checker/og.png" alt="Second Look share image: got a text you're not sure about?" width="1200" height="630" loading="lazy">
+  </article>
+  <article>
+    <div>
+      <p class="problem">Actual Budget issue #9415: CSV import crash</p>
+      <h2>Bank CSV checker</h2>
+      <p>Some bank exports use long decimals or scientific notation, and budgeting apps misread them. In one public report, -18.82 became -18,818,689,242,668 and crashed the app. This tool finds those rows and gives you a cleaned file.</p>
+      <div class="links"><a class="go" href="/bank-csv-checker/">Check a CSV</a><a class="src" href="https://github.com/benjibeeptan/bank-csv-checker">Source code</a></div>
+    </div>
+    <img src="/bank-csv-checker/og.png" alt="Bank CSV checker share image: check your bank CSV before you import it" width="1200" height="630" loading="lazy">
+  </article>
+</main>
+<section class="other">
+  <h2>Also</h2>
+  <p>Eco Desk, an HSC Economics revision site I built and shared with my year group. Tutoring with Art of Smart. Code at <a href="https://github.com/benjibeeptan">github.com/benjibeeptan</a>.</p>
+</section>
+</div>
+</body>
+</html>
