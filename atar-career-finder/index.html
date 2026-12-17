@@ -98,6 +98,11 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 .restore input[type=file]::file-selector-button:hover{background:var(--fg);color:var(--bg)}
 .restore summary{cursor:pointer;font-weight:700}
 footer a{color:inherit;text-underline-offset:3px}footer a:hover{color:var(--fg)}
+.resbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+.resbar.end{margin:48px 0 0;padding-top:28px;border-top:1px solid var(--line)}
+.btn.big{min-height:54px;padding:0 26px;font-size:1.05rem}
+.btn.restart{border-color:var(--hot);color:var(--hot)}
+.btn.restart:hover{background:var(--hot);color:var(--bg);border-color:var(--hot)}
 
 [tabindex="-1"]:focus{outline:none}
 .field{margin:0 0 26px}.field>p{font-weight:600;margin:0 0 10px}
@@ -1150,12 +1155,13 @@ function coursesFor(fields,n){return D.rows.filter(o=>o.c[12].split(" ").some(f=
 function results(){D=compute();cur=0;const t=D.RT[0],R=D.rows;
  const best=R.reduce((m,r)=>Math.max(m,r.R),D.atar),n1=R.filter(r=>r.s===1).length,n2=R.filter(r=>r.s===2).length;
  $("res").innerHTML=`<p class="steplab"><b>Results</b> ${ALL.length} careers · ${R.length} courses in your area</p>
+ <div class="resbar"><button class="btn big" type="button" data-go="1">Change answers</button><button class="btn big restart" type="button" data-reset>&#8634; Start over</button></div>
  <div class="res-head"><div><p class="kicker">Best-fit career for you</p><h2 id="h4" tabindex="-1">${esc(t.r.name)}</h2></div><div><p class="stat hot"><span id="cnt" class="pop">${t.f}</span>%</p><p class="soft" style="margin:4px 0 0">fit with your marks and answers. ${esc(t.r.fam)}.</p></div></div>
  <div class="prof stagger"><div><b>ATAR</b><span class="v">${D.atar?D.atar.toFixed(2):"–"}</span></div><div><b>Best selection rank</b><span class="v">${best?best.toFixed(2):"–"}</span></div><div><b>Strong chance</b><span class="v">${n1}</span></div><div><b>In range</b><span class="v">${n2}</span></div><div><b>Strong subjects</b>${D.strongSub.length?esc(lst(D.strongSub.slice(0,4))):"Add marks to see"}</div></div>
 ${keepHTML()}
  <div class="cols"><div><h3 style="margin-bottom:12px">Your top eight careers</h3><ol class="top8" id="t8">${D.RT.slice(0,8).map((x,i)=>`<li><button type="button" data-r="${i}" aria-current="${i===0}"><span class="n">0${i+1}</span><span><span class="nm">${esc(x.r.name)}</span><br><span class="fam">${esc(x.r.fam)}</span><span class="bar"><i style="width:${x.f}%"></i></span></span><span class="p">${x.f}</span></button></li>`).join("")}</ol>
  <details><summary>All ${ALL.length} careers, ranked</summary><table><tbody>${D.RT.map((x,i)=>`<tr><td class="fine">${i+1}</td><td><button type="button" class="linkbtn" data-r="${i}">${esc(x.r.name)}</button></td><td class="amt">${x.f}%</td></tr>`).join("")}</tbody></table></details>
- <div class="nav"><button class="btn" type="button" data-go="1">Change answers</button><button class="btn" type="button" id="reset">Start over</button></div></div>
+ </div>
  <div class="card" id="det" aria-live="polite"></div></div>
 
  <section class="sec" aria-labelledby="hx"><h2 id="hx">Degree to job, job to degree</h2><p class="lede soft">Pick a degree to see where it leads, or a job to see what people study to get there and which of those courses you can get into.</p>
@@ -1166,7 +1172,8 @@ ${keepHTML()}
  <section class="sec" aria-labelledby="hc"><h2 id="hc">Courses, sorted by your chances</h2><p class="soft" style="max-width:46em">The grey band runs from the lowest to the median selection rank offered on ATAR in Semester 1, 2026; the red line is you.</p>
  <div class="tog chips"><label><input type="checkbox" id="allc"${S.allc?" checked":""}><span>Include courses outside my interests and study length</span></label></div><div id="courses"></div></section>
 
- <section class="sec" aria-labelledby="hp"><h2 id="hp">Ways in that pay you, or skip a full degree</h2><p class="soft" style="max-width:46em">Mostly business and finance programs. 2027 intakes have closed for most; 2028 applications usually open between July and September 2027.</p><div class="cards" id="progs"></div></section>`;
+ <section class="sec" aria-labelledby="hp"><h2 id="hp">Ways in that pay you, or skip a full degree</h2><p class="soft" style="max-width:46em">Mostly business and finance programs. 2027 intakes have closed for most; 2028 applications usually open between July and September 2027.</p><div class="cards" id="progs"></div></section>
+ <div class="resbar end"><button class="btn big" type="button" data-go="1">Change answers</button><button class="btn big restart" type="button" data-reset>&#8634; Start over</button></div>`;
  drawDetail(0);drawCourses();drawProgs();
  const h=document.querySelector(".res-head h2");if(t.r.name.length>30)h.style.fontSize="clamp(2.1rem,5vw,4rem)";requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.add("squeeze")));
  
@@ -1205,7 +1212,7 @@ function load(){$("atar").value=S.atar||"";drawRows();drawWants()}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);return}
  const d=e.target.closest("[data-r]");if(d&&$("res").contains(d)){drawDetail(+d.dataset.r);if(!d.closest("#t8")||innerWidth<860)$("det").scrollIntoView({behavior:"smooth",block:"start"});return}
  if(e.target.id==="exbtn"){S=Object.assign({},EX,{rows:6,subs:EX.subs.map(x=>x.slice()),ints:EX.ints.slice()});load();go(4)}
- if(e.target.id==="reset"){S=Object.assign({subs:[],rows:6,ints:[]},DEF);try{localStorage.removeItem("acf2")}catch(_){}load();go(0)}});
+ if(e.target.closest("[data-reset]")){S=Object.assign({subs:[],rows:6,ints:[]},DEF);try{localStorage.removeItem("acf2")}catch(_){}load();go(0)}});
 $("srcs").innerHTML=Object.entries(SRC).map(([k,s])=>`<li id="s-${k}"><a href="${s.u}" rel="noopener">${esc(s.n)}</a></li>`).join("");
 const BRIEF_TOOL="acf";
 const SITE="https://benjibeeptan.github.io/atar-career-finder/";

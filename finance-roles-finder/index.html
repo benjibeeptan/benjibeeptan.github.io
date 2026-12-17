@@ -98,6 +98,11 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 .restore input[type=file]::file-selector-button:hover{background:var(--fg);color:var(--bg)}
 .restore summary{cursor:pointer;font-weight:700}
 footer a{color:inherit;text-underline-offset:3px}footer a:hover{color:var(--fg)}
+.resbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+.resbar.end{margin:48px 0 0;padding-top:28px;border-top:1px solid var(--line)}
+.btn.big{min-height:54px;padding:0 26px;font-size:1.05rem}
+.btn.restart{border-color:var(--hot);color:var(--hot)}
+.btn.restart:hover{background:var(--hot);color:var(--bg);border-color:var(--hot)}
 
 [tabindex="-1"]:focus{outline:none}
 .intro-list{list-style:none;padding:0;margin:0;font:500 .9rem/1.4 var(--mono)}
@@ -183,6 +188,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
  <div class="field"><p id="l-mm">My marks, as</p><div class="chips" role="radiogroup" aria-labelledby="l-mm" id="mm"></div>
   <div id="mbox"></div><p class="hint" id="mhint"></p></div>
  <div class="field"><p id="l-ml">Highest maths I've done (or am doing)</p><div class="chips" role="radiogroup" aria-labelledby="l-ml" id="ml"></div></div>
+ <div class="field"><p id="l-deg">Degrees you could see yourself studying</p><p class="hint" style="margin:-4px 0 10px">Optional. Pick any. It nudges results towards them, it doesn't rule anything out.</p><div class="chips" role="group" aria-labelledby="l-deg" id="deg"></div></div>
  <div class="nav"><button class="btn" type="button" data-go="0">Back</button><button class="btn go" type="button" data-go="2">Next: skills</button></div>
 </section>
 
@@ -607,7 +613,9 @@ try{const v=JSON.parse(localStorage.getItem("frf2"));if(v&&v.S){S=v.S;step=v.ste
 const save=()=>{try{localStorage.setItem("frf2",JSON.stringify({S,step}))}catch(e){}};
 
 const chips=(name,opts,cur)=>opts.map(o=>`<label><input type="radio" name="${name}" value="${o[0]}"${String(cur)===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("");
+const DEG=[["comm","Commerce or business",["comm","bus"]],["fin","Finance",["fin"]],["acc","Accounting",["acc"]],["econ","Economics",["econ","ppe"]],["act","Actuarial studies",["act"]],["data","Maths, stats or data science",["data"]],["law","Law",["law"]],["prop","Property",["prop"]],["other","Something else (science, engineering, arts)",[]],["unsure","Not sure yet",[]]];
 function drawMarks(){
+ $("deg").innerHTML=DEG.map(d=>`<label><input type="checkbox" value="${d[0]}"${(S.deg||[]).includes(d[0])?" checked":""}><span>${esc(d[1])}</span></label>`).join("");
  $("stage").innerHTML=chips("stage",STAGE,S.stage);
  $("mm").innerHTML=chips("mm",MM,S.mm);
  $("ml").innerHTML=chips("ml",ML,S.ml);
@@ -624,7 +632,7 @@ function item(x){const sc=SC[x[1]],v=S[x[0]];return `<div class="item" role="rad
 $("srcs").innerHTML=Object.entries(SRC).map(([k,s])=>`<li id="s-${k}"><a href="${s.u}" rel="noopener">${esc(s.n)}</a></li>`).join("");
 drawMarks();
 
-document.addEventListener("change",e=>{const t=e.target;if(t.type!=="radio")return;
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="checkbox"&&t.closest("#deg")){S.deg=[...document.querySelectorAll("#deg input:checked")].map(x=>x.value);save();return}if(t.type!=="radio")return;
  if(["stage","mm","ml","band"].includes(t.name)){S[t.name]=t.value;if(t.name==="mm"){delete S.mv;drawMarks();const mv=$("mv");if(mv)mv.focus()}
   if(t.name==="stage"&&!S.mm){S.mm={y11:"eatar",y12:"eatar",done:"atar",uni:"wam"}[t.value];drawMarks()}}
  else S[t.name]=+t.value;save();count()});
@@ -647,6 +655,7 @@ function traits(){const s={},c={};for(const k in TR){s[k]=0;c[k]=0}
 function score(){const s=traits(),a=acad(),ml=S.ml!=null?+S.ml:null,now=S.wa_now;
  return ROLES.map(r=>{let num=0,den=0,parts=[];for(const k in r.w){num+=r.w[k]*s[k];den+=Math.abs(r.w[k])*2;parts.push([k,r.w[k]*s[k]])}
   let f=den?50+65*num/den:50;const flags=[];
+  const dg=(S.deg||[]).flatMap(k=>(DEG.find(d=>d[0]===k)||[,,[]])[2]);if(dg.length){if(r.t2.fields.some(x=>dg.includes(x))){f+=7;flags.push(["Fits a degree you said you'd consider.",1])}else f-=3}
   if(r.t2.ext1&&ml!=null&&ml<3){f-=ml<2?16:9;flags.push(["Assumes Maths Extension 1 level. You can catch up with bridging courses, but first year is harder.",0])}
   if(a!=null){const need=r.t2.diff>=4?88:r.t2.diff>=3?78:0;if(need&&a<need){const p=Math.min(14,(need-a)*1.2);f-=p;flags.push([`Very competitive entry. Most hires come from degrees with high cut-offs or a strong uni average, and your marks look about ${Math.round(need-a)} ATAR points under that. Possible, but plan a second option.`,0])}
    else if(need)flags.push(["Your marks are in the range these employers usually hire from.",1])}
@@ -660,13 +669,15 @@ function results(){R=score();cur=0;const t=R[0],s=traits();
  const sk=IT.filter(x=>x[1]==="skill"&&S[x[0]]>=4).sort((a,b)=>S[b[0]]-S[a[0]]).slice(0,3).map(x=>x[2].split(":")[0].split(" (")[0].toLowerCase());
  const wa=IT.filter(x=>x[1]==="want"&&S[x[0]]>=4).sort((a,b)=>S[b[0]]-S[a[0]]).slice(0,2).map(x=>x[2].replace(/,.*$/,"").toLowerCase());
  $("res").innerHTML=`<p class="steplab"><b>Results</b> Out of 22 roles</p>
+ <div class="resbar"><button class="btn big" type="button" data-go="1">Change answers</button><button class="btn big restart" type="button" data-reset>&#8634; Start over</button></div>
  <div class="res-head"><div><p class="kicker">Your strongest match</p><h2 id="h6" tabindex="-1"${t.r.name.length>34?' style="font-size:clamp(2.2rem,5vw,4.2rem)"':""}>${esc(t.r.name)}</h2></div><div><p class="stat fitbig"><span id="cnt" class="pop">${t.f}</span>%</p><p class="soft" style="margin:4px 0 0">fit, from your answers. ${esc(t.r.fam)}.</p></div></div>
  <div class="prof stagger"><div><b>Marks</b>${esc(markText())}</div><div><b>Maths</b>${S.ml!=null?esc(MNAME[+S.ml]):"Not given"}</div><div><b>Strongest skills</b>${sk.length?esc(lst(sk)):"None rated strong"}</div><div><b>Wants most</b>${wa.length?esc(lst(wa)):"Nothing rated high"}</div></div>
 ${keepHTML()}
  <div class="cols"><div><h3 style="margin-bottom:12px">Your top five</h3><ol class="top5" id="t5">${R.slice(0,5).map((x,i)=>`<li><button type="button" data-i="${i}" aria-current="${i===0}"><span class="n">0${i+1}</span><span><span class="nm">${esc(x.r.name)}</span><br><span class="fam">${esc(x.r.fam)}</span><span class="bar"><i style="width:${x.f}%"></i></span></span><span class="p">${x.f}</span></button></li>`).join("")}</ol>
  <details><summary>All 22 roles</summary><table class="all"><tbody>${R.map((x,i)=>`<tr><td>${i+1}</td><td><button type="button" data-i="${i}">${esc(x.r.name)}</button></td><td class="amt">${x.f}%</td></tr>`).join("")}</tbody></table></details>
- <div class="nav"><button class="btn" type="button" data-go="1">Change answers</button><button class="btn" type="button" id="reset">Start over</button></div></div>
- <div class="card" id="det" aria-live="polite"></div></div>`;
+ </div>
+ <div class="card" id="det" aria-live="polite"></div></div>
+ <div class="resbar end"><button class="btn big" type="button" data-go="1">Change answers</button><button class="btn big restart" type="button" data-reset>&#8634; Start over</button></div>`;
  detail(0);
  const h=document.querySelector(".res-head h2");requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.add("squeeze")));
  
@@ -688,7 +699,7 @@ function go(n){step=n;save();document.querySelectorAll(".step").forEach(s=>s.cla
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);return}
  const d=e.target.closest("[data-i]");if(d&&$("res").contains(d)){detail(+d.dataset.i);if(d.closest(".all")||innerWidth<860)$("det").scrollIntoView({behavior:"smooth",block:"start"})}
  if(e.target.id==="exbtn"){S=Object.assign({},EX);["skill","want","hate","how"].forEach(g=>$("g-"+g).innerHTML=IT.filter(x=>x[1]===g).map(item).join(""));drawMarks();go(6)}
- if(e.target.id==="reset"){S={};try{localStorage.removeItem("frf2")}catch(_){}["skill","want","hate","how"].forEach(g=>$("g-"+g).innerHTML=IT.filter(x=>x[1]===g).map(item).join(""));drawMarks();go(0)}});
+ if(e.target.closest("[data-reset]")){S={};try{localStorage.removeItem("frf2")}catch(_){}["skill","want","hate","how"].forEach(g=>$("g-"+g).innerHTML=IT.filter(x=>x[1]===g).map(item).join(""));drawMarks();go(0)}});
 const BRIEF_TOOL="frf";
 const SITE="https://benjibeeptan.github.io/finance-roles-finder/";
 function briefBuild(){const R=score(),t=R[0],s=traits();
@@ -702,7 +713,7 @@ function briefBuild(){const R=score(),t=R[0],s=traits();
  R.slice(0,5).forEach((x,i)=>{const r=x.r;blocks.push({h3:(i+1)+". "+r.name,tag:x.f+"% fit",ok:i===0},{p:r.what,soft:true},
   {kv:r.pay.map(p=>[p[0],p[1]+(SRC[p[2]]?"  (source)":""),srcU(p[2])]).concat([["What it takes",r.req],["How long",r.time],["The hard part",r.hard],["Hours",r.hrs]])},
   {p:"Path in: "+r.path.map((p,j)=>(j+1)+") "+p).join("  "),small:true});if(r.early)blocks.push({p:"Straight from school: "+r.early,small:true})});
- blocks.push({h:"Your answers"},{kv:[["Stage",(STAGE.find(x=>x[0]===S.stage)||[,"Not given"])[1]],["Marks",markText()],["Maths",S.ml!=null?MNAME[+S.ml]:"Not given"]]});
+ blocks.push({h:"Your answers"},{kv:[["Stage",(STAGE.find(x=>x[0]===S.stage)||[,"Not given"])[1]],["Marks",markText()],["Maths",S.ml!=null?MNAME[+S.ml]:"Not given"],["Degrees considered",(S.deg||[]).length?S.deg.map(k=>DEG.find(d=>d[0]===k)[1]).join(", "):"None picked"]]});
  [["skill","Skills (self-rated)"],["want","What you want"],["hate","What you'd hate"],["how","How you work"]].forEach(([g,n])=>{const a=ans(g);if(a.length)blocks.push({h3:n},{kv:a})});
  blocks.push({h:"All 22 roles, ranked"},{list:R.map(x=>[x.r.name,null,x.f+"%"]),num:true},
   {h:"Sources"},{list:Object.values(SRC).map(x=>[x.n,x.u])},
