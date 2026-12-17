@@ -215,14 +215,17 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
  <p class="steplab"><b>2 / 4</b> Wants</p>
  <h2 id="h2" tabindex="-1">What do you want from study and work?</h2>
  <div id="wants"></div>
- <div class="nav"><button class="btn" type="button" data-go="1">Back</button><button class="btn go" type="button" data-go="3">Next: interests</button></div>
+ <div class="nav"><button class="btn" type="button" data-go="1">Back</button><button class="btn go" type="button" data-go="3">Next: interests and work style</button></div>
 </section>
 
 <section class="step" data-s="3" aria-labelledby="h3">
- <p class="steplab"><b>3 / 4</b> Interests</p>
+ <p class="steplab"><b>3 / 4</b> Interests and work style</p>
  <h2 id="h3" tabindex="-1">What could you see yourself doing?</h2>
  <p class="lede soft">Pick as many as you like. Leave them all blank to see everything.</p>
  <div class="chips" id="ints" role="group" aria-labelledby="h3" style="margin-top:20px"></div>
+ <h3 style="margin-top:40px">How you want to work</h3>
+ <p class="fine" style="margin-top:4px">Optional. Each answer moves careers up or down.</p>
+ <div id="style"></div>
  <div class="nav"><button class="btn" type="button" data-go="2">Back</button><button class="btn go" type="button" data-go="4">See my results</button></div>
 </section>
 
@@ -241,6 +244,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </section>
 </main>
 <div class="wrap"><footer><span><a href="https://benjibeeptan.github.io/">Benjamin Tan</a>, Sydney &middot; <a href="https://benjibeeptan.github.io/">More projects</a> &middot; <a href="https://benjibeeptan.github.io/privacy/">Privacy</a></span><span>UAC data read December 2026</span></footer></div>
+<script src="/analytics.js" defer></script>
 
 <script>
 /* Shared data for the finance roles finder and the ATAR career finder.
@@ -892,7 +896,71 @@ const JOBS=[
 {id:"mktg",name:"Marketing professional",fam:"Business",f:["mkt","comm","bus","media"],wk:1957,hrs:42,slug:"2251-advertising-and-marketing-professionals",years:3,diff:2,tags:["business","create"],
  what:"Plans and runs campaigns, digital marketing, brand and customer research. Figure covers advertising and marketing professionals.",
  day:[["9:00","Campaign results dashboard"],["10:30","Brief the agency"],["13:00","Write copy, approve creative"],["15:00","Plan next quarter's budget"]],
- reg:"No registration required.",path:["Commerce, business or communications degree with a marketing major","Graduate role or coordinator job","Marketing manager"]}
+ reg:"No registration required.",path:["Commerce, business or communications degree with a marketing major","Graduate role or coordinator job","Marketing manager"]},
+{id:"actor",name:"Actor or performer",fam:"Creative",f:["arts"],wk:1692,hrs:45,slug:"2111-actors-dancers-and-other-entertainers",years:0,diff:3,tags:["create","perform"],self:1,
+ what:"Acts, dances or performs on stage, screen, in ads and at events. Most performers are freelance, work several jobs and earn very unevenly. The median counts full-time employees only, and 59% work part-time.",
+ day:[["9:00","Learn lines or train"],["11:00","Self-tape or audition"],["14:00","Rehearsal or a day on set"],["19:00","Show, or a second job"]],
+ reg:"No registration required. An agent helps you get auditions.",path:["Drama school (NIDA, WAAPA, ACA) or an arts degree helps, but isn't required","Student films, theatre and showreel","Find an agent","Paid roles, ads and corporate work"]},
+{id:"music",name:"Musician or music producer",fam:"Creative",f:["arts"],wk:1766,hrs:44,slug:"2112-music-professionals",years:0,diff:3,tags:["create","perform"],self:1,
+ what:"Performs, composes, produces or teaches music. Most income comes from a mix of gigs, teaching, session work and production. 58% work part-time and many are self-employed, which the median leaves out.",
+ day:[["10:00","Practise or produce"],["13:00","Teach private students"],["16:00","Rehearse with the band"],["21:00","Gig"]],
+ reg:"No registration required.",path:["A music degree or conservatorium course helps, but isn't required","Build a following: gigs, releases, teaching","Mix income from performing, teaching and production"]},
+{id:"photo",name:"Photographer or videographer",fam:"Creative",f:["media"],wk:1840,hrs:44,slug:"2113-photographers",years:0,diff:2,tags:["create"],self:1,
+ what:"Shoots weddings, events, products, real estate, news or content for brands. Most run their own small business, so marketing and admin are a big part of the job. 47% work part-time.",
+ day:[["8:00","Shoot on location"],["12:00","Back up and cull photos"],["14:00","Edit and colour grade"],["17:00","Quotes, invoices and social media"]],
+ reg:"No registration required. Get public liability insurance if you freelance.",path:["Learn on your own, at TAFE or in a design degree","Build a portfolio and assist working photographers","Pick a niche and start freelancing"]},
+{id:"director",name:"Film, TV or video director or editor",fam:"Creative",f:["media","arts"],wk:1975,hrs:45,slug:"2123-film-television-radio-and-stage-directors",years:3,diff:3,tags:["create","perform"],self:1,
+ what:"Directs or edits film, TV, ads, online video and stage shows. Work is project by project, so most people freelance between jobs. Figure includes directors and editors.",
+ day:[["7:00","Call time on set"],["10:00","Block scenes with actors and crew"],["15:00","Review the day's footage"],["Later","Edit, or pitch the next project"]],
+ reg:"No registration required.",path:["Film or media degree (AFTRS, UTS, UNSW, Macquarie) or TAFE","Runner or assistant jobs on sets","Short films and a showreel","Editor, assistant director, then director"]},
+{id:"producer",name:"Producer or presenter (TV, radio, podcasts)",fam:"Creative",f:["media"],wk:2179,hrs:46,slug:"2121-artistic-directors-media-producers-and-presenters",years:3,diff:2,tags:["create","perform","business"],self:0,
+ what:"Plans and runs shows and content, books guests, manages budgets, or presents on air. Covers artistic directors, media producers and presenters.",
+ day:[["6:00","Production meeting or on air"],["10:00","Book guests and research stories"],["13:00","Record or edit segments"],["16:00","Plan next week's run sheet"]],
+ reg:"No registration required.",path:["Media, communications or journalism degree","Student radio, podcasts, internships","Production assistant, then producer"]},
+{id:"author",name:"Writer, author or copywriter",fam:"Creative",f:["arts","media"],wk:null,hrs:44,slug:"2122-authors-and-book-and-script-editors",years:0,diff:3,tags:["create"],self:1,
+ what:"Writes books, scripts, ads, websites or newsletters. Very few authors live on book sales alone; most combine writing with copywriting, editing or another job. No reliable median pay is published.",
+ day:[["9:00","Write the first draft"],["12:00","Client copy or editing work"],["15:00","Pitch editors or clients"],["16:30","Revise"]],
+ reg:"No registration required.",path:["Arts, communications or creative writing degree, or none","Publish anywhere you can: blogs, uni papers, competitions","Copywriting or editing work while you write"]},
+{id:"fashion",name:"Fashion or product designer",fam:"Creative",f:["media","arts"],wk:null,hrs:43,slug:"2323-fashion-industrial-and-jewellery-designers",years:3,diff:3,tags:["create","business"],self:1,
+ what:"Designs clothing, jewellery or products, from sketch to sample to factory. Many work for labels; some start their own. No reliable median pay is published.",
+ day:[["9:00","Trend and fabric research"],["11:00","Sketch and fit samples"],["14:00","Work with suppliers and pattern makers"],["16:00","Costings and range planning"]],
+ reg:"No registration required.",path:["Fashion or industrial design degree (UTS, UNSW) or TAFE diploma","Internships at labels","Assistant designer, then designer"]},
+{id:"interior",name:"Interior designer",fam:"Creative",f:["arch","media"],wk:1692,hrs:43,slug:"2325-interior-designers",years:1,diff:2,tags:["create","build","business"],self:1,
+ what:"Plans the inside of homes, offices, shops and hotels: layout, materials, lighting and furniture. Many end up running their own studio.",
+ day:[["9:00","Client meeting on site"],["11:00","Floor plans and 3D renders"],["14:00","Choose finishes with suppliers"],["16:00","Check on the builders"]],
+ reg:"No registration required.",path:["Diploma of Interior Design (TAFE, about 1 to 2 years) or a degree","Junior designer at a studio","Senior designer or your own practice"]},
+{id:"chef",name:"Chef",fam:"Trades and services",f:[],wk:1423,hrs:43,slug:"3513-chefs",years:0,diff:2,tags:["create","trades"],self:0,appr:1,
+ what:"Cooks, plans menus and runs a kitchen. Long, late hours, but you earn from day one as an apprentice, and many chefs later open their own place.",
+ day:[["10:00","Prep and deliveries"],["12:00","Lunch service"],["15:00","Order stock, plan specials"],["18:00","Dinner service until close"]],
+ reg:"No registration required. Food safety supervisor certificate for senior roles.",path:["Apprenticeship: Certificate III/IV in Commercial Cookery (about 3 to 4 years, paid)","Commis chef, then chef de partie","Sous chef, head chef or your own business"]},
+{id:"sparky",name:"Electrician",fam:"Trades and services",f:[],wk:2191,hrs:45,slug:"3411-electricians",years:0,diff:2,tags:["trades","build"],self:2,appr:1,
+ what:"Installs and repairs wiring and electrical systems in homes, buildings and sites. Strong demand from housing and solar and battery work. Many go out on their own once licensed.",
+ day:[["7:00","On site, toolbox talk"],["8:00","Run cables, fit switchboards"],["13:00","Test and fault-find"],["15:30","Quote the next job"]],
+ reg:"Electrician licence from NSW Fair Trading after your apprenticeship.",path:["Apprenticeship: Certificate III in Electrotechnology (about 4 years, paid)","Licensed electrician","Contractor licence and your own business, or specialise (solar, data, industrial)"]},
+{id:"plumber",name:"Plumber",fam:"Trades and services",f:[],wk:1990,hrs:44,slug:"3341-plumbers",years:0,diff:2,tags:["trades","build"],self:2,appr:1,
+ what:"Installs and repairs water, gas and drainage in homes and buildings. Steady demand, and lots of plumbers run their own business.",
+ day:[["7:00","First call-out"],["9:00","Rough-in on a new build"],["13:00","Blocked drain or hot water job"],["16:00","Quotes and invoices"]],
+ reg:"Plumbing licence from NSW Fair Trading after your apprenticeship.",path:["Apprenticeship: Certificate III in Plumbing (about 4 years, paid)","Licensed plumber","Contractor licence and your own business"]},
+{id:"carpenter",name:"Carpenter or builder",fam:"Trades and services",f:[],wk:1760,hrs:43,slug:"3312-carpenters-and-joiners",years:0,diff:2,tags:["trades","build"],self:2,appr:1,
+ what:"Builds frames, roofs, decks, stairs and fit-outs. Many carpenters become subcontractors or licensed builders running their own jobs.",
+ day:[["7:00","On site"],["8:00","Frame walls or install a roof"],["12:30","Measure and cut for the next stage"],["15:30","Pack up, plan tomorrow"]],
+ reg:"Contractor licence from NSW Fair Trading to work for yourself.",path:["Apprenticeship: Certificate III in Carpentry (about 4 years, paid)","Qualified carpenter","Subcontractor, or a builder's licence after more study"]},
+{id:"fitness",name:"Personal trainer or fitness instructor",fam:"Trades and services",f:[],wk:1500,hrs:43,slug:"4521-fitness-instructors",years:0,diff:1,tags:["sport","care"],self:2,
+ what:"Trains clients one on one or runs group classes. Quick to qualify, and most trainers are self-employed, renting space in a gym. 68% work part-time.",
+ day:[["6:00","Early clients"],["9:00","Program writing and check-ins"],["12:00","Lunchtime class"],["17:00","Evening clients"]],
+ reg:"Certificate III and IV in Fitness, first aid and CPR, and registration with a body such as AUSactive for insurance.",path:["Certificate III and IV in Fitness (a few months)","Work at a gym to build clients","Your own client base, or study exercise science"]},
+{id:"realestate",name:"Real estate agent",fam:"Trades and services",f:[],wk:1504,hrs:44,slug:"6121-real-estate-sales-agents",years:0,diff:2,tags:["business","people"],self:1,
+ what:"Sells or leases property for owners. Income is often commission, so the top agents earn far more than the median and new agents can earn little.",
+ day:[["8:00","Call buyers from the weekend"],["10:00","Appraise a home"],["13:00","Open homes and inspections"],["17:00","Negotiate offers"]],
+ reg:"Assistant agent certificate, then a licence, from NSW Fair Trading.",path:["Assistant agent certificate (short course)","Sales assistant or junior agent at an agency","Licensed agent, then your own listings"]},
+{id:"hair",name:"Hairdresser or barber",fam:"Trades and services",f:[],wk:1209,hrs:40,slug:"3911-hairdressers",years:0,diff:1,tags:["create","trades","people"],self:2,appr:1,
+ what:"Cuts, colours and styles hair. You earn as an apprentice, and many hairdressers rent a chair or open their own salon.",
+ day:[["9:00","First clients"],["11:00","Colour appointment"],["14:00","Walk-ins and bookings"],["17:00","Late clients, restock"]],
+ reg:"No licence needed in NSW.",path:["Apprenticeship: Certificate III in Hairdressing or Barbering (about 3 years, paid)","Qualified stylist","Senior stylist, chair rental or your own salon"]},
+{id:"event",name:"Event manager",fam:"Creative",f:["bus","media"],wk:1634,hrs:41,slug:"1493-conference-and-event-organisers",years:1,diff:2,tags:["business","create","people"],self:1,
+ what:"Plans conferences, festivals, weddings and launches: venues, suppliers, budgets and the day itself. Busy seasons, lots of people, and many freelance.",
+ day:[["9:00","Supplier calls and contracts"],["11:00","Client planning meeting"],["14:00","Budget and run sheet"],["Event days","On site from bump-in to pack-down"]],
+ reg:"No registration required.",path:["Diploma of Event Management (TAFE) or a business or communications degree","Volunteer and casual event work","Coordinator, then event manager"]}
 ];
 
 const P=[
@@ -932,9 +1000,9 @@ const SUBJ=[
 ["Mathematics Standard 1",2,"","maths std 1 general"],["Mathematics Standard 2",2,"m2","maths std 2 general"],["Mathematics Advanced",2,"ma","maths adv 2u"],["Mathematics Extension 1",1,"m1","maths ext 1 3u ext1"],["Mathematics Extension 2",1,"mx","maths ext 2 4u ext2"],
 ["Biology",2,"bio","bio"],["Chemistry",2,"ch","chem"],["Physics",2,"ph","phys"],["Earth and Environmental Science",2,"","eesc"],["Investigating Science",2,"",""],["Science Extension",1,"","sci ext"],
 ["Economics",2,"ec","eco"],["Business Studies",2,"bs","bus"],["Legal Studies",2,"ls","legal law"],["Modern History",2,"mh","modern"],["Ancient History",2,"ah","ancient"],["History Extension",1,"","hist ext"],["Geography",2,"","geo"],["Society and Culture",2,"","soc"],["Studies of Religion I",1,"","sor 1"],["Studies of Religion II",2,"","sor 2"],["Aboriginal Studies",2,"",""],
-["Health and Movement Science",2,"","pdhpe hms"],["PDHPE",2,"","personal development health physical education"],["Community and Family Studies",2,"","cafs"],
-["Visual Arts",2,"va","art"],["Music 1",2,"",""],["Music 2",2,"",""],["Music Extension",1,"",""],["Drama",2,"",""],["Dance",2,"",""],
-["Design and Technology",2,"dt","d&t dnt"],["Engineering Studies",2,"","engineering"],["Industrial Technology",2,"","ind tech"],["Textiles and Design",2,"",""],["Food Technology",2,"","food tech"],["Agriculture",2,"","ag"],
+["Health and Movement Science",2,"pe","pdhpe hms"],["PDHPE",2,"pe","personal development health physical education"],["Community and Family Studies",2,"","cafs"],
+["Visual Arts",2,"va","art"],["Music 1",2,"mu",""],["Music 2",2,"mu",""],["Music Extension",1,"mu",""],["Drama",2,"dr",""],["Dance",2,"",""],
+["Design and Technology",2,"dt","d&t dnt"],["Engineering Studies",2,"","engineering"],["Industrial Technology",2,"it","ind tech"],["Textiles and Design",2,"",""],["Food Technology",2,"ft","food tech"],["Agriculture",2,"","ag"],
 ["Software Engineering",2,"sw","software coding"],["Software Design and Development",2,"sw","sdd"],["Enterprise Computing",2,"sw","computing"],
 ["Chinese Continuers",2,"la","mandarin"],["Chinese Beginners",2,"la","mandarin"],["Chinese in Context",2,"la","mandarin"],["Chinese and Literature",2,"la","mandarin"],["Chinese Extension",1,"la",""],
 ["Japanese Continuers",2,"la",""],["Japanese Beginners",2,"la",""],["Japanese in Context",2,"la",""],["Japanese Extension",1,"la",""],
@@ -942,14 +1010,14 @@ const SUBJ=[
 ["French Continuers",2,"la",""],["French Beginners",2,"la",""],["French Extension",1,"la",""],
 ["Italian Continuers",2,"la",""],["Italian Beginners",2,"la",""],["Spanish Continuers",2,"la",""],["Spanish Beginners",2,"la",""],["German Continuers",2,"la",""],["German Beginners",2,"la",""],
 ["Indonesian Continuers",2,"la",""],["Modern Greek Continuers",2,"la","greek"],["Arabic Continuers",2,"la",""],["Vietnamese Continuers",2,"la",""],["Hindi Continuers",2,"la",""],["Latin Continuers",2,"la",""],["Latin Extension",1,"la",""],
-["VET Business Services",2,"","vet"],["VET Hospitality",2,"","vet"],["VET Construction",2,"","vet"],["VET Retail Services",2,"","vet"],["VET Information and Digital Technology",2,"","vet it"],["VET Entertainment Industry",2,"","vet"],["VET Human Services",2,"","vet"],["VET Electrotechnology",2,"","vet"],["VET Metal and Engineering",2,"","vet"],["VET Primary Industries",2,"","vet"],["VET Tourism, Travel and Events",2,"","vet"]
+["VET Business Services",2,"","vet"],["VET Hospitality",2,"vh","vet"],["VET Construction",2,"vc","vet"],["VET Retail Services",2,"","vet"],["VET Information and Digital Technology",2,"","vet it"],["VET Entertainment Industry",2,"ve","vet"],["VET Human Services",2,"","vet"],["VET Electrotechnology",2,"","vet"],["VET Metal and Engineering",2,"","vet"],["VET Primary Industries",2,"","vet"],["VET Tourism, Travel and Events",2,"","vet"]
 ];
 const SBYN=Object.fromEntries(SUBJ.map(s=>[s[0],s]));
 /* subjects that hint at interests, when the band is 5+ (E3+) */
-const STAG={bio:["health","science"],ch:["health","science","build"],ph:["build","science"],m1:["maths","tech","build"],mx:["maths","tech"],ma:["maths"],ec:["markets","policy","business"],bs:["business"],ls:["law","policy"],mh:["law","policy"],ah:["law"],e1:["create","law"],e2:["create"],va:["create"],dt:["create","build"],sw:["tech"]};
+const STAG={bio:["health","science"],ch:["health","science","build"],ph:["build","science"],m1:["maths","tech","build"],mx:["maths","tech"],ma:["maths"],ec:["markets","policy","business"],bs:["business"],ls:["law","policy"],mh:["law","policy"],ah:["law"],e1:["create","law"],e2:["create"],va:["create"],dt:["create","build","trades"],mu:["create","perform"],dr:["create","perform"],it:["trades","build"],ft:["trades","create"],vh:["trades"],vc:["trades","build"],ve:["perform","create"],pe:["sport","health"],sw:["tech"]};
 
-const INTS=[["health","Health and medicine"],["care","Helping people (care, counselling)"],["science","Science and research"],["build","Engineering and building"],["tech","Tech, coding and data"],["maths","Maths and risk"],["law","Law"],["teach","Teaching"],["create","Creative: media, design, writing"],["business","Business and marketing"],["markets","Markets and investing"],["accounting","Accounting and tax"],["policy","Economy, government and policy"],["people","Helping people with their money"],["animals","Animals"]];
-const IF={health:["med","dent","nurs","pharm","allied","para","medsci"],care:["psych","sw","nurs","allied"],science:["sci","medsci"],build:["eng","arch"],tech:["cs","data"],maths:["act","data","eng","cs"],law:["law","crim"],teach:["teach"],create:["arts","media","arch"],business:["bus","comm","mkt","prop"],markets:["fin","comm"],accounting:["acc","comm"],policy:["econ","ppe","arts"],people:["comm","bus","fin"],animals:["vet"]};
+const INTS=[["health","Health and medicine"],["care","Helping people (care, counselling)"],["science","Science and research"],["build","Engineering and building"],["tech","Tech, coding and data"],["maths","Maths and risk"],["law","Law"],["teach","Teaching"],["create","Creative: media, design, writing"],["perform","Performing: music, acting, film"],["trades","Hands-on trades"],["sport","Sport and fitness"],["business","Business and marketing"],["markets","Markets and investing"],["accounting","Accounting and tax"],["policy","Economy, government and policy"],["people","Helping people with their money"],["animals","Animals"]];
+const IF={health:["med","dent","nurs","pharm","allied","para","medsci"],care:["psych","sw","nurs","allied"],science:["sci","medsci"],build:["eng","arch"],tech:["cs","data"],maths:["act","data","eng","cs"],law:["law","crim"],teach:["teach"],create:["arts","media","arch"],perform:["arts","media"],trades:[],sport:["allied","sci"],business:["bus","comm","mkt","prop"],markets:["fin","comm"],accounting:["acc","comm"],policy:["econ","ppe","arts"],people:["comm","bus","fin"],animals:["vet"]};
 const FN={comm:"Commerce",fin:"Finance",acc:"Accounting",mkt:"Marketing",econ:"Economics",ppe:"Politics, philosophy and economics",law:"Law",data:"Data science",act:"Actuarial studies",bus:"Business",prop:"Property",med:"Medicine",dent:"Dentistry and oral health",nurs:"Nursing and midwifery",pharm:"Pharmacy",psych:"Psychology",allied:"Physiotherapy, OT and speech pathology",para:"Paramedicine",eng:"Engineering",cs:"Computing and IT",arch:"Architecture",teach:"Education (teaching)",sci:"Science",medsci:"Medical science",vet:"Veterinary science",arts:"Arts",media:"Media, communication and design",sw:"Social work",crim:"Criminology"};
 const W=[["pay","Salary you'd like by about age 30",[["1","Under $90k is fine"],["2","$90k to $130k"],["3","$130k to $200k"],["4","$200k or more"]]],
  ["yrs","Full-time study you'd do after school",[["0","None, I want to earn now"],["1","1 to 2 years"],["3","3 years"],["4","4 years"],["5","5 or more"]]],
@@ -958,12 +1026,22 @@ const W=[["pay","Salary you'd like by about age 30",[["1","Under $90k is fine"],
  ["df","How hard should it be?",[["1","Steady, not stressful"],["2","Some challenge"],["3","Hard but worth it"],["4","As hard as it gets"]]],
  ["earn","Earn while you study?",[["0","Not needed"],["1","Would like to"],["2","I need to"]]],
  ["loc","Where you'd study",[["syd","Sydney only"],["act","Sydney or Canberra"],["nsw","Anywhere in NSW or the ACT"]]]];
-const DEF={pay:"2",yrs:"3",sh:"10",wh:"45",df:"2",earn:"1",loc:"syd"};
+const W2=[["boss","Who would you rather work for?",[["any","No preference"],["0","An employer, with steady pay"],["1","A mix"],["2","Myself: freelance or my own business"]]],
+ ["cr","How much creativity do you want to use?",[["any","No preference"],["0","Not much, I like clear answers"],["1","Some"],["2","A lot, it's the point"]]],
+ ["ppl","Time with people each day",[["any","No preference"],["0","Mostly on my own"],["1","A mix"],["2","With people most of the day"]]],
+ ["act","Where you'd like to work",[["any","No preference"],["0","At a desk"],["1","Desk and out and about"],["2","On my feet, hands-on"]]],
+ ["risk","How steady does your income need to be?",[["any","No preference"],["0","Steady and predictable"],["1","Some ups and downs are fine"],["2","Happy to gamble for a bigger upside"]]]];
+/* work style per career: boss, creativity, people, active, income risk (0 to 2) */
+const STY={ib:"00101",st:"00102",quant:"01002",am:"00101",pe:"00101",audit:"00100",tax:"10100",fpa:"00100",cons:"01211",act:"00000",econ:"01000",aps:"00100",risk:"00100",comp:"00100",ops:"00100",bank:"00211",fp:"10201",broker:"10212",fund:"00100",pc:"00100",prop:"00111",
+gp:"10210",spec:"10210",surg:"10120",dent:"10220",ohealth:"00220",nurse:"00220",midwife:"00220",pharm:"00210",physio:"10220",ot:"01210",speech:"11210",psych:"10200",para:"00220",lab:"00010",vet:"10220",sol:"00200",bar:"21212",civ:"01110",elec:"01110",mech:"01110",chem:"01110",swe:"11100",ba:"01200",web:"22101",arch:"12111",tprim:"01210",tsec:"01210",tec:"01220",sw:"00210",jour:"12211",pr:"02201",design:"22101",env:"01120",life:"01010",mktg:"02201",
+actor:"22222",music:"22222",photo:"22222",director:"22212",producer:"12211",author:"22002",fashion:"12112",interior:"22211",chef:"02121",sparky:"20121",plumber:"20121",carpenter:"21121",fitness:"20221",realestate:"10212",hair:"22221",event:"12211"};
+const STYW={boss:[0,"how you want to be employed","often freelance or your own business"],cr:[1,"the amount of creativity you want","lets you be creative"],ppl:[2,"how much time with people you want",""],act:[3,"where you want to work",""],risk:[4,"how steady you need income to be",""]};
+const DEF={boss:"any",cr:"any",ppl:"any",act:"any",risk:"any",pay:"2",yrs:"3",sh:"10",wh:"45",df:"2",earn:"1",loc:"syd"};
 const EX={atar:"92",subs:[["English Advanced","86"],["Mathematics Advanced","90"],["Mathematics Extension 1","38"],["Chemistry","84"],["Biology","88"],["Economics","82"]],pay:"3",yrs:"4",sh:"20",wh:"50",df:"3",earn:"1",loc:"syd",ints:["health","science","markets"]};
 
 /* all careers: finance roles plus professions */
 const tier=a=>a<90000?1:a<130000?2:a<200000?3:4;
-const ALL=ROLES.filter(r=>r.id!=="mkt").map(r=>Object.assign({},r,{src:"fin"})).concat(JOBS.map(j=>{const a=j.wk?Math.round(j.wk*52/1000)*1000:null;return {id:j.id,name:j.name,fam:j.fam,what:j.what,day:j.day,hrs:j.hrs?`about ${j.hrs} hours a week on average (full-time)`:"varies",pay:a?[["Median full-time pay, all experience levels",`$${a.toLocaleString("en-AU")} a year ($${j.wk.toLocaleString("en-AU")} a week)`,"jsa",j.slug]]:[],req:j.reg,time:"",path:j.path,early:null,hard:"",who:"",src:"jsa",t2:{years:j.years,hrsWeek:j.hrs||42,payTier:a?tier(a):2,diff:j.diff,tags:j.tags,fields:j.f}}}));
+const ALL=ROLES.filter(r=>r.id!=="mkt").map(r=>Object.assign({},r,{src:"fin"})).concat(JOBS.map(j=>{const a=j.wk?Math.round(j.wk*52/1000)*1000:null;return {id:j.id,name:j.name,fam:j.fam,what:j.what,day:j.day,hrs:j.hrs?`about ${j.hrs} hours a week on average (full-time)`:"varies",pay:a?[["Median full-time pay, all experience levels",`$${a.toLocaleString("en-AU")} a year ($${j.wk.toLocaleString("en-AU")} a week)`,"jsa",j.slug]]:[],req:j.reg,time:"",path:j.path,early:null,hard:"",who:"",src:"jsa",t2:{years:j.years,hrsWeek:j.hrs||42,payTier:a?tier(a):2,diff:j.diff,tags:j.tags,fields:j.f,appr:j.appr}}}));
 
 let S={},step=0;
 try{const v=JSON.parse(localStorage.getItem("acf2"));if(v&&v.S){S=v.S;step=v.step||0}}catch(e){}
@@ -1007,8 +1085,9 @@ $("minus").onclick=()=>{if(S.rows>1){S.rows--;S.subs.length=Math.min(S.subs.leng
 
 /* ---------- wants and interests ---------- */
 function drawWants(){$("wants").innerHTML=W.map(w=>`<div class="field"><p id="w-${w[0]}">${esc(w[1])}</p><div class="chips" role="radiogroup" aria-labelledby="w-${w[0]}">${w[2].map(o=>`<label><input type="radio" name="${w[0]}" value="${o[0]}"${String(S[w[0]])===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
+ $("style").innerHTML=W2.map(w=>`<div class="field"><p id="w-${w[0]}">${esc(w[1])}</p><div class="chips" role="radiogroup" aria-labelledby="w-${w[0]}">${w[2].map(o=>`<label><input type="radio" name="${w[0]}" value="${o[0]}"${String(S[w[0]])===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
  $("ints").innerHTML=INTS.map(x=>`<label><input type="checkbox" value="${x[0]}"${S.ints.includes(x[0])?" checked":""}><span>${esc(x[1])}</span></label>`).join("")}
-document.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"&&W.some(w=>w[0]===t.name)){S[t.name]=t.value;save()}
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"&&W.concat(W2).some(w=>w[0]===t.name)){S[t.name]=t.value;save()}
  else if(t.type==="checkbox"&&t.closest("#ints")){S.ints=[...document.querySelectorAll("#ints input:checked")].map(x=>x.value);save()}
  else if(t.id==="allc"){S.allc=t.checked;save();drawCourses()}});
 
@@ -1049,9 +1128,12 @@ function compute(){const atar=Math.min(99.95,Math.max(0,parseFloat(S.atar)||0)),
   if(t.diff>=4&&sh<20){f-=8;con.push("needs a heavy study load")}
   const m=t.tags.filter(x=>ints.includes(x)).length;if(m){f+=10+5*m;why.unshift("matches your interests")}else if(ints.length)f-=6;
   const sm=t.tags.filter(x=>st.has(x)).length;if(sm){f+=Math.min(8,4*sm);why.push("fits the subjects you do well in")}
+  const sy=STY[r.id];if(sy)for(const k in STYW){if(S[k]==null||S[k]==="any")continue;const u=+S[k],j=+sy[STYW[k][0]],d=Math.abs(u-j);
+   if(d===0){f+=6;if(u===2&&STYW[k][2])why.push(STYW[k][2])}else if(d===2){f-=12;con.push("doesn't match "+STYW[k][1])}else f-=2}
+  if(t.appr&&earn>=1){f+=earn*4;why.push("you're paid while you train (apprenticeship)")}
   if(t.ext1&&hasSubs&&!ex1){f-=18;con.push("assumes Maths Extension 1")}
   if(t.fields.includes("med")){if(atar&&atar<94){f-=20;con.push("medicine needs about a 94+ ATAR plus the UCAT and an interview")}else why.push("your ATAR clears the medicine minimums; UCAT and interview decide")}
-  else{const fr=t.fields.filter(x=>reach.has(x)).length;if(fr){f+=2+2*fr;why.push("a course that leads here is in range")}else if(atar){f-=10;con.push("no course leading here is in range for you yet")}}
+  else if(!t.fields.length){why.push("no degree needed")}else{const fr=t.fields.filter(x=>reach.has(x)).length;if(fr){f+=2+2*fr;why.push("a course that leads here is in range")}else if(atar&&t.years>0){f-=10;con.push("no course leading here is in range for you yet")}}
   return {r,f:Math.max(3,Math.min(97,Math.round(f))),why,con}}).sort((a,b)=>b.f-a.f);
  return {atar,b,list,rows,RT,strongSub,ex1}}
 
@@ -1083,7 +1165,7 @@ ${keepHTML()}
  <div id="xout" aria-live="polite"></div></section>
 
  <section class="sec" aria-labelledby="hc"><h2 id="hc">Courses, sorted by your chances</h2><p class="soft" style="max-width:46em">The grey band runs from the lowest to the median selection rank offered on ATAR in Semester 1, 2026; the red line is you.</p>
- <div class="tog"><label class="chips"><input type="checkbox" id="allc"${S.allc?" checked":""}><span>Include courses outside my interests and study length</span></label></div><div id="courses"></div></section>
+ <div class="tog chips"><label><input type="checkbox" id="allc"${S.allc?" checked":""}><span>Include courses outside my interests and study length</span></label></div><div id="courses"></div></section>
 
  <section class="sec" aria-labelledby="hp"><h2 id="hp">Ways in that pay you, or skip a full degree</h2><p class="soft" style="max-width:46em">Mostly business and finance programs. 2027 intakes have closed for most; 2028 applications usually open between July and September 2027.</p><div class="cards" id="progs"></div></section>`;
  drawDetail(0);drawCourses();drawProgs();
@@ -1097,7 +1179,7 @@ function drawDetail(i){cur=i;const x=D.RT[i],r=x.r;document.querySelectorAll("#t
  <p class="lab" style="margin-top:20px">A typical day · ${esc(r.hrs)}</p><ul class="day">${r.day.map(d=>`<li><b>${esc(d[0])}</b><span>${esc(d[1])}</span></li>`).join("")}</ul>
  ${r.pay.length?`<p class="lab">Pay in Australia</p><div class="scroll"><table><tbody>${r.pay.map(p=>`<tr><td>${esc(p[0])}</td><td class="amt">${esc(p[1])}${cite(p[2],p[3])}</td></tr>`).join("")}</tbody></table></div>`:`<p class="fine">No reliable published pay figure for this job.</p>`}
  <p class="lab" style="margin-top:20px">What people study: ${esc(lst(r.t2.fields.map(f=>FN[f]||f)))}</p>
- ${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:`<p class="fine">No matching course in the area you picked. Try "Anywhere in NSW or the ACT".</p>`}
+ ${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:(r.t2.fields.length?`<p class="fine">No matching course in the area you picked. Try "Anywhere in NSW or the ACT".</p>`:`<p class="fine">No uni degree needed. Most people start with an apprenticeship, a TAFE course or straight into work: see the path below.</p>`)}
  <p class="lab" style="margin-top:20px">The path in</p><ol class="path">${r.path.map(p=>`<li><span>${esc(p)}</span></li>`).join("")}</ol>
  ${r.early?`<p class="flag ok">Straight from school: ${esc(r.early)}</p>`:""}
  <p><b>Requirements.</b> ${esc(r.req)}</p>${r.time?`<p><b>How long.</b> ${esc(r.time)}</p>`:""}${r.hard?`<p><b>The hard part.</b> ${esc(r.hard)}</p>`:""}${r.who?`<p class="fine"><b>Who hires.</b> ${esc(r.who)}</p>`:""}`}
@@ -1133,7 +1215,7 @@ function briefBuild(){const X=compute(),t=X.RT[0],R=X.rows;
  const code=b64e({tool:BRIEF_TOOL,v:1,S});
  const cl=r=>`${r.c[2]} ${r.c[3]} (UAC ${r.c[0]}, ${r.c[4]} yrs). ${SL[r.s]}: you ${r.R.toFixed(2)}${r.a?" incl. +"+r.a:""}${r.c[9]!=null?", 2026 lowest "+r.c[9].toFixed(2)+", median "+r.c[10].toFixed(2):""}${r.c[6]!=null?", 2027 minimum "+r.c[6]:""}${r.w.length?". "+r.w.join(" "):""}`;
  const fcs=r=>r.t2.fields.includes("med")?coursesFor(["med"],4):coursesFor(r.t2.fields,4);
- const wl=k=>{const w=W.find(x=>x[0]===k);return (w[2].find(o=>o[0]===String(S[k]))||[,"-"])[1]};
+ const wl=k=>{const w=W.concat(W2).find(x=>x[0]===k);return (w[2].find(o=>o[0]===String(S[k]))||[,"-"])[1]};
  const subs=X.list.map(([sb,bd])=>{const v=S.subs.find(q=>q&&q[0]===sb[0]);return [sb[0],`${v?v[1]:""}/${sb[1]===1?50:100}  (Band ${bd})`]});
  const best=R.reduce((m,r)=>Math.max(m,r.R),X.atar);
  const blocks=[{big:t.r.name,label:"Best-fit career",fit:t.f},{p:t.r.what},
@@ -1148,7 +1230,7 @@ function briefBuild(){const X=compute(),t=X.RT[0],R=X.rows;
  if(strong.length)blocks.push({list:strong.slice(0,40).map(r=>[cl(r),UACU(r.c[0])])});
  const bord=R.filter(r=>r.s===3);if(bord.length)blocks.push({h3:"Borderline (worth a preference, not your only one)"},{list:bord.slice(0,15).map(r=>[cl(r),UACU(r.c[0])])});
  const app=R.filter(r=>r.s===0);if(app.length)blocks.push({h3:"Selected by test, interview or application"},{list:app.map(r=>[`${r.c[2]} ${r.c[3]} (UAC ${r.c[0]}). ${r.c[14]||""}`,UACU(r.c[0])])});
- blocks.push({h:"Your answers"},{kv:subs.length?subs:[["Subjects","None entered"]]},{kv:W.map(w=>[w[1],wl(w[0])]).concat([["Interests",S.ints.length?lst(S.ints.map(k=>INTS.find(x=>x[0]===k)[1])):"None picked (showing everything)"]])},
+ blocks.push({h:"Your answers"},{kv:subs.length?subs:[["Subjects","None entered"]]},{kv:W.concat(W2).map(w=>[w[1],wl(w[0])]).concat([["Interests",S.ints.length?lst(S.ints.map(k=>INTS.find(x=>x[0]===k)[1])):"None picked (showing everything)"]])},
   {h:"Sources"},{list:Object.values(SRC).map(x=>[x.n,x.u])},
   {p:"Entry figures are UAC's Semester 1, 2026 ATAR profiles; meeting last year's lowest rank is not a guarantee. Subject points are estimates where rules are published. Career pay outside finance is the median for all experience levels (ABS May 2025 via Jobs and Skills Australia).",small:true,soft:true},
   {h:"Restore or share with Claude"},{p:"Open the finder, choose Restore your results, and pick this PDF. Or paste this code there, or give the whole PDF to Claude.",soft:true},{code:"BRIEF1:"+code+"~"},{link:SITE,url:SITE});
@@ -1194,19 +1276,21 @@ async function makePdf(B){await loadJsPDF();const {jsPDF}=window.jspdf;const d=n
  d.setProperties({title:pdfSafe(B.title),subject:"BRIEF1:"+B.code+"~",author:"benjibeeptan.github.io",keywords:"BRIEF1:"+B.code+"~",creator:B.kicker});
  return d}
 
-function keepHTML(){return `<section class="keep" aria-labelledby="hk"><div><h3 id="hk">Keep these results</h3><p class="fine" style="margin:4px 0 0">Save a PDF brief with your answers, results and source links, or copy it as text to paste into Claude. Either one can restore your results here later.</p></div><div class="nav" style="margin:0"><button class="btn go" type="button" id="savepdf">Save PDF brief</button><button class="btn" type="button" id="copyb">Copy for Claude</button></div><p class="fine" id="keepmsg" aria-live="polite" style="grid-column:1/-1;margin:0"></p></section>`}
+function keepHTML(){setTimeout(()=>loadJsPDF().catch(()=>{}),50);return `<section class="keep" aria-labelledby="hk"><div><h3 id="hk">Keep these results</h3><p class="fine" style="margin:4px 0 0">Save a PDF brief with your answers, results and source links, or copy it as text. Either one can restore your results here later.</p></div><div class="nav" style="margin:0"><button class="btn go" type="button" id="savepdf">Save PDF brief</button><button class="btn" type="button" id="copyb">Copy</button></div><p class="fine" id="keepmsg" aria-live="polite" style="grid-column:1/-1;margin:0"></p></section>`}
 function restoreHTML(){return `<details class="restore"><summary>Have a saved brief? Restore your results</summary><p class="fine">Choose the PDF you saved, or paste the text you copied.</p><input type="file" id="rfile" accept=".pdf,.txt,.md,application/pdf,text/plain" aria-label="Saved brief file"><textarea id="rtext" rows="3" placeholder="Or paste your copied brief here" aria-label="Pasted brief"></textarea><div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rgo">Restore</button></div><p class="fine" id="rmsg" aria-live="polite"></p></details>`}
 const keepMsg=t=>{const m=$("keepmsg");if(m)m.textContent=t};
 async function savePdf(){const btn=$("savepdf");btn.disabled=true;keepMsg("Making your PDF...");
  try{const B=briefBuild();const doc=await makePdf(B);
   if(!framed){doc.save(B.file+".pdf");keepMsg("Saved "+B.file+".pdf to your downloads.")}
   else{let dl=null;try{dl=await window.claude?.use?.("downloads")}catch(e){}
-   if(!dl){keepMsg("Saving files isn't available in this view. Use Copy for Claude, or open the finder on benjibeeptan.github.io to save the PDF.");return}
+   if(!dl){keepMsg("Saving files isn't available in this view. Use Copy, or open the finder on benjibeeptan.github.io to save the PDF.");return}
    try{await dl.save({filename:B.file+".pdf",data:doc.output("arraybuffer")});keepMsg("Saved "+B.file+".pdf.")}
-   catch(e){keepMsg(e&&e.code==="declined"?"Not saved. Press Save PDF brief again when you're ready.":e&&e.code==="rate_limited"?"A save prompt is already open. Finish that one first.":"The PDF couldn't be saved here. Copy for Claude still works.")}}}
- catch(e){keepMsg("The PDF maker didn't load (check your connection). Copy for Claude still works.")}
+   catch(e){keepMsg(e&&e.code==="declined"?"Not saved. Press Save PDF brief again when you're ready.":e&&e.code==="rate_limited"?"A save prompt is already open. Finish that one first.":"The PDF couldn't be saved here. Copy still works.")}}}
+ catch(e){keepMsg("The PDF maker didn't load (check your connection). Copy still works.")}
  finally{btn.disabled=false}}
-async function copyBrief(){const B=briefBuild();try{await navigator.clipboard.writeText(B.text);keepMsg("Copied. Paste it into Claude, or into Restore on this page later.")}catch(e){keepMsg("Copying was blocked. Save the PDF instead.")}}
+function copyOld(t){const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}
+async function copyBrief(){const B=briefBuild();const done=()=>keepMsg("Copied. Paste it anywhere, or into Restore on this page later.");
+ try{await navigator.clipboard.writeText(B.text);done()}catch(e){if(copyOld(B.text))done();else keepMsg("Copying was blocked. Save the PDF instead.")}}
 async function doRestore(){const m=$("rmsg"),f=$("rfile").files[0];let t=$("rtext").value;if(f){try{t=await f.text()}catch(e){}}
  t=t||"";const k=t.match(/BRIEF1:([A-Za-z0-9+/=\s]+)~/)||t.match(/BRIEF1:([A-Za-z0-9+/=]+)/);if(k)k[1]=k[1].replace(/\s+/g,"");if(!k){m.textContent="No restore code found. Use the PDF or text this finder saved.";return}
  let st;try{st=b64d(k[1])}catch(e){m.textContent="That restore code looks damaged.";return}
@@ -1218,6 +1302,5 @@ document.addEventListener("click",e=>{const id=e.target.id;if(id==="savepdf")sav
 load();go(step===4&&!(parseFloat(S.atar)>0)?0:step);
 }
 </script>
-<script src="/analytics.js" defer></script>
 </body>
 </html>

@@ -225,6 +225,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </section>
 </main>
 <div class="wrap"><footer><span><a href="https://benjibeeptan.github.io/">Benjamin Tan</a>, Sydney &middot; <a href="https://benjibeeptan.github.io/">More projects</a> &middot; <a href="https://benjibeeptan.github.io/privacy/">Privacy</a></span><span>Pay and pathways checked December 2026</span></footer></div>
+<script src="/analytics.js" defer></script>
 
 <script>
 /* Shared data for the finance roles finder and the ATAR career finder.
@@ -749,19 +750,21 @@ async function makePdf(B){await loadJsPDF();const {jsPDF}=window.jspdf;const d=n
  d.setProperties({title:pdfSafe(B.title),subject:"BRIEF1:"+B.code+"~",author:"benjibeeptan.github.io",keywords:"BRIEF1:"+B.code+"~",creator:B.kicker});
  return d}
 
-function keepHTML(){return `<section class="keep" aria-labelledby="hk"><div><h3 id="hk">Keep these results</h3><p class="fine" style="margin:4px 0 0">Save a PDF brief with your answers, results and source links, or copy it as text to paste into Claude. Either one can restore your results here later.</p></div><div class="nav" style="margin:0"><button class="btn go" type="button" id="savepdf">Save PDF brief</button><button class="btn" type="button" id="copyb">Copy for Claude</button></div><p class="fine" id="keepmsg" aria-live="polite" style="grid-column:1/-1;margin:0"></p></section>`}
+function keepHTML(){setTimeout(()=>loadJsPDF().catch(()=>{}),50);return `<section class="keep" aria-labelledby="hk"><div><h3 id="hk">Keep these results</h3><p class="fine" style="margin:4px 0 0">Save a PDF brief with your answers, results and source links, or copy it as text. Either one can restore your results here later.</p></div><div class="nav" style="margin:0"><button class="btn go" type="button" id="savepdf">Save PDF brief</button><button class="btn" type="button" id="copyb">Copy</button></div><p class="fine" id="keepmsg" aria-live="polite" style="grid-column:1/-1;margin:0"></p></section>`}
 function restoreHTML(){return `<details class="restore"><summary>Have a saved brief? Restore your results</summary><p class="fine">Choose the PDF you saved, or paste the text you copied.</p><input type="file" id="rfile" accept=".pdf,.txt,.md,application/pdf,text/plain" aria-label="Saved brief file"><textarea id="rtext" rows="3" placeholder="Or paste your copied brief here" aria-label="Pasted brief"></textarea><div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rgo">Restore</button></div><p class="fine" id="rmsg" aria-live="polite"></p></details>`}
 const keepMsg=t=>{const m=$("keepmsg");if(m)m.textContent=t};
 async function savePdf(){const btn=$("savepdf");btn.disabled=true;keepMsg("Making your PDF...");
  try{const B=briefBuild();const doc=await makePdf(B);
   if(!framed){doc.save(B.file+".pdf");keepMsg("Saved "+B.file+".pdf to your downloads.")}
   else{let dl=null;try{dl=await window.claude?.use?.("downloads")}catch(e){}
-   if(!dl){keepMsg("Saving files isn't available in this view. Use Copy for Claude, or open the finder on benjibeeptan.github.io to save the PDF.");return}
+   if(!dl){keepMsg("Saving files isn't available in this view. Use Copy, or open the finder on benjibeeptan.github.io to save the PDF.");return}
    try{await dl.save({filename:B.file+".pdf",data:doc.output("arraybuffer")});keepMsg("Saved "+B.file+".pdf.")}
-   catch(e){keepMsg(e&&e.code==="declined"?"Not saved. Press Save PDF brief again when you're ready.":e&&e.code==="rate_limited"?"A save prompt is already open. Finish that one first.":"The PDF couldn't be saved here. Copy for Claude still works.")}}}
- catch(e){keepMsg("The PDF maker didn't load (check your connection). Copy for Claude still works.")}
+   catch(e){keepMsg(e&&e.code==="declined"?"Not saved. Press Save PDF brief again when you're ready.":e&&e.code==="rate_limited"?"A save prompt is already open. Finish that one first.":"The PDF couldn't be saved here. Copy still works.")}}}
+ catch(e){keepMsg("The PDF maker didn't load (check your connection). Copy still works.")}
  finally{btn.disabled=false}}
-async function copyBrief(){const B=briefBuild();try{await navigator.clipboard.writeText(B.text);keepMsg("Copied. Paste it into Claude, or into Restore on this page later.")}catch(e){keepMsg("Copying was blocked. Save the PDF instead.")}}
+function copyOld(t){const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}
+async function copyBrief(){const B=briefBuild();const done=()=>keepMsg("Copied. Paste it anywhere, or into Restore on this page later.");
+ try{await navigator.clipboard.writeText(B.text);done()}catch(e){if(copyOld(B.text))done();else keepMsg("Copying was blocked. Save the PDF instead.")}}
 async function doRestore(){const m=$("rmsg"),f=$("rfile").files[0];let t=$("rtext").value;if(f){try{t=await f.text()}catch(e){}}
  t=t||"";const k=t.match(/BRIEF1:([A-Za-z0-9+/=\s]+)~/)||t.match(/BRIEF1:([A-Za-z0-9+/=]+)/);if(k)k[1]=k[1].replace(/\s+/g,"");if(!k){m.textContent="No restore code found. Use the PDF or text this finder saved.";return}
  let st;try{st=b64d(k[1])}catch(e){m.textContent="That restore code looks damaged.";return}
@@ -773,6 +776,5 @@ document.addEventListener("click",e=>{const id=e.target.id;if(id==="savepdf")sav
 go(step===6&&!IT.some(x=>S[x[0]]!=null)?0:step);
 }
 </script>
-<script src="/analytics.js" defer></script>
 </body>
 </html>
