@@ -6,7 +6,7 @@
 
 URL: https://benjibeeptan.github.io/
 
-Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps.
+Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.
 
 ## Casual Pay Checker for Retail & Fast Food Workers (2026–27) | Paid Right
 
@@ -311,43 +311,43 @@ Enter your ATAR and HSC subjects to see which careers suit you and which of 173 
 
 ### What ATAR do I need for law in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for law ranged from 76.05 (ACU Laws) to 99.50 (USyd Arts and Laws), across the 13 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for law ranged from 76.05 (ACU Laws) to 99.50 (USyd Arts and Laws), across the 13 NSW and ACT courses in this tool that include law. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for nursing in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for nursing ranged from 60.05 (WSU Nursing) to 90.15 (ACU Nursing / Paramedicine), across the 9 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for nursing ranged from 60.05 (WSU Nursing) to 90.15 (ACU Nursing / Paramedicine), across the 9 NSW and ACT courses in this tool that include nursing. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for commerce or business in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for commerce or business ranged from 60.05 (WSU Business (Parramatta, Bankstown, Campbelltown, Sydney City)) to 99.50 (USyd Commerce / Law), across the 23 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for commerce or business ranged from 60.05 (WSU Business (Parramatta, Bankstown, Campbelltown, Sydney City)) to 99.50 (USyd Commerce / Law), across the 23 NSW and ACT courses in this tool that include commerce or business. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for engineering in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for engineering ranged from 60.55 (Macquarie Engineering (Honours) via Diploma of Engineering) to 90.20 (USyd Engineering Honours (Software)), across the 16 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for engineering ranged from 60.55 (Macquarie Engineering (Honours) via Diploma of Engineering) to 90.20 (USyd Engineering Honours (Software)), across the 16 NSW and ACT courses in this tool that include engineering. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for computer science in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for computer science ranged from 75.00 (Macquarie Information Technology) to 96.00 (UNSW Advanced Computer Science (Honours)), across the 14 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for computer science ranged from 75.00 (Macquarie Information Technology) to 96.00 (UNSW Advanced Computer Science (Honours)), across the 14 NSW and ACT courses in this tool that include computer science. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for teaching in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for teaching ranged from 67.15 (ACU Education (Primary)) to 85.15 (USyd Education (Primary)), across the 12 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for teaching ranged from 67.15 (ACU Education (Primary)) to 85.15 (USyd Education (Primary)), across the 12 NSW and ACT courses in this tool that include teaching. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for psychology in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for psychology ranged from 70.00 (WSU Psychology (Honours)) to 97.00 (UNSW Psychology (Honours)), across the 9 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for psychology ranged from 70.00 (WSU Psychology (Honours)) to 97.00 (UNSW Psychology (Honours)), across the 9 NSW and ACT courses in this tool that include psychology. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for economics in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for economics ranged from 77.00 (UOW Economics and Finance) to 99.50 (USyd Economics / Law), across the 16 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for economics ranged from 77.00 (UOW Economics and Finance) to 99.50 (USyd Economics / Law), across the 16 NSW and ACT courses in this tool that include economics. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for pharmacy in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for pharmacy ranged from 72.00 (Newcastle Pharmacy (Honours)) to 92.00 (UNSW Pharmaceutical Medicine / Doctor of Pharmacy), across the 3 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for pharmacy ranged from 72.00 (Newcastle Pharmacy (Honours)) to 92.00 (UNSW Pharmaceutical Medicine / Doctor of Pharmacy), across the 3 NSW and ACT courses in this tool that include pharmacy. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for architecture in NSW?
 
-For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for architecture ranged from 73.55 (Newcastle Design (Architecture)) to 92.00 (USyd Design in Architecture), across the 5 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for architecture ranged from 73.55 (Newcastle Design (Architecture)) to 92.00 (USyd Design in Architecture), across the 5 NSW and ACT courses in this tool that include architecture. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
 
 ### What ATAR do I need for medicine in NSW?
 
