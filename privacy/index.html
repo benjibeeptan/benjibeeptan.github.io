@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: what Benjamin Tan's tools count, and what they don't</title>
+<meta name="description" content="The tools on benjibeeptan.github.io run in your browser. This page explains the anonymous visit counter they use, what it never collects, and how to switch it off.">
+<meta name="author" content="Benjamin Tan">
+<meta name="theme-color" content="#f1ece1">
+<link rel="canonical" href="https://benjibeeptan.github.io/privacy/">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1ece1;--fg:#15140f;--soft:#4a463d;--line:#cfc7b5;--ok:#1d6b47;--hot:#b3321a;--focus:#1d4ed8;
+  --head:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px}
+.top{padding:28px 0;font:500 .85rem/1 var(--mono)}
+h1{font:800 clamp(2.4rem,7vw,4.2rem)/.95 var(--head);letter-spacing:-.035em;font-variation-settings:"opsz" 96;margin:24px 0 20px}
+h2{font:700 1.5rem/1.15 var(--head);letter-spacing:-.015em;margin:44px 0 10px}
+.lede{font-size:1.2rem;color:var(--soft);max-width:34em}
+ul{padding-left:22px}li{margin-bottom:6px}
+.no li::marker{content:"✕  ";color:var(--hot)}
+.yes li::marker{content:"✓  ";color:var(--ok)}
+.card{border:2px solid var(--fg);border-radius:22px;padding:22px 24px;margin:28px 0}
+.card p{margin:0 0 14px}
+button{font:700 1rem var(--body);color:var(--bg);background:var(--fg);border:2px solid var(--fg);border-radius:999px;padding:12px 22px;cursor:pointer;min-height:48px}
+button:hover{background:transparent;color:var(--fg)}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+#state{font:500 .9rem/1.4 var(--mono);color:var(--soft);margin-top:12px}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:56px 0 36px;font:500 .82rem/1.4 var(--mono);color:var(--soft);border-top:1px solid var(--line);margin-top:56px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><a href="/">Benjamin Tan</a> / privacy</div>
+<main>
+<h1>What these tools count, and what they don't</h1>
+<p class="lede">Every tool on this site runs in your browser. What you type, paste or upload stays on your device. The only thing I collect is an anonymous count of visits, so I can tell whether the tools are actually being used.</p>
+
+<h2>What gets counted</h2>
+<ul class="yes">
+<li>Which page was opened, and the site that linked to it (for example Google or Reddit)</li>
+<li>Rough country, browser, device type and screen size, worked out once and stored only as totals</li>
+<li>How far down a page people scroll (25%, 50%, 75% or the bottom)</li>
+<li>Which outside website someone leaves to, by domain only (for example fairwork.gov.au)</li>
+</ul>
+
+<h2>What never gets collected</h2>
+<ul class="no">
+<li>Anything you type, paste or upload: shifts, pay, messages, bank files, marks or quiz answers</li>
+<li>Your name, email or exact location. Your IP address is used for a moment to estimate the country and is never stored</li>
+<li>Cookies, or any ID that follows you between visits or across other websites</li>
+<li>Recordings of your screen, mouse or keystrokes</li>
+</ul>
+<p>Nothing is sold or shared, and there are no ads.</p>
+
+<h2>How it works</h2>
+<p>The counter is <a href="https://www.goatcounter.com">GoatCounter</a>, an open source counter that stores totals, not people. Its script is hosted on this site rather than loaded from somewhere else, and I removed the part that sends the page's web address extras (the bit after a "?"), because that can hold text shared into Second Look. You can read the whole script at <a href="/analytics.js">/analytics.js</a>. GoatCounter explains why it doesn't need a cookie banner on its <a href="https://www.goatcounter.com/gdpr">GDPR page</a>.</p>
+<p>Because no one can be identified from these counts, they aren't personal information under the Australian Privacy Act.</p>
+
+<h2>Switching it off</h2>
+<p>If your browser sends <b>Global Privacy Control</b> or <b>Do Not Track</b>, nothing is counted at all. You can also turn counting off for this browser here:</p>
+<div class="card">
+<p id="msg">Turn the visit counter on or off for every tool on this site, in this browser.</p>
+<button id="toggle" type="button">Stop counting my visits</button>
+<div id="state" role="status" aria-live="polite"></div>
+</div>
+
+<h2>Questions</h2>
+<p>You can reach me through <a href="https://github.com/benjibeeptan">github.com/benjibeeptan</a>. Last updated 18 December 2026.</p>
+</main>
+<footer><span><a href="/">Benjamin Tan</a>, Sydney</span><span>Everything here runs in your browser</span></footer>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById("toggle"), state = document.getElementById("state");
+  function off() { try { return localStorage.getItem("skipgc") === "t"; } catch (e) { return false; } }
+  var signal = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1";
+  function show() {
+    if (off()) { btn.textContent = "Start counting my visits again"; state.textContent = "Counting is off in this browser."; }
+    else { btn.textContent = "Stop counting my visits"; state.textContent = signal ? "Your browser's privacy signal is on, so nothing is counted anyway." : "Counting is on in this browser."; }
+  }
+  btn.addEventListener("click", function () {
+    try { off() ? localStorage.removeItem("skipgc") : localStorage.setItem("skipgc", "t"); }
+    catch (e) { state.textContent = "Your browser blocked saving this setting."; return; }
+    show();
+  });
+  show();
+})();
+</script>
+<script src="/analytics.js" defer></script>
+</body>
+</html>
