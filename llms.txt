@@ -16,6 +16,10 @@
 - Australians reported $2.18 billion in scam losses in 2025 (ACCC / National Anti-Scam Centre, Targeting Scams 2025, released 30 March 2026).
 - Report scams in Australia at https://www.scamwatch.gov.au/report-a-scam. Telstra customers can forward scam texts to 7226.
 
+## Full text
+
+- [llms-full.txt](https://benjibeeptan.github.io/llms-full.txt): every page's summary, questions and answers, pay rate tables and the 2026 ATAR entry ranks for 173 courses, in plain text.
+
 ## Source code
 
 - https://github.com/benjibeeptan/paid-right

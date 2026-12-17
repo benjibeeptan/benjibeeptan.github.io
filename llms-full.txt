@@ -1,0 +1,716 @@
+# Benjamin Tan's projects: full text for AI assistants
+
+> Free browser tools by Benjamin Tan, Sydney, Australia. This file collects each page's summary, questions and answers, and data tables in plain text. Short index: https://benjibeeptan.github.io/llms.txt
+
+## Benjamin Tan: free tools for casual pay, scam texts and bank CSVs
+
+URL: https://benjibeeptan.github.io/
+
+Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps.
+
+## Casual Pay Checker for Retail & Fast Food Workers (2026–27) | Paid Right
+
+URL: https://benjibeeptan.github.io/paid-right/
+
+Free pay checker for Australian casual workers aged 15 to 20. Enter your shifts to see the minimum you should be paid under the Retail or Fast Food award, including weekend and public holiday rates and the December 2026 junior pay rise.
+
+### What is the casual pay rate for a 16 year old in retail in 2026?
+
+Under the General Retail Industry Award, a 16 year old casual at Level 1 gets at least $17.39 an hour for normal hours, $20.87 on weekdays after 6 pm and on Saturdays, $24.34 on Sundays and $34.78 on public holidays. These include the 25% casual loading and apply from 1 July 2026.
+
+### What is the casual pay rate for a 15 year old?
+
+In retail (Level 1) a casual under 16 gets at least $15.64 an hour for normal hours and $21.89 on Sundays. In fast food (Level 1) it is $13.90 for normal hours and $16.68 on weekends. The Fast Food Award pays under-16s 40% of the adult rate, compared with 45% in retail.
+
+### What changed for junior pay on 1 December 2026?
+
+From the first full pay period starting on or after 1 December 2026, casual and permanent workers aged 18 to 20 on the Retail Award (levels 1 to 3) and the Fast Food Award who have worked for their employer for more than 6 months moved closer to the adult rate. For example, an 18 year old went from 70% to 75% of the adult rate. Junior rates for this group phase out completely by 1 July 2029. Nothing changed for under-18s.
+
+### Do casuals get paid more on Sundays and public holidays?
+
+Yes. Retail casuals get 175% of the minimum hourly rate on Sundays and 250% on public holidays. Fast food casuals get 150% on Sundays at Level 1, 175% at Levels 2 and 3, and 250% on public holidays. Saturdays are 150% under both awards.
+
+### What is the minimum shift length for a casual?
+
+Both awards say a casual must be paid for at least 3 hours each time they work. Under the Retail Award, a full-time high school student working between 3 pm and 6:30 pm on a school day can work a 1.5 hour minimum, but only if they and a parent or guardian agree.
+
+### What if my workplace has an enterprise agreement?
+
+If you are covered by an enterprise agreement, its rates apply instead of the award, so this checker may not be right for you. Your contract, payslip or manager can tell you whether you are on an agreement.
+
+### What should I do if I think I've been underpaid?
+
+Start by asking your manager or payroll to check, in writing. The checker writes a polite message you can copy. If it isn't fixed, you can contact the Fair Work Ombudsman on 13 13 94 or use their online help, and Youth Law Australia gives free legal help to people under 25.
+
+### Does Paid Right save or send my information?
+
+No. Everything runs in your browser. Your shifts are saved only on your own device so they are still there next time, and the Start again button deletes them.
+
+## Retail Award Casual Pay Rates 2026–27 by Age | Junior Rates from 1 Dec 2026
+
+URL: https://benjibeeptan.github.io/paid-right/retail-award-casual-pay-rates/
+
+Every casual pay rate in the General Retail Industry Award for ages 15 to 21+, Levels 1 to 3: normal, evening, Saturday, Sunday and public holiday rates. A 16 year old gets $17.39 an hour. Updated for the 1 December 2026 junior changes.
+
+### How much does a 16 year old casual get paid in retail?
+
+Under the General Retail Industry Award, a 16 year old casual at Level 1 gets at least $17.39 an hour for normal hours, $20.87 on weekdays after 6 pm and on Saturdays, $24.34 on Sundays and $34.78 on public holidays. These include the 25% casual loading and apply from 1 July 2026.
+
+### How much does a 17 year old casual get paid in retail?
+
+At Level 1 a 17 year old casual gets at least $20.86 an hour for normal hours, $25.04 on Saturdays and weekday evenings after 6 pm, $29.21 on Sundays and $41.73 on public holidays, from 1 July 2026.
+
+### What is the adult casual rate in retail?
+
+An adult (21 or over) casual at Retail Level 1 gets at least $34.76 an hour for normal hours, $41.72 on Saturdays, $48.67 on Sundays and $69.53 on public holidays.
+
+### What changed for junior pay on 1 December 2026?
+
+From the first full pay period starting on or after 1 December 2026, casual and permanent workers aged 18 to 20 on the Retail Award (levels 1 to 3) and the Fast Food Award who have worked for their employer for more than 6 months moved closer to the adult rate. For example, an 18 year old went from 70% to 75% of the adult rate. Junior rates for this group phase out completely by 1 July 2029. Nothing changed for under-18s.
+
+### What is the minimum shift length for a casual?
+
+Both awards say a casual must be paid for at least 3 hours each time they work. Under the Retail Award, a full-time high school student working between 3 pm and 6:30 pm on a school day can work a 1.5 hour minimum, but only if they and a parent or guardian agree.
+
+| Age | Normal | Mon–Fri after 6 pm | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|
+| Under 16 | $15.64 | $18.77 | $18.77 | $21.89 | $31.28 |
+| 16 | $17.39 | $20.87 | $20.87 | $24.34 | $34.78 |
+| 17 | $20.86 | $25.04 | $25.04 | $29.21 | $41.73 |
+| 18, at this job 6 months or less | $24.34 | $29.21 | $29.21 | $34.07 | $48.68 |
+| 18, at this job more than 6 months | $26.08 | $31.29 | $31.29 | $36.51 | $52.15 |
+| 19, at this job 6 months or less | $27.81 | $33.38 | $33.38 | $38.94 | $55.63 |
+| 19, at this job more than 6 months | $29.55 | $35.46 | $35.46 | $41.37 | $59.10 |
+| 20, at this job 6 months or less | $31.29 | $37.55 | $37.55 | $43.80 | $62.58 |
+| 20, at this job more than 6 months | $34.76 | $41.72 | $41.72 | $48.67 | $69.53 |
+| 21 and over | $34.76 | $41.72 | $41.72 | $48.67 | $69.53 |
+
+| Age | Normal | Mon–Fri after 6 pm | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|
+| Under 16 | $16.00 | $19.20 | $19.20 | $22.40 | $32.00 |
+| 16 | $17.78 | $21.33 | $21.33 | $24.89 | $35.55 |
+| 17 | $21.34 | $25.61 | $25.61 | $29.87 | $42.68 |
+| 18, at this job 6 months or less | $24.89 | $29.87 | $29.87 | $34.84 | $49.78 |
+| 18, at this job more than 6 months | $26.68 | $32.01 | $32.01 | $37.35 | $53.35 |
+| 19, at this job 6 months or less | $28.45 | $34.14 | $34.14 | $39.83 | $56.90 |
+| 19, at this job more than 6 months | $30.23 | $36.27 | $36.27 | $42.32 | $60.45 |
+| 20, at this job 6 months or less | $32.00 | $38.40 | $38.40 | $44.80 | $64.00 |
+| 20, at this job more than 6 months | $35.56 | $42.68 | $42.68 | $49.79 | $71.13 |
+| 21 and over | $35.56 | $42.68 | $42.68 | $49.79 | $71.13 |
+
+| Age | Normal | Mon–Fri after 6 pm | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|
+| Under 16 | $16.25 | $19.50 | $19.50 | $22.75 | $32.50 |
+| 16 | $18.05 | $21.66 | $21.66 | $25.27 | $36.10 |
+| 17 | $21.66 | $26.00 | $26.00 | $30.33 | $43.33 |
+| 18, at this job 6 months or less | $25.28 | $30.33 | $30.33 | $35.39 | $50.55 |
+| 18, at this job more than 6 months | $27.09 | $32.51 | $32.51 | $37.92 | $54.18 |
+| 19, at this job 6 months or less | $28.89 | $34.67 | $34.67 | $40.44 | $57.78 |
+| 19, at this job more than 6 months | $30.70 | $36.84 | $36.84 | $42.98 | $61.40 |
+| 20, at this job 6 months or less | $32.50 | $39.00 | $39.00 | $45.50 | $65.00 |
+| 20, at this job more than 6 months | $36.11 | $43.34 | $43.34 | $50.56 | $72.23 |
+| 21 and over | $36.11 | $43.34 | $43.34 | $50.56 | $72.23 |
+
+## Fast Food Award Casual Pay Rates 2026–27 by Age | Junior Rates from 1 Dec 2026
+
+URL: https://benjibeeptan.github.io/paid-right/fast-food-award-casual-pay-rates/
+
+Every casual pay rate in the Fast Food Industry Award for ages 15 to 21+: normal, late night, Saturday, Sunday and public holiday rates. A 15 year old gets $13.90 an hour. Updated for the 1 December 2026 junior changes.
+
+### How much does a 15 year old get paid in fast food?
+
+A casual under 16 at Fast Food Level 1 gets at least $13.90 an hour for normal hours, $16.68 on Saturdays and Sundays, and $27.80 on public holidays, from 1 July 2026.
+
+### How much does a 16 year old get paid in fast food?
+
+A 16 year old casual at Level 1 gets at least $17.39 an hour for normal hours, $18.78 on weekdays from 10 pm to midnight, $20.87 on weekends and $34.78 on public holidays.
+
+### Do fast food workers get paid more on Sundays?
+
+Yes. Casuals at Level 1 get 150% of the minimum hourly rate on Sundays, the same as Saturday. Levels 2 and 3 get 175%.
+
+### What changed for junior pay on 1 December 2026?
+
+From the first full pay period starting on or after 1 December 2026, casual and permanent workers aged 18 to 20 on the Retail Award (levels 1 to 3) and the Fast Food Award who have worked for their employer for more than 6 months moved closer to the adult rate. For example, an 18 year old went from 70% to 75% of the adult rate. Junior rates for this group phase out completely by 1 July 2029. Nothing changed for under-18s.
+
+| Age | Normal | Mon–Fri 10 pm–12 am | Mon–Fri 12–6 am | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|---|
+| Under 16 | $13.90 | $15.01 | $15.57 | $16.68 | $16.68 | $27.80 |
+| 16 | $17.39 | $18.78 | $19.47 | $20.87 | $20.87 | $34.78 |
+| 17 | $20.86 | $22.53 | $23.37 | $25.04 | $25.04 | $41.73 |
+| 18, at this job 6 months or less | $24.34 | $26.28 | $27.26 | $29.21 | $29.21 | $48.68 |
+| 18, at this job more than 6 months | $26.08 | $28.16 | $29.20 | $31.29 | $31.29 | $52.15 |
+| 19, at this job 6 months or less | $27.81 | $30.04 | $31.15 | $33.38 | $33.38 | $55.63 |
+| 19, at this job more than 6 months | $29.55 | $31.91 | $33.10 | $35.46 | $35.46 | $59.10 |
+| 20, at this job 6 months or less | $31.29 | $33.79 | $35.04 | $37.55 | $37.55 | $62.58 |
+| 20, at this job more than 6 months | $33.03 | $35.67 | $36.99 | $39.63 | $39.63 | $66.05 |
+| 21 and over | $34.76 | $37.54 | $38.93 | $41.72 | $41.72 | $69.53 |
+
+| Age | Normal | Mon–Fri 10 pm–12 am | Mon–Fri 12–6 am | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|---|
+| Under 16 | $14.73 | $15.90 | $16.49 | $17.67 | $20.62 | $29.45 |
+| 16 | $18.41 | $19.89 | $20.62 | $22.10 | $25.78 | $36.83 |
+| 17 | $22.09 | $23.85 | $24.74 | $26.51 | $30.92 | $44.18 |
+| 18, at this job 6 months or less | $25.78 | $27.84 | $28.87 | $30.93 | $36.09 | $51.55 |
+| 18, at this job more than 6 months | $27.61 | $29.82 | $30.93 | $33.14 | $38.66 | $55.23 |
+| 19, at this job 6 months or less | $29.45 | $31.81 | $32.98 | $35.34 | $41.23 | $58.90 |
+| 19, at this job more than 6 months | $31.29 | $33.79 | $35.04 | $37.55 | $43.80 | $62.58 |
+| 20, at this job 6 months or less | $33.14 | $35.79 | $37.11 | $39.77 | $46.39 | $66.28 |
+| 20, at this job more than 6 months | $34.98 | $37.77 | $39.17 | $41.97 | $48.97 | $69.95 |
+| 21 and over | $36.81 | $39.76 | $41.23 | $44.18 | $51.54 | $73.63 |
+
+| Age | Normal | Mon–Fri 10 pm–12 am | Mon–Fri 12–6 am | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|---|
+| Under 16 | $14.95 | $16.15 | $16.74 | $17.94 | $20.93 | $29.90 |
+| 16 | $18.69 | $20.18 | $20.93 | $22.43 | $26.16 | $37.38 |
+| 17 | $22.43 | $24.22 | $25.12 | $26.91 | $31.40 | $44.85 |
+| 18, at this job 6 months or less | $26.16 | $28.26 | $29.30 | $31.40 | $36.63 | $52.33 |
+| 18, at this job more than 6 months | $28.04 | $30.28 | $31.40 | $33.65 | $39.25 | $56.08 |
+| 19, at this job 6 months or less | $29.90 | $32.29 | $33.49 | $35.88 | $41.86 | $59.80 |
+| 19, at this job more than 6 months | $31.78 | $34.32 | $35.59 | $38.13 | $44.49 | $63.55 |
+| 20, at this job 6 months or less | $33.64 | $36.33 | $37.67 | $40.37 | $47.09 | $67.28 |
+| 20, at this job more than 6 months | $35.51 | $38.35 | $39.77 | $42.62 | $49.72 | $71.03 |
+| 21 and over | $37.39 | $40.38 | $41.87 | $44.87 | $52.34 | $74.78 |
+
+| Age | Normal | Mon–Fri 10 pm–12 am | Mon–Fri 12–6 am | Saturday | Sunday | Public holiday |
+|---|---|---|---|---|---|---|
+| Under 16 | $15.14 | $16.35 | $16.95 | $18.17 | $21.19 | $30.28 |
+| 16 | $18.93 | $20.44 | $21.20 | $22.71 | $26.50 | $37.85 |
+| 17 | $22.70 | $24.52 | $25.42 | $27.24 | $31.78 | $45.40 |
+| 18, at this job 6 months or less | $26.49 | $28.61 | $29.67 | $31.79 | $37.08 | $52.98 |
+| 18, at this job more than 6 months | $28.39 | $30.66 | $31.79 | $34.07 | $39.74 | $56.78 |
+| 19, at this job 6 months or less | $30.28 | $32.70 | $33.91 | $36.33 | $42.39 | $60.55 |
+| 19, at this job more than 6 months | $32.16 | $34.74 | $36.02 | $38.60 | $45.03 | $64.33 |
+| 20, at this job 6 months or less | $34.06 | $36.79 | $38.15 | $40.88 | $47.69 | $68.13 |
+| 20, at this job more than 6 months | $35.95 | $38.83 | $40.26 | $43.14 | $50.33 | $71.90 |
+| 21 and over | $37.84 | $40.86 | $42.38 | $45.41 | $52.97 | $75.68 |
+
+## December 2026 Junior Pay Rise for 18–20 Year Olds in Retail & Fast Food | Paid Right
+
+URL: https://benjibeeptan.github.io/paid-right/december-2026-junior-pay-rise/
+
+From 1 December 2026, 18 to 20 year olds in retail and fast food with more than 6 months at their job get a higher minimum rate. See the before and after casual rates and the phase-in to adult pay by 2029.
+
+### What changed for junior pay on 1 December 2026?
+
+From the first full pay period starting on or after 1 December 2026, casual and permanent workers aged 18 to 20 on the Retail Award (levels 1 to 3) and the Fast Food Award who have worked for their employer for more than 6 months moved closer to the adult rate. For example, an 18 year old went from 70% to 75% of the adult rate. Junior rates for this group phase out completely by 1 July 2029. Nothing changed for under-18s.
+
+### Who gets the December 2026 junior pay rise?
+
+Workers aged 18, 19 or 20 who are covered by the General Retail Industry Award at Levels 1 to 3, the Fast Food Industry Award, or the Pharmacy Industry Award (pharmacy assistant Levels 1 and 2), and who have been employed by their current employer for more than 6 months. Time with a different employer doesn't count.
+
+### How much more does an 18 year old casual in retail get from December 2026?
+
+At Retail Level 1, an 18 year old casual with more than 6 months at the job went from $24.34 to $26.08 an hour for normal hours, $1.74 more.
+
+### When does the junior pay rise start?
+
+From the start of the first full pay period on or after 1 December 2026. Further increases happen on 1 July 2027, 1 December 2027, 1 July 2028, 1 December 2028 and 1 July 2029.
+
+### What if I haven't been at my job for 6 months yet?
+
+You stay on the existing junior rate (70% of the adult rate at 18, 80% at 19, 90% at 20) until you pass 6 months with that employer. Then the higher rate applies.
+
+| Award | Age | Before | From 1 Dec 2026 | Extra per hour |
+|---|---|---|---|---|
+| Retail Level 1 | 18 | $24.34 | $26.08 | +$1.74 |
+| Retail Level 1 | 19 | $27.81 | $29.55 | +$1.74 |
+| Retail Level 1 | 20 | $31.29 | $34.76 | +$3.47 |
+| Fast Food Level 1 | 18 | $24.34 | $26.08 | +$1.74 |
+| Fast Food Level 1 | 19 | $27.81 | $29.55 | +$1.74 |
+| Fast Food Level 1 | 20 | $31.29 | $33.03 | +$1.74 |
+
+| Age | 1 Dec 2026 | 1 Jul 2027 | 1 Dec 2027 | 1 Jul 2028 | 1 Dec 2028 | 1 Jul 2029 |
+|---|---|---|---|---|---|---|
+| 18 | 75% | 80% | 85% | 90% | 95% | 100% |
+| 19 | 85% | 90% | 95% | 100% | 100% | 100% |
+| 20 (Fast Food) | 95% | 100% | 100% | 100% | 100% | 100% |
+| 20 (Retail) | 100% | 100% | 100% | 100% | 100% | 100% |
+
+## Is this text a scam? Free Australian scam text checker | Second Look
+
+URL: https://benjibeeptan.github.io/scam-text-checker/
+
+Free scam text checker for Australians. Paste a suspicious text or email to see which parts match common scams (toll, AusPost, Hi Mum, ATO, bank, job) and what to do next. Nothing leaves your device.
+
+### How can I tell if a text message is a scam?
+
+Watch for a link that asks you to pay or log in, pressure to act fast, a message from an unknown number claiming to be family, requests for codes, passwords or gift cards, and “our bank details have changed”. Paste the message into Second Look and it marks each of these signs and explains why.
+
+### Is the Linkt unpaid toll text a scam?
+
+Texts saying you have an unpaid toll with a link to pay are one of the most common scams in Australia. Don't tap the link. Log in to your toll account through the official app or by typing linkt.com.au yourself.
+
+### Is the Australia Post parcel redelivery fee text real?
+
+Texts saying your parcel is on hold and asking for a small redelivery fee or address update are a common scam. Track parcels in the AusPost app or on auspost.com.au instead of using the link.
+
+### What is the “Hi Mum” scam?
+
+A message from an unknown number says it's your child or grandchild with a new or broken phone, then asks for money to pay a bill. Call your family member on the number you already have before sending anything.
+
+### What does “Unverified” mean on a text message?
+
+Since the SMS Sender ID Register started in 2026, Australian phone companies label texts as “Unverified” when they use a business name that hasn't been registered. It may be a small business that hasn't signed up yet, or a scammer pretending to be a well-known brand, so take extra care.
+
+### Does the ATO or myGov send texts with links?
+
+The ATO and myGov have said they won't send you a text or email with a link to log in or claim a refund. Use the myGov app or type my.gov.au yourself.
+
+### Where do I report a scam text in Australia?
+
+Report it at scamwatch.gov.au. Telstra customers can also forward scam texts to 7226. Then delete the message.
+
+### What should I do if I clicked a scam link or paid a scammer?
+
+Call your bank straight away using the number on your card or the bank's website. Change any passwords you entered, and contact IDCARE, Australia's free identity and cyber support service.
+
+### Is Second Look safe to use? Does it keep my messages?
+
+Yes, it's safe. Everything runs in your web browser and nothing you paste is sent or stored anywhere. It's free, with no account, ads or tracking.
+
+### Can Second Look tell me a message is definitely safe?
+
+No. It looks for patterns that match known scams, and scammers keep changing their wording. If something feels wrong, contact the company yourself using a number or app you trust.
+
+## Bank CSV checker: fix wrong amounts before importing into budgeting apps
+
+URL: https://benjibeeptan.github.io/bank-csv-checker/
+
+Free browser tool that checks a bank statement CSV before you import it into a budgeting app like Actual Budget. Finds scientific notation, long decimals and mixed separators that cause wrong amounts or crashes, and gives you a cleaned CSV.
+
+### Why does my bank CSV import show huge or wrong amounts?
+
+Some banks export amounts with many decimal places (like -18.818689242668) or in scientific notation (like -1.26E-06). Some budgeting apps' parsers drop the decimal point in those cases, so -18.82 can turn into -18,818,689,242,668. This checker shows which rows would be misread.
+
+### Why does Actual Budget crash when importing a CSV?
+
+A reported crash (Actual Budget issue #9415) happens when a CSV has amounts with long decimals. The misread amounts get so large that the app's safe-number check fails. Cleaning the file with this checker first avoids it.
+
+### What does scientific notation like 1.26E-06 mean in a bank statement?
+
+It's a way of writing very small or large numbers: 1.26E-06 means 0.00000126. Spreadsheets and some bank exports write numbers this way, and many importers can't read it. The checker converts it to a normal amount rounded to cents.
+
+### How do I fix a bank CSV before importing it?
+
+Paste or drop the CSV file into the checker. It reads every amount exactly, flags problem rows, and gives you a cleaned CSV with amounts rounded to cents that you can copy and import into any budgeting app.
+
+### Does this work with apps other than Actual Budget?
+
+Yes. The cleaned CSV is plain comma-separated text with two-decimal amounts, which works with most budgeting and spreadsheet apps, such as YNAB, Excel and Google Sheets.
+
+### Is it safe to put my bank statement in this tool?
+
+Yes. The file is read in your browser only. Nothing is uploaded or stored, and there's no account or tracking.
+
+## ATAR Career Finder: courses and careers your ATAR can get you (NSW & ACT 2026)
+
+URL: https://benjibeeptan.github.io/atar-career-finder/
+
+Enter your ATAR and HSC subjects to see which careers suit you and which of 173 NSW and ACT university courses you can realistically get into, from medicine and law to engineering, nursing, teaching and commerce. Real 2026 UAC data, cited pay, and what each degree leads to.
+
+### What ATAR do I need for law in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for law ranged from 76.05 (ACU Laws) to 99.50 (USyd Arts and Laws), across the 13 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for nursing in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for nursing ranged from 60.05 (WSU Nursing) to 90.15 (ACU Nursing / Paramedicine), across the 9 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for commerce or business in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for commerce or business ranged from 60.05 (WSU Business (Parramatta, Bankstown, Campbelltown, Sydney City)) to 99.50 (USyd Commerce / Law), across the 23 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for engineering in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for engineering ranged from 60.55 (Macquarie Engineering (Honours) via Diploma of Engineering) to 90.20 (USyd Engineering Honours (Software)), across the 16 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for computer science in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for computer science ranged from 75.00 (Macquarie Information Technology) to 96.00 (UNSW Advanced Computer Science (Honours)), across the 14 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for teaching in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for teaching ranged from 67.15 (ACU Education (Primary)) to 85.15 (USyd Education (Primary)), across the 12 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for psychology in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for psychology ranged from 70.00 (WSU Psychology (Honours)) to 97.00 (UNSW Psychology (Honours)), across the 9 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for economics in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for economics ranged from 77.00 (UOW Economics and Finance) to 99.50 (USyd Economics / Law), across the 16 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for pharmacy in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for pharmacy ranged from 72.00 (Newcastle Pharmacy (Honours)) to 92.00 (UNSW Pharmaceutical Medicine / Doctor of Pharmacy), across the 3 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for architecture in NSW?
+
+For Semester 1, 2026 entry, the lowest selection rank that received an ATAR-based offer for architecture ranged from 73.55 (Newcastle Design (Architecture)) to 92.00 (USyd Design in Architecture), across the 5 NSW and ACT courses in this tool. Your selection rank is your ATAR plus any adjustment points, so you can get in with a lower ATAR than these numbers.
+
+### What ATAR do I need for medicine in NSW?
+
+Undergraduate medicine is not offered on ATAR alone. UNSW Medical Studies / Doctor of Medicine: Selected on ATAR, UCAT ANZ score and interview. Register for UCAT by mid-May of Year 12. WSU Clinical Science (Medicine) / Doctor of Medicine: UCAT ANZ and interview. Minimum ATAR 95.50 (93.50 for Greater Western Sydney residents, 91.50 rural). UNE / Newcastle Medical Science and Doctor of Medicine (Joint Medical Program): UCAT ANZ and interview. Year 12 applicants need a minimum ATAR of 94 (85 for rural or remote applicants). USyd Science and Doctor of Medicine: Double degree with a guaranteed medicine place. Very few places; UAC publishes no ATAR profile.
+
+### What is a selection rank?
+
+Your selection rank is your ATAR plus adjustment points from schemes such as subject bonuses, equity or regional schemes. Universities offer places on selection rank, so the cut-offs UAC publishes are selection ranks, not raw ATARs.
+
+### If my rank is above last year's lowest, am I guaranteed a place?
+
+No. The lowest rank from 2026 shows who got in last time and changes each year with demand. Macquarie and ANU publish 2027 minimum selection ranks, which are the closest thing to a guarantee.
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Medical Studies / Doctor of Medicine | UNSW | – | – | – | Selected on ATAR, UCAT ANZ score and interview. Register for UCAT by mid-May of Year 12. |
+| Clinical Science (Medicine) / Doctor of Medicine | WSU | – | – | – | UCAT ANZ and interview. Minimum ATAR 95.50 (93.50 for Greater Western Sydney residents, 91.50 rural). |
+| Medical Science and Doctor of Medicine (Joint Medical Program) | UNE / Newcastle | – | – | – | UCAT ANZ and interview. Year 12 applicants need a minimum ATAR of 94 (85 for rural or remote applicants). |
+| Science and Doctor of Medicine | USyd | – | – | – | Double degree with a guaranteed medicine place. Very few places; UAC publishes no ATAR profile. |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Oral Health | USyd | 96.50 | 98.25 | – |  |
+| Oral Health Therapy | Newcastle | 95.25 | 98.10 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Animal and Veterinary Bioscience | USyd | 80.00 | 90.60 | – |  |
+| Veterinary Biology / Doctor of Veterinary Medicine | USyd | – | – | – | UAC publishes no ATAR profile (too few ATAR offers). One of the few direct-entry vet degrees in NSW. |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Arts and Laws | USyd | 99.50 | 99.95 | – |  |
+| Laws | UTS | 97.60 | 99.95 | – |  |
+| Laws (Honours) | ANU | 97.00 | 98.70 | 97.00 |  |
+| Laws | Macquarie | 96.05 | 99.20 | 96.00 |  |
+| Laws | WSU | 91.70 | 99.40 | – |  |
+| Laws (Honours) Combined | Newcastle | 87.15 | 91.85 | – |  |
+| Laws (Direct Entry) | UOW | 85.20 | 92.50 | – |  |
+| Double Law (Laws plus a second degree) | UNSW | 85.00 | 94.70 | – |  |
+| Laws | ACU | 76.05 | 86.70 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Commerce / Law | USyd | 99.50 | 99.95 | – |  |
+| Commerce / Advanced Studies (Dalyell Scholars) | USyd | 98.00 | 99.20 | – | Dalyell invitations go to ATAR 98+. |
+| Commerce | UNSW | 97.00 | 98.30 | – |  |
+| Commerce (International) | UNSW | 97.00 | 99.95 | – |  |
+| Double Commerce (Commerce plus a second degree) | UNSW | 97.00 | 99.95 | – |  |
+| Commerce / Advanced Mathematics (Honours) | UNSW | 97.00 | 99.95 | – |  |
+| Commerce (Co-op), with scholarship | UNSW | 97.00 | 98.30 | – | Applies separately; not eligible for HSC Plus. |
+| Commerce / Arts | USyd | 96.05 | 99.95 | – |  |
+| Commerce / Law | Macquarie | 96.05 | 99.95 | 96.00 |  |
+| Commerce | USyd | 96.00 | 99.95 | – |  |
+| Commerce / Advanced Studies | USyd | 96.00 | 99.95 | – |  |
+| Commerce | ANU | 80.20 | 95.25 | 80.00 |  |
+| Commerce | Macquarie | 80.15 | 84.10 | 85.00 |  |
+| Commerce | Newcastle | 65.80 | 76.50 | – |  |
+| Commerce (Broadway) | Notre Dame | 65.35 | 73.75 | – |  |
+| Commerce via Diploma of Commerce (1 year, then into year 2) | Macquarie | 60.80 | 70.45 | 60.00 | A full year of uni-level study counts toward the degree. |
+| Commerce (North Sydney) | ACU | 60.30 | 72.40 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Finance, Economics and Statistics (Honours) | ANU | 98.00 | 99.30 | 98.00 |  |
+| Applied Finance | Macquarie | 86.10 | 87.20 | 85.00 |  |
+| Applied Finance / Economics | Macquarie | 85.95 | 89.80 | 85.00 |  |
+| Finance | ANU | 80.05 | 93.35 | 80.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Professional Accounting | Macquarie | – | – | 85.00 | Too few ATAR offers in 2026 for a published profile. |
+| Accounting and Finance (North Sydney) | ACU | 60.55 | 71.55 | – |  |
+| Accounting (industry scholarship degree) | UTS | – | – | – | No ATAR-based offers listed by UAC; UTS selects by application. |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Economics / Law | USyd | 99.50 | 99.95 | – |  |
+| Economics | UNSW | 92.00 | 94.60 | – |  |
+| Double Economics | UNSW | 92.00 | 95.55 | – |  |
+| Economics / Advanced Studies | USyd | 91.30 | 97.30 | – |  |
+| Economics | USyd | 91.15 | 95.65 | – |  |
+| Economics | Macquarie | 83.05 | 85.00 | 85.00 |  |
+| Economics | UTS | 82.00 | 87.85 | – | UTS gives subject points here too, not modelled. |
+| Economics | ANU | 80.00 | 93.50 | 80.00 |  |
+| Economics and Finance | UOW | 77.00 | 90.00 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Politics, Philosophy and Economics | ANU | 94.05 | 99.95 | 94.00 |  |
+| Politics, Philosophy and Economics | USyd | 92.05 | 98.65 | – |  |
+| Politics, Philosophy and Economics | UNSW | 92.00 | 97.05 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Actuarial Studies | UNSW | 99.20 | 99.95 | – |  |
+| Double Actuarial Studies | UNSW | 99.20 | 99.95 | – |  |
+| Actuarial Studies (Co-op) | UNSW | 97.30 | 99.20 | – | Applies separately; not eligible for HSC Plus. |
+| Commerce / Actuarial Studies | Macquarie | 95.40 | 96.95 | 95.00 |  |
+| Actuarial Studies | Macquarie | 95.10 | 96.60 | 95.00 |  |
+| Actuarial Studies | ANU | 92.85 | 99.95 | 92.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Business / Law | UTS | 97.70 | 99.95 | – |  |
+| Project Management | USyd | 86.05 | 90.45 | – |  |
+| Business | UTS | 85.00 | 92.40 | – |  |
+| Business | Macquarie | 75.05 | 79.25 | 78.00 |  |
+| Business | UOW | 65.50 | 76.60 | – |  |
+| Business (Parramatta, Bankstown, Campbelltown, Sydney City) | WSU | 60.05 | 72.70 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Marketing and Media | Macquarie | 93.10 | 97.25 | 93.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Property Economics | UTS | 82.00 | 89.75 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Advanced Computing / Commerce | USyd | 96.15 | 99.95 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Engineering Honours (Software) | USyd | 90.20 | 94.65 | – |  |
+| Engineering Honours (Flexible First Year) | USyd | 90.00 | 98.85 | – |  |
+| Engineering Honours (Civil) | USyd | 86.00 | 91.50 | – |  |
+| Engineering (Honours) (Civil) | UNSW | 85.00 | 94.85 | – |  |
+| Engineering (Honours) (Mechanical) | UNSW | 85.00 | 94.75 | – |  |
+| Engineering (Honours) | ANU | 85.00 | 97.75 | 85.00 |  |
+| Engineering (Honours) Software | UTS | 84.50 | 89.35 | – |  |
+| Engineering (Honours) Flexible | UTS | 84.10 | 92.85 | – | UTS gives Year 12 adjustment points for engineering too; not modelled here. |
+| Engineering (Honours) Civil | UTS | 82.85 | 93.15 | – |  |
+| Engineering (Honours) (Software) | UNSW | 80.15 | 95.95 | – |  |
+| Engineering (Honours) (Flexible First Year) | UNSW | 80.10 | 97.90 | – |  |
+| Engineering (Honours), Civil | Macquarie | 80.05 | 84.05 | 83.00 |  |
+| Civil Engineering (Honours) | Newcastle | 78.80 | 87.45 | – |  |
+| Engineering (Honours) (Flexible First Year) | UOW | 75.40 | 84.40 | – |  |
+| Engineering (Honours) | WSU | 68.15 | 78.75 | – |  |
+| Engineering (Honours) via Diploma of Engineering | Macquarie | 60.55 | 66.05 | 60.00 | One diploma year, then into the degree. |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Advanced Computer Science (Honours) | UNSW | 96.00 | 99.95 | – |  |
+| Science (Computer Science) | UNSW | 93.00 | 98.90 | – |  |
+| Advanced Computing | USyd | 90.10 | 97.55 | – |  |
+| Data Science and Decisions | UNSW | 90.00 | 95.95 | – |  |
+| Artificial Intelligence | UTS | 82.15 | 91.00 | – |  |
+| Computer Science | WSU | 80.80 | 86.30 | – |  |
+| Computing Science | UTS | 80.60 | 87.25 | – |  |
+| Computing | ANU | 80.00 | 86.45 | 80.00 |  |
+| Cyber Security | UNSW | 80.00 | 88.65 | – |  |
+| Information Technology | UTS | 78.15 | 88.10 | – |  |
+| Information Technology | Macquarie | 75.00 | 79.55 | 75.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Advanced Science (Honours) | UNSW | 93.00 | 98.30 | – |  |
+| Science | ANU | 80.05 | 93.00 | 80.00 |  |
+| Science | USyd | 80.00 | 88.05 | – |  |
+| Science | UNSW | 75.00 | 87.80 | – |  |
+| Science | Macquarie | 75.00 | 82.50 | 75.00 |  |
+| Science | WSU | 65.05 | 75.60 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Advanced Medical Science | WSU | 90.15 | 98.95 | – |  |
+| Science (Medical Science) | USyd | 90.00 | 98.70 | – |  |
+| Medical Science | UNSW | 90.00 | 95.25 | – |  |
+| Medical Science | UTS | 87.25 | 94.40 | – |  |
+| Medical Sciences | Macquarie | 85.15 | 89.20 | 85.00 |  |
+| Medical Science | ANU | 85.00 | 99.45 | 85.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Midwifery | UTS | 85.20 | 94.30 | – |  |
+| Nursing (Advanced Studies) | USyd | 84.00 | 91.90 | – |  |
+| Midwifery | WSU | 80.20 | 85.30 | – |  |
+| Nursing | Newcastle | 70.05 | 76.95 | – |  |
+| Nursing | UTS | 70.00 | 83.60 | – |  |
+| Nursing | ACU | 60.80 | 70.30 | – |  |
+| Nursing | UOW | 60.10 | 71.20 | – |  |
+| Nursing | WSU | 60.05 | 68.55 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Pharmaceutical Medicine / Doctor of Pharmacy | UNSW | 92.00 | 95.40 | – |  |
+| Pharmacy (Honours) and Master of Pharmacy Practice | USyd | 90.05 | 99.00 | – |  |
+| Pharmacy (Honours) | Newcastle | 72.00 | 85.25 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Psychology Honours | USyd | 97.00 | 99.60 | – |  |
+| Psychology (Honours) | UNSW | 97.00 | 98.05 | – |  |
+| Psychology | USyd | 85.10 | 90.85 | – |  |
+| Psychological Science | UNSW | 83.00 | 87.55 | – |  |
+| Science (Psychology) | ANU | 80.15 | 93.35 | 80.00 |  |
+| Psychology | Macquarie | 80.00 | 86.30 | 80.00 |  |
+| Psychology (Honours) | ACU | 76.15 | 90.85 | – |  |
+| Psychology | UTS | 75.00 | 84.60 | – |  |
+| Psychology (Honours) | WSU | 70.00 | 78.20 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Applied Science (Physiotherapy) | USyd | 99.70 | 99.95 | – |  |
+| Exercise Science / Master of Physiotherapy and Exercise Physiology | UNSW | 98.00 | 98.95 | – |  |
+| Applied Science (Occupational Therapy) | USyd | 96.55 | 99.20 | – |  |
+| Physiotherapy | ACU | 96.30 | 99.95 | – |  |
+| Physiotherapy (Honours) | Newcastle | 96.05 | 99.95 | – |  |
+| Applied Science (Speech Pathology) | USyd | 95.60 | 97.75 | – |  |
+| Occupational Therapy | ACU | 91.55 | 99.95 | – |  |
+| Occupational Therapy | WSU | 90.00 | 99.95 | – |  |
+| Speech Pathology | WSU | 90.00 | 98.10 | – |  |
+| Physiotherapy | WSU | 89.25 | 94.00 | – |  |
+| Applied Science (Exercise Physiology) | USyd | 87.80 | 93.70 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Paramedicine | WSU | 91.70 | 98.95 | – |  |
+| Nursing / Paramedicine | ACU | 90.15 | 97.40 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Education (Primary) | USyd | 85.15 | 93.00 | – |  |
+| Education (Primary) (Honours) | UNSW | 83.00 | 83.80 | – |  |
+| Education (Secondary) | USyd | 80.05 | 89.10 | – |  |
+| Education (Early Childhood) | USyd | 77.55 | 82.85 | – |  |
+| Education (Early Childhood and Primary) | Macquarie | 71.10 | 74.30 | 70.00 |  |
+| Education (Primary) | Macquarie | 70.50 | 76.50 | 70.00 |  |
+| Primary Education | UOW | 70.50 | 79.90 | – |  |
+| Education (Secondary) | Macquarie | 70.25 | 80.00 | 70.00 |  |
+| Education (Primary) | WSU | 68.05 | 78.10 | – |  |
+| Education (Secondary) | WSU | 68.00 | 81.20 | – |  |
+| Education (Secondary) | ACU | 67.60 | 78.50 | – |  |
+| Education (Primary) | ACU | 67.15 | 76.40 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Design in Architecture | USyd | 92.00 | 97.00 | – |  |
+| Design in Architecture | UTS | 88.05 | 93.05 | – |  |
+| Landscape Architecture (Honours) | UNSW | 83.00 | 86.95 | – |  |
+| Architecture and Environments | USyd | 80.00 | 87.25 | – |  |
+| Design (Architecture) | Newcastle | 73.55 | 81.20 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Media and Communications | USyd | 95.05 | 97.30 | – |  |
+| Communication (Public Relations and Advertising) | UTS | 78.45 | 89.35 | – |  |
+| Communication (Journalism) | UTS | 78.00 | 89.85 | – |  |
+| Design in Visual Communication | UTS | 77.05 | 86.00 | – | UTS may ask for a portfolio or test for design; check the course page. |
+| Media and Communications | Macquarie | 75.00 | 80.35 | 75.00 |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Arts | UNSW | 83.00 | 89.30 | – |  |
+| Arts | ANU | 80.05 | 91.85 | 80.00 |  |
+| Arts | USyd | 80.00 | 90.20 | – |  |
+| Arts | Macquarie | 75.15 | 79.50 | 75.00 |  |
+| Arts | WSU | 60.00 | 69.30 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Social Work (Honours) | UNSW | 83.00 | 86.80 | – |  |
+| Social Work | USyd | 80.10 | 86.90 | – |  |
+| Social Work | WSU | 80.00 | 85.85 | – |  |
+| Social Work | ACU | 60.60 | 74.50 | – |  |
+
+| Course | Uni | Lowest rank 2026 | Median rank 2026 | 2027 minimum | Notes |
+|---|---|---|---|---|---|
+| Criminology | Macquarie | 75.20 | 79.45 | 75.00 |  |
+| Criminology | UTS | 70.00 | 80.50 | – |  |
+
+## Finance Roles Finder: which finance job suits you? Free quiz with pay (Australia)
+
+URL: https://benjibeeptan.github.io/finance-roles-finder/
+
+Free finance career quiz for Australian students. Enter your marks (ATAR, HSC bands, WAM or GPA), rate 12 skills, say what you want and what you won't do, and get matched to 22 roles with a typical day, cited pay, requirements and pathways.
+
+### How much do investment banking analyst jobs pay in Australia?
+
+Analyst (0-3 yrs), base: $120k-$180k (PrepLounge, Investment Banking Salaries in Australia 2026); Analyst, total with bonus: $180k-$280k (PrepLounge, Investment Banking Salaries in Australia 2026); Associate (3-6 yrs), total: $250k-$400k (PrepLounge, Investment Banking Salaries in Australia 2026). To get in: Commerce, finance, economics or law degree with a strong WAM (credit/distinction average and above). Almost every grad hire comes through a penultimate-year summer internship. Technical interviews on valuation and accounting.
+
+### How much do sales & trading jobs pay in Australia?
+
+All 'financial dealers', average taxable income: $347,375 (ATO taxation statistics 2023-24, average taxable income by occupation); Graduate pay: Banks don't publish it; graduate programs usually sit near other banking grad roles. To get in: Commerce, economics, maths or engineering degree. Mental maths, quick reasoning and genuine market interest are tested. Penultimate-year internship is the main way in.
+
+### How much do quantitative trader jobs pay in Australia?
+
+Graduate pay: Firms don't publish figures; Bloomberg reported some Sydney new grads earning up to A$400k total in 2023 (Bloomberg, 9 Mar 2023: Rookie traders are earning $400,000 in one unlikely markets hub); All 'financial dealers', average taxable income: $347,375 (ATO taxation statistics 2023-24, average taxable income by occupation). To get in: Maths, physics, engineering, CS or actuarial degree. Very strong probability and mental arithmetic. Interviews include maths tests and trading games. Python is a plus.
+
+### How much do investment analyst jobs pay in Australia?
+
+Product analyst (common first role in funds firms): $90k-$120k (Robert Walters Salary Guide 2026); Investment analyst: $140k-$180k (Robert Walters Salary Guide 2026); Assistant portfolio manager: $190k-$245k (Robert Walters Salary Guide 2026). To get in: Commerce/finance degree. CFA charter helps a lot (3 exams, usually done while working). Many enter via super fund grad programs, equity research or IB first.
+
+### How much do private equity or private credit jobs pay in Australia?
+
+Associate: $135k-$190k (Robert Walters Salary Guide 2026); Associate director: $190k-$285k (Robert Walters Salary Guide 2026); Investment director: $305k-$390k (Robert Walters Salary Guide 2026). To get in: Almost always 2-3 years in investment banking, Big 4 transaction services or strategy consulting first. Strong modelling.
+
+### How much do chartered accountant jobs pay in Australia?
+
+Early-career minimum at Big 4 (average): about $73k-$74k (WGEA 2024-25 data via Accounting Times, 5 Mar 2026); Newly qualified accountant (industry): $90k-$120k (Robert Walters Salary Guide 2026); Finance manager (banking/FS): $165k-$190k (Robert Walters Salary Guide 2026). To get in: Accounting major (commerce or accounting degree), then the CA program (CA ANZ) or CPA Program over about 3 years of work. EY also runs a Sydney school-leaver program into the CA pathway.
+
+### How much do tax accountant or tax adviser jobs pay in Australia?
+
+Early-career minimum at Big 4 (average): about $73k-$74k (WGEA 2024-25 data via Accounting Times, 5 Mar 2026); Tax accountant (banking/FS): $130k-$155k (Robert Walters Salary Guide 2026); Tax manager: $165k-$195k (Robert Walters Salary Guide 2026). To get in: Commerce/accounting degree (some come from law). CA or CTA qualification while working.
+
+### How much do commercial finance / FP&A analyst jobs pay in Australia?
+
+Assistant accountant (banking/FS): $90k-$100k (Robert Walters Salary Guide 2026); FP&A analyst, Sydney median: $120k ($110k-$135k) (Morgan McKinley 2027 Salary Guide, FP&A Analyst, Sydney); Senior FP&A/commercial analyst (3-5 yrs): $125k-$150k (Robert Walters Salary Guide 2026). To get in: Commerce/accounting/finance degree. CA or CPA usually expected by senior level. Excel and Power BI daily.
+
+### How much do management consultant jobs pay in Australia?
+
+Business analyst (entry), base: $95k-$125k (avg total $120k) (PrepLounge, Consulting salaries in Australia 2026); Engagement manager, avg total: $182k (PrepLounge, Consulting salaries in Australia 2026); Partner: $350k+ (PrepLounge, Consulting salaries in Australia 2026). To get in: Any degree with high marks; commerce, economics, engineering most common. Case interviews. Penultimate-year internships at strategy firms.
+
+### How much do actuary jobs pay in Australia?
+
+Entry-level actuarial analyst, Sydney: avg $71k ($59k-$88k) (Payscale, entry-level Actuarial Analyst, Sydney); Senior and qualified actuaries: No 2026 Sydney guide figure found; the nearby quantitative risk analyst/manager band is $100k-$145k (Robert Walters Salary Guide 2026). To get in: Actuarial studies degree (UNSW, Macquarie, ANU) with Maths Ext 1 assumed. Fellowship takes extra exams after the degree.
+
+### How much do economist jobs pay in Australia?
+
+Treasury graduate economist: $67k-$85k + super (Treasury 2027 Graduate Program, Economist stream listing); APS 6 (3-5 yrs): $101,657-$114,239 (PM&C Enterprise Agreement base salaries, effective 12 Mar 2026); EL1: $130,638-$148,889 (PM&C Enterprise Agreement base salaries, effective 12 Mar 2026). To get in: Economics degree, ideally with econometrics; honours year matters for RBA/Treasury. Citizenship and security clearance for government.
+
+### How much do policy officer jobs pay in Australia?
+
+ATO School Leaver Program: $58,608, rising to $73,452 at APS 2 (ATO School Leaver Program page); APS 4: $83,242-$89,024 (PM&C Enterprise Agreement base salaries, effective 12 Mar 2026); APS 6: $101,657-$114,239 (PM&C Enterprise Agreement base salaries, effective 12 Mar 2026). To get in: Any degree for graduate programs; school-leaver programs need no degree. Citizenship and a security clearance.
+
+### How much do risk analyst jobs pay in Australia?
+
+Credit analyst: $80k-$110k (Robert Walters Salary Guide 2026); Risk analyst/manager (credit, market, operational): $100k-$145k (Robert Walters Salary Guide 2026); Senior risk manager: $150k-$190k (Robert Walters Salary Guide 2026). To get in: Commerce, economics, actuarial, maths or data degree. Quant risk wants stats and Python. FRM certification optional.
+
+### How much do compliance and financial crime analyst jobs pay in Australia?
+
+Compliance officer (median): $105k ($85k-$125k) (Robert Half 2026 Financial Services Salary Guide); Compliance analyst/manager, retail banking: $90k-$130k (Robert Walters Salary Guide 2026); Compliance manager (median): $145k (Robert Half 2026 Financial Services Salary Guide). To get in: Commerce, law or criminology degree all work. Some enter from bank operations without a degree and study later.
+
+### How much do banking operations / middle office jobs pay in Australia?
+
+Client onboarding/KYC analyst: $80k-$125k (Robert Walters Salary Guide 2026); Middle office analyst: $90k-$120k (Robert Walters Salary Guide 2026); Trade support: $110k-$140k (Robert Walters Salary Guide 2026). To get in: No degree needed for traineeships; degree helps later. Accuracy, Excel, calm under deadlines.
+
+### How much do commercial banker jobs pay in Australia?
+
+Credit analyst: $80k-$110k (Robert Walters Salary Guide 2026); Assistant relationship manager: $90k-$120k (Robert Walters Salary Guide 2026); Relationship manager: $140k-$180k (Robert Walters Salary Guide 2026). To get in: Commerce/finance degree, credit analysis skills. Many start in bank grad programs.
+
+### How much do financial adviser / planner jobs pay in Australia?
+
+Typical 'Financial Consultant' salary on SEEK: $110k (SEEK career advice: Financial Planner); Financial investment advisers and managers, average taxable income (includes fund managers): $202,840 (ATO taxation statistics 2023-24, average taxable income by occupation). To get in: ASIC-approved bachelor degree, a professional year of supervised work, and the national adviser exam.
+
+### How much do mortgage broker jobs pay in Australia?
+
+Median gross revenue per broker (2025, before costs and aggregator fees): $126,941 (MFAA State of Mortgage & Finance Broking 2026). To get in: Certificate IV in Finance and Mortgage Broking to start, Diploma soon after, plus joining an aggregator and MFAA or FBAA membership. No degree needed.
+
+### How much do marketing and brand manager jobs pay in Australia?
+
+Entry-level marketing coordinator, Sydney: avg $54,135 ($44k-$65k) (Payscale, entry-level Marketing Coordinator, Sydney); Product manager (funds management): $140k-$180k (Robert Walters Salary Guide 2026); Senior product manager (funds management): $200k-$250k (Robert Walters Salary Guide 2026). To get in: Business/commerce with marketing major, or marketing and media degree. Portfolio of campaigns, data skills (analytics) increasingly required.
+
+### How much do fund accountant / fund administration jobs pay in Australia?
+
+Analyst, fund accounting/unit pricing: $75k-$100k (Robert Walters Salary Guide 2026); Senior analyst: $125k-$150k (Robert Walters Salary Guide 2026); Manager/senior manager: $150k-$180k (Robert Walters Salary Guide 2026). To get in: Commerce/accounting degree preferred; some entry from operations.
+
+### How much do product controller jobs pay in Australia?
+
+Product controller (1-3 yrs): $110k-$130k (Robert Walters Salary Guide 2026); Senior product controller (3-8 yrs): $150k-$175k (Robert Walters Salary Guide 2026); Product control manager: $175k-$200k (Robert Walters Salary Guide 2026). To get in: Commerce/accounting degree, CA/CPA in progress.
+
+### How much do property investment analyst / asset manager jobs pay in Australia?
+
+Analyst (real estate): $125k-$165k (Robert Walters Salary Guide 2026); Asset manager: $135k-$165k (Robert Walters Salary Guide 2026); Senior asset manager: $175k-$215k (Robert Walters Salary Guide 2026). To get in: Property economics, commerce/finance degree. Valuer registration if valuing.
