@@ -76,6 +76,18 @@
      "position": 3,
      "url": "https://benjibeeptan.github.io/bank-csv-checker/",
      "name": "Bank CSV checker"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "url": "https://benjibeeptan.github.io/atar-career-finder/",
+     "name": "ATAR career finder"
+    },
+    {
+     "@type": "ListItem",
+     "position": 5,
+     "url": "https://benjibeeptan.github.io/finance-roles-finder/",
+     "name": "Finance roles finder"
     }
    ]
   }
@@ -105,6 +117,7 @@ a{color:inherit}
 /* themes: each scene paints its own colours; with JS the body cross-fades between them */
 [data-theme="pay"],html:not(.js) [data-scene="pay"]{--bg:#e2ebe1;--fg:#13190f;--fg-soft:#435040;--line:#bccbb9;--hot:#a8261c;--ok:#1d6b47}
 [data-theme="scam"],html:not(.js) [data-scene="scam"]{--bg:#f3e2cf;--fg:#1d140b;--fg-soft:#5a4836;--line:#dcc5aa;--hot:#a3290f;--ok:#1d6b47}
+[data-theme="uni"],html:not(.js) [data-scene="uni"]{--bg:#dfe4ee;--fg:#121726;--fg-soft:#434b60;--line:#bcc4d6;--hot:#b3321a;--ok:#1d6b47}
 [data-theme="csv"],html:not(.js) [data-scene="csv"]{--bg:#12140f;--fg:#ece8dc;--fg-soft:#b6b09f;--line:#2f3329;--hot:#ff8a7a;--ok:#8fe0ad;--focus:#9fc0ff}
 .scene,.hero,.also{background:var(--bg);color:var(--fg)}
 html.js body{transition:background-color .6s var(--ease-out),color .6s var(--ease-out)}
@@ -256,6 +269,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
       <a href="#paid-right">Paid Right</a>
       <a href="#second-look">Second Look</a>
       <a href="#csv">CSV checker</a>
+      <a href="#careers">Career finders</a>
       <a href="https://github.com/benjibeeptan">GitHub</a>
     </nav>
   </div>
@@ -263,11 +277,12 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
     <p class="kicker">Sydney &middot; Class of 2026</p>
     <h1 class="name" id="name"><span class="row">Benjamin</span><span class="row">Tan</span></h1>
     <div class="hero-foot">
-      <p class="lede">I build free tools that check things for people: what you should have been paid, whether a text is a scam, and whether a bank file will break your budgeting app. They run in your browser, so nothing you type gets sent anywhere.</p>
+      <p class="lede">I build free tools that check things for people: what you should have been paid, whether a text is a scam, whether a bank file will break your budgeting app, and which uni courses and careers fit your marks. They run in your browser, so nothing you type gets sent anywhere.</p>
       <ul class="tally" aria-label="Projects">
         <li><a href="#paid-right">Paid Right</a><span>casual pay</span></li>
         <li><a href="#second-look">Second Look</a><span>scam texts</span></li>
         <li><a href="#csv">Bank CSV checker</a><span>budget imports</span></li>
+        <li><a href="#careers">Career finders</a><span>ATAR to job</span></li>
       </ul>
     </div>
   </div>
@@ -383,6 +398,30 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
       <div class="links">
         <a class="btn go" href="/bank-csv-checker/">Check a CSV <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="btn" href="https://github.com/benjibeeptan/bank-csv-checker">Source code</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scene" id="careers" data-scene="uni" aria-labelledby="cf-h">
+  <div class="wrap scene-grid">
+    <div class="stage">
+      <p class="tag"><b>04</b> Career finders</p>
+      <p class="stat">173</p>
+      <p class="stat-cap">NSW and ACT uni courses checked against your ATAR, using UAC's 2026 offer profiles and 2027 minimum ranks.</p>
+    </div>
+    <div class="copy">
+      <h2 id="cf-h">ATAR career finder</h2>
+      <p>Enter your ATAR or estimate and type in your HSC subjects. It adds bonus points, checks prerequisites, and matches you to careers and the degrees that lead to them, with pay, study hours and a normal day in the job.</p>
+      <p class="soft">Works both ways: pick a degree to see where it leads, or a job to see which courses get you there.</p>
+      <div class="links">
+        <a class="btn go" href="/atar-career-finder/">Find courses and careers <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <h2 style="margin-top:56px">Finance roles finder</h2>
+      <p>A short quiz on your marks, maths, skills and what you want from work. It ranks 22 finance, economics and business roles, with real pay at each level and the path in.</p>
+      <p class="soft">Both save a PDF brief with links, so you can keep your results, restore them later or send them to Claude.</p>
+      <div class="links">
+        <a class="btn go" href="/finance-roles-finder/">Take the quiz <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </div>
   </div>

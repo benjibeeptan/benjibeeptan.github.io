@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATAR career finder</title>
+<meta name="claude:search" content="A free step-by-step planner for NSW school leavers. Enter your ATAR or estimated ATAR, type in your HSC subjects and marks, say what you want from work and study, and at the end you get careers ranked for you across health, law, engineering, computing, teaching, science, design, media and finance, the 173 courses at Sydney, Canberra, Newcastle and Wollongong universities you can realistically get into (real 2026 UAC entry data, subject bonus points estimated), and a degree-to-job explorer showing what each degree leads to and what each job needs.">
+<meta name="description" content="Enter your ATAR and HSC subjects to see which careers suit you and which of 173 NSW and ACT university courses you can realistically get into, from medicine and law to engineering, nursing, teaching and commerce. Real 2026 UAC data, cited pay, and what each degree leads to.">
+<meta name="keywords" content="ATAR calculator courses, what can I get into with my ATAR, career quiz Australia, which degree should I do, UAC selection rank 2027, HSC Plus calculator, careers from my degree, nursing ATAR NSW, engineering ATAR Sydney, law ATAR NSW, medicine UCAT ATAR">
+<meta name="author" content="Benjamin Tan">
+<meta name="robots" content="index, follow, max-snippet:-1">
+<link rel="canonical" href="https://benjibeeptan.github.io/atar-career-finder/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ATAR career finder: careers, courses and the degree that gets you there">
+<meta property="og:description" content="Your ATAR and HSC subjects in; careers ranked for you, 173 real course options with 2026 UAC entry data, and a degree-to-job explorer out.">
+<meta property="og:url" content="https://benjibeeptan.github.io/atar-career-finder/">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"ATAR career finder","url":"https://benjibeeptan.github.io/atar-career-finder/","applicationCategory":"EducationalApplication","operatingSystem":"Any","inLanguage":"en-AU","isAccessibleForFree":true,"description":"Turns an ATAR and HSC subject marks into ranked careers, realistic university course options across 15 fields at NSW and ACT universities (2026 UAC entry data), and a degree-to-job explorer.","author":{"@type":"Person","name":"Benjamin Tan","url":"https://benjibeeptan.github.io/"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1ece1,#15140f);--fg:light-dark(#15140f,#efe9dc);--soft:light-dark(#4a463d,#b8b1a2);--line:light-dark(#cfc7b5,#38352d);
+  --hot:light-dark(#b3321a,#ff8a70);--ok:light-dark(#1d6b47,#8fe0ad);--focus:light-dark(#1d4ed8,#9fc0ff);--card:light-dark(#f8f5ee,#1d1c16);
+  --head:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.23,1,.32,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px)}
+.progress{position:fixed;inset:0 0 auto 0;height:4px;background:var(--hot);transform-origin:0 50%;transform:scaleX(0);z-index:10;transition:transform .5s var(--ease)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:22px;padding-bottom:22px;font:500 .82rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.top nav{display:flex;gap:clamp(12px,2.5vw,28px);flex-wrap:wrap}
+.top a{text-decoration:none;padding:8px 0}.top a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:640px){.top nav a:not(:last-child){display:none}}
+h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.03em;font-variation-settings:"opsz" 96,"wdth" 88;margin:0}
+h1{font-size:clamp(2.8rem,8vw,6.6rem);line-height:.9;margin:0 0 24px}
+h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:.98;margin:0 0 16px}
+h3{font-size:1.3rem;line-height:1.15;font-variation-settings:"opsz" 30}
+p{margin:0 0 14px}
+.kicker,.lab{font:500 .85rem/1.3 var(--mono);color:var(--soft);letter-spacing:.03em;margin:0 0 14px}
+.lede{font-size:clamp(1.1rem,1.7vw,1.35rem);line-height:1.5;max-width:34em}
+.soft{color:var(--soft)}.fine{font-size:.88rem;color:var(--soft)}
+.btn{font:600 1rem/1 var(--body);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border-radius:99px;border:2px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer;text-decoration:none;transition:transform .16s var(--ease),background-color .2s ease,color .2s ease}
+.btn.go{background:var(--fg);color:var(--bg)}
+.btn:hover{background:var(--fg);color:var(--bg)}.btn.go:hover{background:transparent;color:var(--fg)}
+.btn:active{transform:scale(.97)}.btn[disabled]{opacity:.35;pointer-events:none}
+.nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);font-size:.95rem;line-height:1.2;transition:background-color .15s ease,border-color .15s ease,transform .16s var(--ease);background:var(--bg)}
+.chips input:hover+span{border-color:var(--fg)}
+.chips input:checked+span{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chips input:active+span{transform:scale(.97)}
+.chips input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.scale5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale5 span{justify-content:center;text-align:center;width:100%;padding:4px 6px;font-size:.85rem;border-radius:14px}
+.scale5 label{display:flex}
+.item{padding:16px 0;border-top:1px solid var(--line)}
+.item>p{font-weight:600;margin:0 0 10px}
+.ends{display:flex;justify-content:space-between;font:500 .74rem/1.2 var(--mono);color:var(--soft);margin-top:6px}
+input[type=number],input[type=text],select{font:inherit;font-size:1.05rem;min-height:50px;padding:6px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:100%}
+input:focus-visible,select:focus-visible{border-color:var(--fg)}
+.step{display:none;padding:clamp(28px,6vh,72px) 0 clamp(48px,10vh,120px)}
+.step.on{display:block;animation:in .45s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.steplab{font:500 .82rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:0 0 18px;display:flex;gap:12px;align-items:center}
+.steplab b{font-weight:500;color:var(--fg);border:1.5px solid currentColor;border-radius:99px;padding:3px 10px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,5vw,80px);align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{border:2px solid var(--fg);border-radius:22px;padding:clamp(18px,2.6vw,28px);background:var(--card)}
+.rule{border-top:2px solid var(--fg)}
+.stat{font-family:var(--head);font-weight:800;font-size:clamp(3.4rem,8vw,7rem);line-height:.9;letter-spacing:-.04em;font-variation-settings:"opsz" 96;font-variant-numeric:tabular-nums;margin:0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .78rem/1.3 var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+td.amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+sup a{font:500 .7rem var(--mono);text-decoration:none;padding:0 2px;color:var(--hot)}
+.src{font-size:.92rem;columns:2 320px;padding-left:22px;color:var(--soft)}.src li{margin-bottom:6px;break-inside:avoid}.src a{color:var(--fg)}
+.scroll{overflow-x:auto}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:56px 0 36px;font:500 .82rem/1.4 var(--mono);color:var(--soft);border-top:1px solid var(--line);margin-top:40px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.keep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;border:2px solid var(--fg);border-radius:22px;padding:20px 24px;margin:0 0 clamp(36px,6vw,64px);background:var(--card)}
+@media(max-width:760px){.keep{grid-template-columns:minmax(0,1fr)}}
+.restore{margin-top:22px;max-width:34em}
+.restore textarea{font:inherit;font-size:1rem;width:100%;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);margin-top:10px;resize:vertical}
+.restore input[type=file]{font-size:.95rem;margin-top:4px;max-width:100%}
+.restore input[type=file]{font-family:inherit;color:var(--soft)}
+.restore input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--fg);background:transparent;border:2px solid var(--fg);border-radius:999px;padding:8px 16px;margin-right:12px;cursor:pointer}
+.restore input[type=file]::file-selector-button:hover{background:var(--fg);color:var(--bg)}
+.restore summary{cursor:pointer;font-weight:700}
+
+[tabindex="-1"]:focus{outline:none}
+.field{margin:0 0 26px}.field>p{font-weight:600;margin:0 0 10px}
+.field>p.hint,.hint{font-weight:400;font-size:.9rem;color:var(--soft);margin:8px 0 0}
+.atarin{max-width:14em}
+.subs{border-top:2px solid var(--fg);max-width:780px}
+.srow{display:grid;grid-template-columns:2.2em minmax(0,1fr) 8.6em;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow .n{font:500 .85rem var(--mono);color:var(--soft)}
+.combo{position:relative}
+.combo ul{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);margin:0;padding:6px;list-style:none;background:var(--card);border:2px solid var(--fg);border-radius:14px;max-height:280px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.combo li{padding:10px 12px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.combo li small{font:500 .75rem var(--mono);color:var(--soft);white-space:nowrap}
+.combo li[aria-selected=true],.combo li:hover{background:var(--fg);color:var(--bg)}
+.combo li[aria-selected=true] small,.combo li:hover small{color:var(--bg)}
+.mk{display:flex;align-items:center;gap:6px}.mk input{width:5.6em;padding:6px 10px}.mk span{font:500 .8rem var(--mono);color:var(--soft);white-space:nowrap}
+.pm{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.pm .btn{min-height:44px;width:44px;padding:0;font-size:1.3rem}
+.units{font:500 .85rem var(--mono);color:var(--soft)}
+.units b{color:var(--fg);font-weight:500}
+.res-head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:end;margin-bottom:clamp(28px,5vw,56px)}
+@media(max-width:860px){.res-head{grid-template-columns:minmax(0,1fr)}}
+.res-head h2{font-size:clamp(2.4rem,6.4vw,5.2rem);line-height:.92;transition:font-variation-settings .9s var(--ease)}
+.res-head h2.squeeze{font-variation-settings:"opsz" 96,"wdth" 80}
+.hot{color:var(--hot)}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:2px solid var(--fg);margin-bottom:clamp(36px,6vw,72px)}
+.prof div{padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.prof b{display:block;font:500 .78rem/1.3 var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.prof .v{font-family:var(--head);font-weight:800;font-size:1.9rem;line-height:1;font-variant-numeric:tabular-nums}
+.sec{padding:clamp(36px,6vw,72px) 0 0}
+.sec>h2{max-width:16em}
+.top8{list-style:none;padding:0;margin:0 0 20px}
+.top8 button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer;transition:background-color .2s ease}
+.top8 li:last-child button{border-bottom:1px solid var(--line)}
+.top8 button:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.top8 button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top8 button[aria-current=true]{background:var(--fg);color:var(--bg)}
+.top8 .n{font:500 .9rem var(--mono)}.top8 .nm{font-weight:600;line-height:1.25}.top8 .fam{font-size:.85rem;opacity:.75}
+.top8 .p{font-family:var(--head);font-weight:800;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.bar{display:block;height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot);transform-origin:0 50%;animation:grow .9s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.day{list-style:none;margin:0 0 18px;padding:0}
+.day li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}
+.day b{font:500 .82rem/1.6 var(--mono)}
+.path{counter-reset:p;list-style:none;padding:0;margin:0 0 18px}
+.path li{counter-increment:p;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;padding:6px 0;font-size:.95rem}
+.path li::before{content:counter(p);font:500 .8rem/1.9 var(--mono);text-align:center;border:1.5px solid var(--fg);border-radius:99px;height:1.9em}
+.flag{font-size:.92rem;border-left:3px solid var(--hot);padding:2px 0 2px 12px;margin:0 0 10px}
+.flag.ok{border-color:var(--ok)}
+.pill{display:inline-block;font:500 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:5px 9px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.s1{color:var(--ok)}.s2{color:var(--fg)}.s3{color:var(--hot)}.s4{color:var(--soft)}.s0{color:var(--soft)}
+.s1.pill{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.clist{list-style:none;padding:0;margin:0}
+.clist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.clist .u{font:500 .78rem/1.4 var(--mono);color:var(--soft)}
+.clist .nm{font-weight:600}
+.clist .fig{grid-column:1/-1;font-size:.85rem;color:var(--soft)}
+.clist .warn{grid-column:1/-1;font-size:.85rem;color:var(--hot)}
+.scale{position:relative;height:18px;grid-column:1/-1;margin-top:2px}
+.scale .tr{position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}
+.scale .rg{position:absolute;top:5px;height:8px;background:color-mix(in srgb,var(--fg) 30%,transparent);border-radius:4px}
+.scale .me{position:absolute;top:0;width:3px;height:18px;background:var(--hot);margin-left:-1px}
+.grp{margin:22px 0 6px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.grp h3{font-size:1.5rem}
+.xp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}
+@media(max-width:640px){.xp{grid-template-columns:minmax(0,1fr)}}
+.xp label{font:500 .8rem var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--soft);display:block;margin-bottom:6px}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0 20px}
+.jgrid button{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:16px;padding:14px;transition:border-color .2s ease,transform .16s var(--ease)}
+.jgrid button:hover{border-color:var(--fg)}.jgrid button:active{transform:scale(.98)}
+.jgrid button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.jgrid b{display:block;line-height:1.25}.jgrid span{font-size:.85rem;color:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.cards .card{border-width:1.5px}
+.cards .fit{font:500 .8rem var(--mono);color:var(--hot)}
+details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.stagger>*{animation:in .6s var(--ease) both}
+.stagger>*:nth-child(2){animation-delay:.07s}.stagger>*:nth-child(3){animation-delay:.14s}.stagger>*:nth-child(4){animation-delay:.21s}.stagger>*:nth-child(5){animation-delay:.28s}
+.tog{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.pop{display:inline-block;animation:pop .8s var(--ease) .15s both}@keyframes pop{from{opacity:0;transform:translateY(.25em) scale(.9)}}
+</style>
+</head>
+<body>
+<div class="progress" id="bar" aria-hidden="true"></div>
+<header class="wrap top"><a href="https://benjibeeptan.github.io/">B.Tan</a><nav aria-label="Other tools"><a href="https://benjibeeptan.github.io/finance-roles-finder/">Finance roles finder</a><a href="https://benjibeeptan.github.io/paid-right/">Paid Right</a><a href="https://benjibeeptan.github.io/">All projects</a></nav></header>
+
+<main class="wrap">
+<section class="step" data-s="0" aria-labelledby="h0">
+ <div class="cols">
+  <div>
+   <p class="kicker">ATAR career finder · 4 steps · about 5 minutes</p>
+   <h1 id="h0" tabindex="-1">Your marks, your realistic options.</h1>
+   <p class="lede">Put in your ATAR and HSC subjects, then say what you want from work and study. At the end you get careers ranked for you, the courses you can realistically get into from 2026 UAC entry data, and what each degree leads to.</p>
+   <div class="nav"><button class="btn go" type="button" data-go="1">Start</button><button class="btn" type="button" id="exbtn">See an example result</button></div>
+   <p class="fine" style="margin-top:18px">Nothing you type leaves this browser. Answers are kept on this device so you can come back.</p>
+   <div id="restore"></div>
+  </div>
+  <div class="prof" style="margin:0" aria-label="What it covers"><div><b>Courses</b><span class="v">173</span></div><div><b>Careers</b><span class="v">56</span></div><div><b>Universities</b><span class="v">10</span></div><div><b>Fields</b><span class="v">15</span></div><div><b>HSC subjects</b><span class="v">80+</span></div><div><b>Entry data</b><span class="v">2026</span></div></div>
+ </div>
+</section>
+
+<section class="step" data-s="1" aria-labelledby="h1">
+ <p class="steplab"><b>1 / 4</b> ATAR and subjects</p>
+ <h2 id="h1" tabindex="-1">Your ATAR and HSC subjects</h2>
+ <div class="field"><p><label for="atar">ATAR, or your best estimate</label></p><input class="atarin" id="atar" type="number" min="30" max="99.95" step="0.05" inputmode="decimal" placeholder="e.g. 88.5"><p class="hint">Not sure yet? Use your trial ranks and your school's past results to guess. You can change it later.</p></div>
+ <div class="field"><p id="l-subs">Subjects and marks</p>
+  <p class="hint" style="margin:-4px 0 12px">Type a subject and pick it from the list. Marks are out of 100 for 2-unit subjects and out of 50 for 1-unit extensions. Marks set your bands, which some universities turn into bonus points.</p>
+  <div class="subs" id="subs" role="group" aria-labelledby="l-subs"></div>
+  <div class="pm"><button class="btn" type="button" id="minus" aria-label="Remove the last subject row">&minus;</button><button class="btn" type="button" id="plus" aria-label="Add a subject row">+</button><span class="units" id="units" aria-live="polite"></span></div>
+ </div>
+ <div class="nav"><button class="btn" type="button" data-go="0">Back</button><button class="btn go" type="button" data-go="2">Next: what you want</button></div>
+</section>
+
+<section class="step" data-s="2" aria-labelledby="h2">
+ <p class="steplab"><b>2 / 4</b> Wants</p>
+ <h2 id="h2" tabindex="-1">What do you want from study and work?</h2>
+ <div id="wants"></div>
+ <div class="nav"><button class="btn" type="button" data-go="1">Back</button><button class="btn go" type="button" data-go="3">Next: interests</button></div>
+</section>
+
+<section class="step" data-s="3" aria-labelledby="h3">
+ <p class="steplab"><b>3 / 4</b> Interests</p>
+ <h2 id="h3" tabindex="-1">What could you see yourself doing?</h2>
+ <p class="lede soft">Pick as many as you like. Leave them all blank to see everything.</p>
+ <div class="chips" id="ints" role="group" aria-labelledby="h3" style="margin-top:20px"></div>
+ <div class="nav"><button class="btn" type="button" data-go="2">Back</button><button class="btn go" type="button" data-go="4">See my results</button></div>
+</section>
+
+<section class="step" data-s="4" aria-labelledby="h4" id="res"></section>
+
+<section aria-labelledby="hs" style="padding-bottom:20px">
+ <details><summary id="hs">How this works, limits and sources</summary>
+ <ul class="fine" style="max-width:62em;margin-top:10px">
+  <li>Selection rank = ATAR + adjustment points. Subject points are only modelled where the rules are published in full: UNSW HSC Plus for Commerce, Economics and Actuarial (up to 3), University of Sydney Academic Excellence (3 or 5, not added together; not for law combined degrees), UTS Bachelor of Business (up to 5) and ANU (up to 3). Other universities and faculties give subject, equity and regional adjustments that are not counted, so your real rank may be higher.</li>
+  <li>Entry figures are UAC's Semester 1, 2026 ATAR profiles: the lowest and median selection rank of students offered a place on ATAR. Meeting last year's lowest is not a guarantee. Macquarie and ANU publish 2027 minimum selection ranks, which are the closest thing to a promise.</li>
+  <li>Medicine, the University of Sydney's double degrees with a medicine or vet place, and co-op programs select on tests, interviews or applications as well as ATAR.</li>
+  <li>Prerequisites (for example Maths Advanced Band 4 for University of Sydney engineering) are checked against the subjects you enter. Assumed knowledge is shown but not enforced: missing it means a bridging course and a harder first year.</li>
+  <li>Career pay for non-finance jobs is the median full-time weekly pay before tax for employees in that occupation (ABS, May 2025, via Jobs and Skills Australia), times 52. It mixes all experience levels and leaves out the self-employed, which matters for doctors, dentists, barristers and architects. Finance pay comes from salary guides cited on each role.</li>
+ </ul>
+ <ol class="src" id="srcs"></ol></details>
+</section>
+</main>
+<div class="wrap"><footer><span>Benjamin Tan, Sydney</span><span>UAC data read December 2026</span></footer></div>
+
+<script>
+/* Shared data for the finance roles finder and the ATAR career finder.
+   Pay figures are base salary excluding super unless the source says otherwise.
+   Checked December 2026. */
+const SRC = {
+  rw:   {n:"Robert Walters Salary Guide 2026 (NSW tables, base excl. super and bonus)", u:"https://www.robertwalters.com.au/our-services/salary-survey.html"},
+  plib: {n:"PrepLounge, Investment Banking Salaries in Australia 2026 (updated May 2026)", u:"https://www.preplounge.com/en/articles/salary-investment-banking-australia"},
+  plc:  {n:"PrepLounge, Consulting salaries in Australia 2026", u:"https://www.preplounge.com/en/blog/consulting/salary/australia-2026"},
+  ato:  {n:"ATO taxation statistics 2023-24, average taxable income by occupation (reported by Time Out, 2026)", u:"https://www.timeout.com/australia/news/new-data-reveals-the-10-highest-paying-jobs-in-australia-earning-up-to-520k-per-year-063026"},
+  wgea: {n:"WGEA 2024-25 data via Accounting Times, 5 Mar 2026 (average minimum for early-career staff)", u:"https://www.accountingtimes.com.au/profession/top-firm-remuneration-big-four-not-far-ahead-of-mid-tiers"},
+  pmc:  {n:"PM&C Enterprise Agreement base salaries, effective 12 Mar 2026 (APS pay points)", u:"https://www.pmc.gov.au/resources/pmc-enterprise-agreement/attachment-base-salaries"},
+  tsy:  {n:"Treasury 2027 Graduate Program, Economist stream listing", u:"https://au.gradconnection.com/employers/department-of-the-treasury/jobs/department-of-the-treasury-2027-australian-government-graduate-program-economist-stream/"},
+  atosl:{n:"ATO School Leaver Program page (2027 intake)", u:"https://www.ato.gov.au/careers/graduate-and-entry-level-programs/ato-school-leaver-program"},
+  mm:   {n:"Morgan McKinley 2027 Salary Guide, FP&A Analyst, Sydney", u:"https://www.morganmckinley.com/au/salary-guide/data/fp-a-analyst/sydney"},
+  rh:   {n:"Robert Half 2026 Financial Services Salary Guide (compliance)", u:"https://www.roberthalf.com/au/en/insights/salary-guide/financial-services"},
+  mfaa: {n:"MFAA State of Mortgage & Finance Broking 2026 (2025 data), via Australian Broker", u:"https://www.brokernews.com.au/news/breaking-news/mfaa-report-lifts-the-lid-on-broking-broker-income-commercial-clawbacks-and-more-290064.aspx"},
+  psact:{n:"Payscale, entry-level Actuarial Analyst, Sydney (28 profiles; page last updated 2023)", u:"https://www.payscale.com/research/AU/Job=Actuarial_Analyst/Salary/dceac2f8/Entry-Level-Sydney"},
+  psmkt:{n:"Payscale, entry-level Marketing Coordinator, Sydney (2026)", u:"https://www.payscale.com/research/AU/Job=Marketing_Coordinator/Salary/7fa92c3e/Entry-Level-Sydney"},
+  seek: {n:"SEEK career advice: Financial Planner", u:"https://au.seek.com/career-advice/role/financial-planner"},
+  bbg:  {n:"Bloomberg, 9 Mar 2023: Rookie traders are earning $400,000 in one unlikely markets hub", u:"https://www.bloomberg.com/news/articles/2023-03-09/how-much-do-traders-earn-in-australia-some-new-graduates-get-400-000"},
+  opt:  {n:"Optiver, Graduate Quantitative Trader 2027 (Sydney) listing", u:"https://www.optiver.com/join-us/jobs/trading/sydney/expressions-of-interest-graduate-quantitative-trader-2027/"},
+  rba:  {n:"RBA Graduate Program FAQs", u:"https://www.rba.gov.au/careers/careers-at-the-rba/students-and-graduates/graduate-program-faqs.html"},
+  ey:   {n:"EY Australia student and entry-level programs", u:"https://www.ey.com/au/studentprograms"},
+  apsc: {n:"APSC, Australian Government School Leaver Program", u:"https://www.apsc.gov.au/node/2794"},
+  coop: {n:"UNSW Bachelor of Commerce (Co-op) course page", u:"https://www.unsw.edu.au/study/undergraduate/bachelor-of-commerce-co-op"},
+  unswc:{n:"UNSW Bachelor of Commerce course page (2027 indicative fees)", u:"https://www.unsw.edu.au/study/undergraduate/bachelor-of-commerce?studentType=Domestic"},
+  unswa:{n:"UNSW Bachelor of Actuarial Studies course page (2027 indicative fees)", u:"https://www.unsw.edu.au/study/undergraduate/bachelor-of-actuarial-studies?studentType=Domestic"},
+  hscp: {n:"UNSW HSC Plus 2027 admission: adjustment factor points by program", u:"https://hscplus.unsw.edu.au/"},
+  usae: {n:"University of Sydney Academic Excellence Scheme (2027 entry)", u:"https://www.sydney.edu.au/study/how-to-apply/undergraduate/admission-pathways/academic-excellence-scheme.html"},
+  utsa: {n:"UTS Year 12 Adjustment Factors (Bachelor of Business list; max 5 per course)", u:"https://www.uts.edu.au/for-students/admissions-entry/entry-schemes/year-12-subject-scheme/year-12-adjustment-factors"},
+  anua: {n:"ANU Subject Adjustment Scheme (2027 entry, discontinued from 2028)", u:"https://study.anu.edu.au/node/14944"},
+  uac:  {n:"UAC course pages: 2027 minimum selection rank and ATAR profile (ATAR-based offers, Semester 1 2026)", u:"https://uac.edu.au/course-search/search/find-a-course-undergraduate"}
+};
+
+/* Traits: num numbers, ppl people/persuasion, hrs long hours ok, pay pay drive, risk variable pay ok,
+   prec accuracy/rules, macro economy & policy, tech code/data, pub public good, crea creative,
+   pace fast decisions, sec security, solo own clients/business, write writing/explaining */
+const ROLES = [
+{id:"ib", name:"Investment banking analyst", fam:"Markets & deals",
+ what:"Advises companies on buying or selling businesses (M&A) and raising money through shares or debt. Juniors build the financial models and pitch books behind every deal.",
+ day:[["8:30","Check overnight emails from the deal team, update a client's share price comps"],["10:00","Rebuild a valuation model after the client changes its forecasts"],["13:00","Turn the VP's mark-ups on a 40-page pitch book"],["16:00","Due-diligence call with lawyers and the target company's CFO"],["19:00","Dinner at the desk, then model and slide changes for a 9am meeting"],["23:30","Send the final pack, often later in a live deal"]],
+ hrs:"70-90 a week is normal in live deals",
+ pay:[["Analyst (0-3 yrs), base","$120k-$180k","plib"],["Analyst, total with bonus","$180k-$280k","plib"],["Associate (3-6 yrs), total","$250k-$400k","plib"],["Vice President (6-10 yrs), total","$350k-$600k","plib"]],
+ req:"Commerce, finance, economics or law degree with a strong WAM (credit/distinction average and above). Almost every grad hire comes through a penultimate-year summer internship. Technical interviews on valuation and accounting.",
+ time:"3-4 years of uni, then analyst. Associate about 3 years later.",
+ path:["Commerce/finance degree, aim for distinction average","Join finance society; first-year insight programs at banks","Penultimate-year summer internship (apply around Feb-Apr of 2nd/3rd year)","Graduate analyst offer","Analyst 2-3 yrs, then Associate, or exit to private equity or corporate development"],
+ early:null, hard:"Hours and last-minute weekends. Bonus-heavy pay. Few grad seats in Sydney each year.",
+ who:"Macquarie Capital, Goldman Sachs, J.P. Morgan, UBS, Morgan Stanley, Barrenjoey, Jarden, Gresham",
+ w:{num:2,hrs:2,pay:2,risk:1,prec:1,ppl:1,pace:1,write:1,sec:-1,pub:-1},
+ t2:{years:3,hrsWeek:80,payTier:4,diff:4,tags:["markets"],fields:["comm","fin","econ","law"]}},
+
+{id:"st", name:"Sales & trading (bank markets desk)", fam:"Markets & deals",
+ what:"Buys and sells shares, bonds, currencies and rates for clients (sales) or manages the bank's risk on those trades (trading). The day is set by market hours.",
+ day:[["6:30","Read overnight US and European moves, prep a morning note"],["7:30","Desk meeting: what moved, what clients will call about"],["10:00","Market open: price client orders, hedge risk as trades come in"],["13:00","Lunch at the desk; watch RBA or data releases"],["16:00","Market close: check positions and P&L"],["17:30","Client calls, trade ideas for tomorrow"]],
+ hrs:"55-65 a week, early starts, rarely weekends",
+ pay:[["All 'financial dealers', average taxable income","$347,375","ato"],["Graduate pay","Banks don't publish it; graduate programs usually sit near other banking grad roles",null]],
+ req:"Commerce, economics, maths or engineering degree. Mental maths, quick reasoning and genuine market interest are tested. Penultimate-year internship is the main way in.",
+ time:"3-4 years of uni, then rotational graduate program (1-2 yrs).",
+ path:["Degree with finance/economics, some stats or coding","Follow markets daily; try a mock portfolio","Penultimate-year markets internship","Graduate rotation across desks","Junior trader or salesperson"],
+ early:null, hard:"Pay and job security move with markets. Desks shrink as trading automates.",
+ who:"Macquarie, Commonwealth Bank, Westpac, NAB, ANZ, J.P. Morgan, Citi, Deutsche Bank",
+ w:{num:2,pace:2,risk:2,pay:2,ppl:1,macro:1,hrs:1,sec:-1,pub:-1,write:-1},
+ t2:{years:3,hrsWeek:60,payTier:4,diff:4,tags:["markets"],fields:["comm","fin","econ","act","data"]}},
+
+{id:"quant", name:"Quantitative trader (proprietary trading firm)", fam:"Markets & deals",
+ what:"Trades the firm's own money using pricing models and algorithms, mostly options and futures. Closer to maths and probability games than to a bank job.",
+ day:[["7:00","Check overnight positions and model alerts"],["8:30","Team stand-up with traders and developers"],["10:00","Trade the open; adjust quotes when volatility changes"],["12:30","Research: test whether a pricing tweak would have made money"],["15:00","Write Python to automate a manual check"],["17:00","Review P&L and what went wrong"]],
+ hrs:"45-55 a week",
+ pay:[["Graduate pay","Firms don't publish figures; Bloomberg reported some Sydney new grads earning up to A$400k total in 2023","bbg"],["All 'financial dealers', average taxable income","$347,375","ato"]],
+ req:"Maths, physics, engineering, CS or actuarial degree. Very strong probability and mental arithmetic. Interviews include maths tests and trading games. Python is a plus.",
+ time:"3-4 years of uni. Firms hire straight from penultimate-year internships.",
+ path:["Maths Ext 1/Ext 2 at school","Degree heavy in maths, stats or CS","Practise probability puzzles and mental maths tests","Apply for internships (Optiver, IMC, Jane Street, SIG, Akuna run Sydney programs)","Graduate trader training, then your own book"],
+ early:null, hard:"Very selective. Pay depends on how the firm and team perform.",
+ who:"Optiver, IMC, Jane Street, Susquehanna (SIG), Akuna Capital, Tower Research",
+ w:{num:2,pace:2,risk:2,tech:2,pay:2,ppl:-1,write:-1,sec:-1},
+ t2:{years:3,hrsWeek:50,payTier:4,diff:4,tags:["markets","maths","tech"],fields:["act","data","comm"],ext1:true}},
+
+{id:"am", name:"Investment analyst (funds management or super fund)", fam:"Investing",
+ what:"Researches companies or assets and recommends what a fund should buy or sell. Super funds and fund managers invest Australians' retirement money.",
+ day:[["8:30","Read company announcements on the ASX"],["9:30","Meeting with a listed company's CFO about their results"],["11:00","Update earnings model for a company you cover"],["14:00","Write a one-page buy/hold/sell note"],["15:30","Present the idea to the portfolio manager"],["17:00","Industry reading, site visit plans"]],
+ hrs:"45-55 a week, busier in reporting season (Feb and Aug)",
+ pay:[["Product analyst (common first role in funds firms)","$90k-$120k","rw"],["Investment analyst","$140k-$180k","rw"],["Assistant portfolio manager","$190k-$245k","rw"],["Portfolio manager","$260k-$390k","rw"]],
+ req:"Commerce/finance degree. CFA charter helps a lot (3 exams, usually done while working). Many enter via super fund grad programs, equity research or IB first.",
+ time:"3-4 years of uni, then 2-5 years before running research coverage.",
+ path:["Commerce with finance major","Student investment fund or stock pitch competitions","Grad program at a super fund, bank research or asset manager","CFA Level I-III while working","Analyst, then portfolio manager"],
+ early:null, hard:"Few seats and slow promotion. Performance is visible and measurable.",
+ who:"AustralianSuper, Aware Super, UniSuper, Australian Retirement Trust, Magellan, Perpetual, Pendal",
+ w:{num:2,write:1,macro:1,prec:1,pay:1,risk:0,ppl:0,pace:0},
+ t2:{years:3,hrsWeek:50,payTier:3,diff:3,tags:["markets"],fields:["comm","fin","econ","act"]}},
+
+{id:"pe", name:"Private equity or private credit", fam:"Investing",
+ what:"Buys whole companies (or lends to them), improves them and sells years later. Usually a second job after 2-3 years in investment banking or consulting.",
+ day:[["8:30","Review a portfolio company's monthly numbers"],["10:00","Screen a new company: is it worth a closer look?"],["12:00","Lunch with a business founder"],["14:00","Build the buyout model with lender assumptions"],["17:00","Write the investment committee paper"],["20:00","Late finish if a deal is live"]],
+ hrs:"55-75 a week",
+ pay:[["Associate","$135k-$190k","rw"],["Associate director","$190k-$285k","rw"],["Investment director","$305k-$390k","rw"],["Managing director","$390k-$435k","rw"]],
+ req:"Almost always 2-3 years in investment banking, Big 4 transaction services or strategy consulting first. Strong modelling.",
+ time:"3-4 years uni + 2-3 years in banking or consulting.",
+ path:["Commerce/finance degree","IB or consulting graduate role","Recruit for PE associate around year 2","Associate, then deal lead"],
+ early:null, hard:"Not an entry role. Carried interest (the big money) can take 5-10 years to pay out.",
+ who:"Pacific Equity Partners, BGH Capital, Quadrant, Metrics Credit Partners, KKR Australia",
+ w:{num:2,pay:2,hrs:1,risk:1,ppl:1,prec:1,solo:1,sec:-1},
+ t2:{years:3,hrsWeek:65,payTier:4,diff:4,tags:["markets"],fields:["comm","fin","econ","law"]}},
+
+{id:"audit", name:"Chartered accountant (audit and assurance)", fam:"Accounting",
+ what:"Checks that companies' financial reports are true and fair. The classic Big 4 starting role and a route into almost any finance job later.",
+ day:[["8:30","On site at a client's office; plan the day's testing"],["9:30","Match invoices and contracts to the revenue numbers"],["12:00","Ask the client's finance team for missing documents"],["14:00","Document findings in audit software"],["16:00","Review with your senior; flag anything odd"],["17:30","Home most days outside busy season (Jul-Sep for June year-ends)"]],
+ hrs:"40-45 normally, 55+ in busy season",
+ pay:[["Early-career minimum at Big 4 (average)","about $73k-$74k","wgea"],["Newly qualified accountant (industry)","$90k-$120k","rw"],["Finance manager (banking/FS)","$165k-$190k","rw"],["Financial controller, large business","$245k-$270k","rw"]],
+ req:"Accounting major (commerce or accounting degree), then the CA program (CA ANZ) or CPA Program over about 3 years of work. EY also runs a Sydney school-leaver program into the CA pathway.",
+ time:"3 years uni + about 3 years to qualify as a CA.",
+ path:["Commerce with accounting major (or Bachelor of Accounting)","Vacation program at Big 4 or mid-tier (penultimate year)","Graduate auditor","CA ANZ program while working","Senior, then manager, or move into industry finance"],
+ early:"EY School Leaver Program (Sydney, Assurance): full-time job from Year 12 with CA Fundamentals and Foundations, needs Maths or Accounting. Applications late Aug-Sep.",
+ hard:"Repetitive early years and busy-season peaks. Pay starts lower than banking.",
+ who:"Deloitte, PwC, EY, KPMG, BDO, Grant Thornton, Pitcher Partners, RSM",
+ w:{prec:2,num:1,sec:1,write:1,ppl:0,risk:-1,pace:-1,crea:-1},
+ t2:{years:3,hrsWeek:45,payTier:2,diff:2,tags:["accounting"],fields:["comm","acc","bus"]}},
+
+{id:"tax", name:"Tax accountant or tax adviser", fam:"Accounting",
+ what:"Works out how much tax companies or people owe, and how to structure deals so they comply. Mix of law-like reading and numbers.",
+ day:[["9:00","Prepare a company tax return with the client's ledger"],["11:00","Research a GST question in ATO rulings"],["13:30","Client call about selling a property: CGT options"],["15:00","Draft advice letter"],["17:00","Review a junior's work"],["17:45","Done, except around lodgement deadlines"]],
+ hrs:"40-50 a week",
+ pay:[["Early-career minimum at Big 4 (average)","about $73k-$74k","wgea"],["Tax accountant (banking/FS)","$130k-$155k","rw"],["Tax manager","$165k-$195k","rw"],["Senior tax manager","$205k-$245k","rw"]],
+ req:"Commerce/accounting degree (some come from law). CA or CTA qualification while working.",
+ time:"3 years uni + 3 years to qualify.",
+ path:["Accounting major, take a tax law elective","Big 4 or mid-tier tax vacation program","Graduate tax consultant","CA program, then CTA","Manager or in-house tax at a large company"],
+ early:"ATO School Leaver Program: 12 months full-time with a Certificate III, $58,608 rising to $73,452 at APS 2 (not offered in Sydney for 2027).",
+ hard:"Rules change every budget; lots of reading. Deadline crunches.",
+ who:"Big 4, mid-tier firms, ATO, large companies' tax teams",
+ w:{prec:2,write:1,num:1,sec:1,macro:0,risk:-1,pace:-1},
+ t2:{years:3,hrsWeek:45,payTier:2,diff:2,tags:["accounting","law"],fields:["comm","acc","law"]}},
+
+{id:"fpa", name:"Commercial finance / FP&A analyst", fam:"Corporate finance",
+ what:"Inside a normal company (Qantas, Woolworths, Atlassian), forecasts sales and costs, builds the budget and tells managers where money is going.",
+ day:[["9:00","Pull last week's sales data, update the forecast"],["10:30","Meeting with the marketing team about their overspend"],["12:00","Build a business case for a new store or product"],["14:00","Month-end: explain why costs moved"],["16:00","Slides for the CFO's board pack"],["17:30","Home; month-end weeks run later"]],
+ hrs:"40-50 a week",
+ pay:[["Assistant accountant (banking/FS)","$90k-$100k","rw"],["FP&A analyst, Sydney median","$120k ($110k-$135k)","mm"],["Senior FP&A/commercial analyst (3-5 yrs)","$125k-$150k","rw"],["Head of FP&A, large business","$245k-$275k","rw"]],
+ req:"Commerce/accounting/finance degree. CA or CPA usually expected by senior level. Excel and Power BI daily.",
+ time:"3 years uni; many start in audit or a company grad program.",
+ path:["Commerce with accounting or finance","Company graduate program or Big 4 audit first","CPA/CA while working","Senior analyst, finance manager, CFO track"],
+ early:null, hard:"Can feel like reporting rather than deciding. Pay ceiling below banking.",
+ who:"Woolworths, Qantas, Telstra, Atlassian, Lendlease, any ASX 200 company",
+ w:{num:2,prec:1,ppl:1,sec:1,write:1,tech:1,risk:-1,hrs:-1},
+ t2:{years:3,hrsWeek:45,payTier:3,diff:2,tags:["accounting","business"],fields:["comm","acc","fin","bus"]}},
+
+{id:"cons", name:"Management consultant", fam:"Business",
+ what:"Hired by companies and governments to solve a specific problem: cut costs, enter a market, redesign a service. Project-based, lots of slides and interviews.",
+ day:[["8:30","Team check-in at the client's office"],["9:30","Interview a client manager about their process"],["11:30","Analyse survey data in Excel"],["14:00","Build 5 slides for the steering committee"],["17:00","Partner reviews storyline; rework"],["21:00","Final edits before tomorrow's meeting"]],
+ hrs:"50-65 a week, some travel",
+ pay:[["Business analyst (entry), base","$95k-$125k (avg total $120k)","plc"],["Engagement manager, avg total","$182k","plc"],["Partner","$350k+","plc"]],
+ req:"Any degree with high marks; commerce, economics, engineering most common. Case interviews. Penultimate-year internships at strategy firms.",
+ time:"3-4 years uni.",
+ path:["Any degree, strong WAM, leadership roles","Case competitions and consulting clubs","Penultimate internship (MBB, Big 4 consulting, Accenture)","Business analyst / graduate consultant","Consultant, manager, or exit to corporate strategy"],
+ early:null, hard:"Travel and hours. You leave projects before seeing results.",
+ who:"McKinsey, BCG, Bain, Deloitte, PwC, EY-Parthenon, KPMG, Accenture, Nous",
+ w:{ppl:2,write:2,num:1,hrs:1,pay:1,crea:1,pace:1,prec:0,sec:-1},
+ t2:{years:3,hrsWeek:58,payTier:3,diff:3,tags:["business"],fields:["comm","econ","bus","ppe","data"]}},
+
+{id:"act", name:"Actuary", fam:"Risk & maths",
+ what:"Uses statistics to price insurance, value super funds and set aside money for future claims. Heavily mathematical, well protected by professional exams.",
+ day:[["9:00","Run the monthly claims model in R or Python"],["10:30","Investigate why car insurance claims jumped in one state"],["13:00","Price a new home insurance product"],["15:00","Study session (firms give exam leave)"],["16:00","Explain results to the underwriting team"],["17:30","Home"]],
+ hrs:"38-45 a week, plus study for exams",
+ pay:[["Entry-level actuarial analyst, Sydney","avg $71k ($59k-$88k)","psact"],["Senior and qualified actuaries","No 2026 Sydney guide figure found; the nearby quantitative risk analyst/manager band is $100k-$145k","rw"]],
+ req:"Actuarial studies degree (UNSW, Macquarie, ANU) with Maths Ext 1 assumed. Fellowship takes extra exams after the degree.",
+ time:"3-4 years of uni, then 2-4 years to Fellowship.",
+ path:["Maths Ext 1 (Ext 2 helps)","Actuarial degree (accredited for early exams)","Internship at insurer or consultancy","Graduate actuarial analyst","Associate, then Fellow of the Actuaries Institute"],
+ early:null, hard:"Exam pass rates are low and study runs for years after uni.",
+ who:"IAG, Suncorp, QBE, Allianz, Finity, Taylor Fry, Deloitte, super funds",
+ w:{num:2,prec:2,tech:1,sec:2,write:0,ppl:-1,risk:-1,pace:-1},
+ t2:{years:3,hrsWeek:42,payTier:3,diff:4,tags:["maths"],fields:["act"],ext1:true}},
+
+{id:"econ", name:"Economist (Treasury, RBA, bank)", fam:"Economy & policy",
+ what:"Forecasts the economy and advises on interest rates, budgets and policy. Banks' economists also explain it to clients and the media.",
+ day:[["8:30","Read overnight data: jobs, inflation, global markets"],["10:00","Update a forecast model in EViews or Python"],["11:30","Brief a manager on what today's CPI means for rates"],["14:00","Write a section of a policy brief or research note"],["16:00","Seminar on new research"],["17:15","Home; budget season runs longer"]],
+ hrs:"38-45 a week (public sector)",
+ pay:[["Treasury graduate economist","$67k-$85k + super","tsy"],["APS 6 (3-5 yrs)","$101,657-$114,239","pmc"],["EL1","$130,638-$148,889","pmc"],["EL2","$152,052-$180,967","pmc"]],
+ req:"Economics degree, ideally with econometrics; honours year matters for RBA/Treasury. Citizenship and security clearance for government.",
+ time:"3-4 years uni (honours is a 4th year), then 2-year grad program.",
+ path:["Maths Advanced or Ext 1, HSC Economics","Economics degree (econometrics major)","Honours year","RBA, Treasury or bank grad program (apply in final year)","Economist, senior economist"],
+ early:null, hard:"Pay below private finance. Canberra-based for most federal roles (RBA is Sydney).",
+ who:"Reserve Bank of Australia (Sydney), Treasury (Canberra), Productivity Commission, CBA/Westpac/NAB/ANZ economics teams, Deloitte Access Economics",
+ w:{macro:2,num:1,write:2,pub:1,sec:1,prec:1,pay:-1,hrs:-1,risk:-1},
+ t2:{years:4,hrsWeek:42,payTier:2,diff:3,tags:["policy"],fields:["econ","ppe","comm"]}},
+
+{id:"aps", name:"Policy officer (public service, ASIC, APRA, ATO)", fam:"Economy & policy",
+ what:"Designs and runs government programs and regulation: superannuation rules, scam laws, tax administration, consumer protection.",
+ day:[["8:45","Inbox: questions from a minister's office"],["10:00","Draft a briefing on a proposed rule change"],["12:00","Consultation call with an industry body"],["14:00","Analyse complaint data"],["15:30","Edit a colleague's paper"],["16:51","Flex time; most days finish on time"]],
+ hrs:"37.5 a week standard",
+ pay:[["ATO School Leaver Program","$58,608, rising to $73,452 at APS 2","atosl"],["APS 4","$83,242-$89,024","pmc"],["APS 6","$101,657-$114,239","pmc"],["EL1","$130,638-$148,889","pmc"]],
+ req:"Any degree for graduate programs; school-leaver programs need no degree. Citizenship and a security clearance.",
+ time:"Start at 18 (school-leaver program) or after a 3-year degree.",
+ path:["Year 12","School-leaver program (APS 1-2) or degree then graduate program","APS 4-6 in 3-6 years","Executive Level"],
+ early:"Australian Government School Leaver Program (12 months, Certificate IV) and ATO School Leaver Program (12 months, Certificate III). Applications open around August.",
+ hard:"Slow change and process. Many federal roles in Canberra.",
+ who:"ASIC (Sydney), APRA (Sydney), ATO, Treasury, PM&C, NSW Treasury",
+ w:{pub:2,sec:2,write:2,macro:1,prec:1,pay:-2,risk:-2,hrs:-1,pace:-1},
+ t2:{years:0,hrsWeek:38,payTier:2,diff:1,tags:["policy","law"],fields:["econ","ppe","law","bus","comm"]}},
+
+{id:"risk", name:"Risk analyst (bank: credit, market or operational risk)", fam:"Risk & maths",
+ what:"Measures what could go wrong: borrowers defaulting, market losses, system failures. The second line of defence that signs off on what the bank does.",
+ day:[["9:00","Check overnight risk limits and breaches"],["10:00","Review a loan application's financials"],["12:00","Stress test: what if house prices fall 20%?"],["14:00","Write up findings for the risk committee"],["16:00","Meet traders or lenders about an exception"],["17:30","Home"]],
+ hrs:"40-45 a week",
+ pay:[["Credit analyst","$80k-$110k","rw"],["Risk analyst/manager (credit, market, operational)","$100k-$145k","rw"],["Senior risk manager","$150k-$190k","rw"],["Head of risk","$220k-$260k","rw"]],
+ req:"Commerce, economics, actuarial, maths or data degree. Quant risk wants stats and Python. FRM certification optional.",
+ time:"3 years uni, bank graduate program.",
+ path:["Degree with finance + stats","Bank summer internship","Graduate rotation (risk stream)","Analyst, manager, executive manager"],
+ early:null, hard:"Saying no to revenue teams. Lots of reporting.",
+ who:"CBA, Westpac, NAB, ANZ, Macquarie, APRA",
+ w:{num:2,prec:2,sec:1,tech:1,write:1,risk:-1,pace:0,hrs:-1},
+ t2:{years:3,hrsWeek:43,payTier:3,diff:3,tags:["maths","markets"],fields:["comm","fin","act","econ","data"]}},
+
+{id:"comp", name:"Compliance and financial crime analyst", fam:"Risk & maths",
+ what:"Makes sure a bank or fund follows the law: anti-money-laundering checks, scam and fraud monitoring, conduct rules.",
+ day:[["9:00","Review alerts on suspicious transactions"],["10:30","Investigate a flagged account; write a case file"],["12:30","Read a new ASIC regulatory guide"],["14:00","Train a sales team on new disclosure rules"],["15:30","Report to AUSTRAC if needed"],["17:00","Home"]],
+ hrs:"38-45 a week",
+ pay:[["Compliance officer (median)","$105k ($85k-$125k)","rh"],["Compliance analyst/manager, retail banking","$90k-$130k","rw"],["Compliance manager (median)","$145k","rh"],["Head of compliance","$220k-$260k","rw"]],
+ req:"Commerce, law or criminology degree all work. Some enter from bank operations without a degree and study later.",
+ time:"0-3 years: operations route or a degree.",
+ path:["Degree (law/commerce) or bank operations role","Graduate or analyst role in AML/compliance","Certifications (e.g. ACAMS) optional","Manager, head of compliance"],
+ early:"Bank operations or traineeship roles can lead into financial-crime teams.",
+ hard:"Rule-heavy, can be repetitive. Growing area as scams and regulation increase.",
+ who:"Big four banks, Macquarie, ASIC, AUSTRAC, super funds, fintechs",
+ w:{prec:2,sec:2,write:1,pub:1,risk:-1,pace:-1,num:0},
+ t2:{years:3,hrsWeek:42,payTier:2,diff:2,tags:["law","accounting"],fields:["comm","law","bus"]}},
+
+{id:"ops", name:"Banking operations / middle office", fam:"Markets & deals",
+ what:"Makes trades and payments actually happen: settlements, client onboarding (KYC), trade support. The J.P. Morgan traineeship streams sit here.",
+ day:[["8:00","Check yesterday's trades settled; chase breaks"],["9:30","Onboard a new institutional client: check documents"],["11:00","Fix a failed trade with the counterparty in Hong Kong"],["13:30","Improve a manual spreadsheet into an automated report"],["15:00","Talk to the trading desk about tomorrow's large trades"],["17:00","Hand over to the London team"]],
+ hrs:"40-45 a week",
+ pay:[["Client onboarding/KYC analyst","$80k-$125k","rw"],["Middle office analyst","$90k-$120k","rw"],["Trade support","$110k-$140k","rw"],["Middle office manager","$140k-$170k","rw"],["Head of investment operations","$230k-$280k","rw"]],
+ req:"No degree needed for traineeships; degree helps later. Accuracy, Excel, calm under deadlines.",
+ time:"Start straight after school via a traineeship, or after a degree.",
+ path:["Year 12","Bank traineeship (2 years full-time) or operations grad role","Analyst, then team lead","Move into product, risk, project or front-office roles internally"],
+ early:"J.P. Morgan Sydney Traineeship (2 years full-time, Operations or Finance & Business Management, no concurrent study).",
+ hard:"Process-heavy and automation-exposed; progress depends on moving into analysis or management.",
+ who:"J.P. Morgan, Citi, Macquarie, State Street, BNP Paribas, Link Group",
+ w:{prec:2,sec:1,tech:1,pace:1,ppl:0,num:1,risk:-1,crea:-1},
+ t2:{years:0,hrsWeek:43,payTier:2,diff:2,tags:["markets","business"],fields:["comm","bus","fin"]}},
+
+{id:"bank", name:"Commercial banker (relationship manager)", fam:"Banking & advice",
+ what:"Looks after businesses that borrow from the bank: understands their finances, structures loans, brings in new clients.",
+ day:[["8:30","Review a client's annual accounts"],["10:00","Visit a manufacturing client's factory"],["12:30","Lunch with an accountant who refers clients"],["14:00","Write a credit paper for a $5m loan"],["16:00","Negotiate terms with credit"],["17:30","Home"]],
+ hrs:"45-50 a week",
+ pay:[["Credit analyst","$80k-$110k","rw"],["Assistant relationship manager","$90k-$120k","rw"],["Relationship manager","$140k-$180k","rw"],["Relationship director","$165k-$250k","rw"]],
+ req:"Commerce/finance degree, credit analysis skills. Many start in bank grad programs.",
+ time:"3 years uni + 3-6 years to a client portfolio.",
+ path:["Commerce degree","Bank graduate program (business banking)","Credit analyst","Assistant RM, then RM"],
+ early:null, hard:"Sales targets. Credit downturns hit hard.",
+ who:"CBA, Westpac, NAB, ANZ, Macquarie Business Banking",
+ w:{ppl:2,num:1,solo:1,pay:1,prec:1,sec:1,tech:-1},
+ t2:{years:3,hrsWeek:47,payTier:3,diff:2,tags:["business","people"],fields:["comm","fin","bus"]}},
+
+{id:"fp", name:"Financial adviser / planner", fam:"Banking & advice",
+ what:"Helps people plan super, investments, insurance and retirement. Licensed by ASIC; most advisers end up building their own client base.",
+ day:[["9:00","Review a couple's super and mortgage before their meeting"],["10:00","Client meeting: goals, risk, retirement age"],["12:00","Paraplanner drafts the Statement of Advice"],["14:00","Annual review call with a retired client"],["15:30","Compliance file notes"],["17:00","Evening meetings sometimes"]],
+ hrs:"40-50 a week",
+ pay:[["Typical 'Financial Consultant' salary on SEEK","$110k","seek"],["Financial investment advisers and managers, average taxable income (includes fund managers)","$202,840","ato"]],
+ req:"ASIC-approved bachelor degree, a professional year of supervised work, and the national adviser exam.",
+ time:"3 years uni + 1 professional year.",
+ path:["Approved degree (e.g. commerce with financial planning major)","Paraplanner or client services role","Professional year + exam","Authorised adviser","Own practice or partner"],
+ early:null, hard:"Compliance paperwork. Income depends on building and keeping clients.",
+ who:"Independent practices, Shadforth, Morgans, banks' wealth arms",
+ w:{ppl:2,solo:2,prec:1,pub:1,write:1,num:1,hrs:-1},
+ t2:{years:3,hrsWeek:45,payTier:3,diff:2,tags:["people"],fields:["comm","fin","bus"]}},
+
+{id:"broker", name:"Mortgage broker", fam:"Banking & advice",
+ what:"Finds home loans for clients across many lenders and is paid commissions by the lender.",
+ day:[["9:00","Call new leads from referrals"],["10:30","Fact-find meeting: income, expenses, deposit"],["12:30","Compare lenders' policies and rates"],["14:00","Lodge an application, chase payslips"],["16:00","Follow up a valuation"],["18:30","Evening appointments for working clients"]],
+ hrs:"45-55 a week, evenings and Saturdays common",
+ pay:[["Median gross revenue per broker (2025, before costs and aggregator fees)","$126,941","mfaa"]],
+ req:"Certificate IV in Finance and Mortgage Broking to start, Diploma soon after, plus joining an aggregator and MFAA or FBAA membership. No degree needed.",
+ time:"A few months of study; 1-3 years to build a client book.",
+ path:["Year 12","Cert IV in Finance and Mortgage Broking (TAFE or RTO)","Join a brokerage as a support broker","Diploma; write your own loans","Own business"],
+ early:"Can start in a broker support role straight after school while doing the Cert IV.",
+ hard:"Commission income is uneven early on; clawbacks if loans repay early.",
+ who:"Loan Market, Aussie, Mortgage Choice, independent brokers",
+ w:{ppl:2,solo:2,risk:1,pay:1,prec:0,sec:-2,macro:0,tech:-1},
+ t2:{years:0,hrsWeek:50,payTier:2,diff:1,tags:["people","business"],fields:["bus"]}},
+
+{id:"mkt", name:"Marketing and brand manager", fam:"Business",
+ what:"Decides how a product is positioned, priced and promoted, then runs campaigns and measures them. In banks and super funds, also product marketing.",
+ day:[["9:00","Check last week's campaign results in GA and Meta Ads"],["10:00","Brief a creative agency"],["12:00","Customer research session"],["14:00","Budget review with finance"],["15:30","Approve social content and copy"],["17:00","Home"]],
+ hrs:"40-45 a week",
+ pay:[["Entry-level marketing coordinator, Sydney","avg $54,135 ($44k-$65k)","psmkt"],["Product manager (funds management)","$140k-$180k","rw"],["Senior product manager (funds management)","$200k-$250k","rw"]],
+ req:"Business/commerce with marketing major, or marketing and media degree. Portfolio of campaigns, data skills (analytics) increasingly required.",
+ time:"3 years uni.",
+ path:["Marketing major","Internships, co-op placements","Marketing coordinator or grad program (FMCG, banks)","Brand manager, head of marketing"],
+ early:null, hard:"Low starting pay; results are judged fast.",
+ who:"Unilever, L'Oréal, Woolworths, Commonwealth Bank, agencies",
+ w:{crea:2,ppl:1,write:1,tech:0,pay:-1,num:0,prec:-1},
+ t2:{years:3,hrsWeek:43,payTier:2,diff:2,tags:["business"],fields:["mkt","comm","bus"]}},
+
+{id:"fund", name:"Fund accountant / fund administration", fam:"Accounting",
+ what:"Calculates the daily unit prices of managed funds and super options, and reconciles what funds own.",
+ day:[["8:30","Price yesterday's funds; check for breaks"],["10:00","Reconcile cash with the custodian"],["12:00","Process a distribution"],["14:00","Query a pricing difference with the fund manager"],["16:00","Month-end reports"],["17:00","Home"]],
+ hrs:"38-45 a week",
+ pay:[["Analyst, fund accounting/unit pricing","$75k-$100k","rw"],["Senior analyst","$125k-$150k","rw"],["Manager/senior manager","$150k-$180k","rw"]],
+ req:"Commerce/accounting degree preferred; some entry from operations.",
+ time:"0-3 years.",
+ path:["Accounting major or operations role","Fund accountant","Senior, manager","Move to product control or fund finance"],
+ early:null, hard:"Daily deadlines, repetitive.",
+ who:"State Street, Citi, BNP Paribas, Apex, super funds",
+ w:{prec:2,num:1,sec:1,risk:-1,ppl:-1,crea:-1},
+ t2:{years:3,hrsWeek:42,payTier:2,diff:2,tags:["accounting"],fields:["comm","acc"]}},
+
+{id:"pc", name:"Product controller (bank finance)", fam:"Corporate finance",
+ what:"Works out each day how much money the trading desks made or lost and checks the numbers are right.",
+ day:[["8:00","Run yesterday's P&L for the rates desk"],["9:30","Explain a big move to the trader"],["11:00","Check valuations against independent prices"],["14:00","Month-end journals"],["16:00","Automate a reconciliation in Python"],["17:30","Home"]],
+ hrs:"45-50 a week",
+ pay:[["Product controller (1-3 yrs)","$110k-$130k","rw"],["Senior product controller (3-8 yrs)","$150k-$175k","rw"],["Product control manager","$175k-$200k","rw"]],
+ req:"Commerce/accounting degree, CA/CPA in progress.",
+ time:"3 years uni.",
+ path:["Accounting/finance majors","Bank finance grad program","Product controller","Manager, or move toward the desk"],
+ early:null, hard:"Early mornings; detailed.",
+ who:"Macquarie, J.P. Morgan, UBS, Citi, big four banks",
+ w:{num:2,prec:2,pace:1,tech:1,sec:1,ppl:-1},
+ t2:{years:3,hrsWeek:47,payTier:3,diff:3,tags:["accounting","markets"],fields:["comm","acc","fin"]}},
+
+{id:"prop", name:"Property investment analyst / asset manager", fam:"Investing",
+ what:"Values and manages office towers, shopping centres and warehouses for property funds; models leases, rents and refurbishments.",
+ day:[["9:00","Update a building's cash-flow model with new leases"],["10:30","Inspect a warehouse site"],["13:00","Meet leasing agents"],["14:30","Valuation review"],["16:00","Investment committee paper"],["17:30","Home"]],
+ hrs:"45-50 a week",
+ pay:[["Analyst (real estate)","$125k-$165k","rw"],["Asset manager","$135k-$165k","rw"],["Senior asset manager","$175k-$215k","rw"],["Senior capital transactions manager","$240k-$280k","rw"]],
+ req:"Property economics, commerce/finance degree. Valuer registration if valuing.",
+ time:"3 years uni.",
+ path:["Property economics or commerce","Internship at a property fund or agency","Graduate analyst","Asset manager, fund manager"],
+ early:null, hard:"Tied to the property cycle.",
+ who:"Goodman, Dexus, GPT, Mirvac, Charter Hall, CBRE, JLL",
+ w:{num:1,ppl:1,pay:1,prec:1,macro:1,solo:0,tech:-1},
+ t2:{years:3,hrsWeek:47,payTier:3,diff:2,tags:["markets","business"],fields:["prop","comm","fin"]}}
+];
+
+/* code, uni, short uni, course, years, assumed knowledge, 2027 min sel rank, 2026 lowest ATAR, median ATAR, lowest sel rank, median sel rank, scheme, fields, place, note, prerequisite check */
+const C=[
+["513300","University of Sydney","USyd","Commerce",3,"Maths Standard 2 or higher",null,86.05,95.40,96.00,99.95,"usyd","comm fin acc mkt","syd"],
+["513305","University of Sydney","USyd","Commerce / Advanced Studies",4,"Maths Standard 2 or higher",null,86.05,96.10,96.00,99.95,"usyd","comm fin acc mkt","syd"],
+["513310","University of Sydney","USyd","Commerce / Advanced Studies (Dalyell Scholars)",4,"Maths Standard 2 or higher",null,95.40,98.70,98.00,99.20,"usyd","comm fin","syd","Dalyell invitations go to ATAR 98+."],
+["513311","University of Sydney","USyd","Commerce / Arts",4,"Maths Standard 2 or higher",null,87.85,95.75,96.05,99.95,"usyd","comm mkt","syd"],
+["513225","University of Sydney","USyd","Economics",3,"Maths Advanced",null,80.60,92.10,91.15,95.65,"usyd","econ","syd"],
+["513230","University of Sydney","USyd","Economics / Advanced Studies",4,"Maths Advanced",null,80.80,92.95,91.30,97.30,"usyd","econ","syd"],
+["513221","University of Sydney","USyd","Politics, Philosophy and Economics",3,"Depends on units",null,82.15,93.75,92.05,98.65,"usyd","ppe econ","syd"],
+["513810","University of Sydney","USyd","Commerce / Law",5,"English Advanced; Maths Standard or higher",null,95.05,99.55,99.50,99.95,"","comm law","syd"],
+["513815","University of Sydney","USyd","Economics / Law",5,"English Advanced; Maths Advanced",null,96.00,99.60,99.50,99.95,"","econ law","syd"],
+["513505","University of Sydney","USyd","Advanced Computing / Commerce",5,"Maths Extension 1",null,89.90,96.05,96.15,99.95,"usyd","data comm","syd"],
+["513610","University of Sydney","USyd","Project Management",3,"Depends on units",null,80.15,87.40,86.05,90.45,"usyd","bus","syd"],
+["424000","UNSW","UNSW","Commerce",3,"Maths Advanced",null,81.00,93.30,97.00,98.30,"unswc","comm fin acc mkt","syd"],
+["424050","UNSW","UNSW","Commerce (International)",4,"Maths Advanced",null,84.55,95.60,97.00,99.95,"unswc","comm fin","syd"],
+["424100","UNSW","UNSW","Double Commerce (Commerce plus a second degree)",4,"Maths Advanced (Ext 1 for actuarial or CS)",null,81.20,94.95,97.00,99.95,"unswc","comm fin data","syd"],
+["424200","UNSW","UNSW","Commerce / Advanced Mathematics (Honours)",5,"Maths Advanced and Extension 1",null,87.35,95.10,97.00,99.95,"unswc","comm act data","syd"],
+["424600","UNSW","UNSW","Commerce (Co-op), with scholarship",4,"Maths Advanced; application and interview due 30 Sep",null,93.90,98.20,97.00,98.30,"","comm fin acc mkt","syd","Applies separately; not eligible for HSC Plus."],
+["424300","UNSW","UNSW","Actuarial Studies",3,"Maths Extension 1",null,89.45,97.35,99.20,99.95,"unswa","act","syd"],
+["424350","UNSW","UNSW","Double Actuarial Studies",4,"Maths Extension 1",null,88.40,98.60,99.20,99.95,"unswa","act comm econ","syd"],
+["424620","UNSW","UNSW","Actuarial Studies (Co-op)",4,"Maths Extension 1; application and interview",null,97.30,98.90,97.30,99.20,"","act","syd","Applies separately; not eligible for HSC Plus."],
+["424400","UNSW","UNSW","Economics",3,"Maths Advanced",null,78.50,89.80,92.00,94.60,"unswe","econ","syd"],
+["424450","UNSW","UNSW","Double Economics",4,"Maths Advanced",null,79.05,90.95,92.00,95.55,"unswe","econ comm","syd"],
+["422310","UNSW","UNSW","Politics, Philosophy and Economics",3,"Maths Advanced",null,79.30,92.40,92.00,97.05,"","ppe econ","syd"],
+["300221","Macquarie University","Macquarie","Commerce",3,"Maths Advanced for analytics, economics, finance",85,67.60,77.80,80.15,84.10,"","comm fin acc mkt","syd"],
+["300202","Macquarie University","Macquarie","Applied Finance",3,"Maths Advanced",85,77.15,80.20,86.10,87.20,"","fin","syd"],
+["302202","Macquarie University","Macquarie","Applied Finance / Economics",4,"Maths Advanced",85,74.40,82.65,85.95,89.80,"","fin econ","syd"],
+["300215","Macquarie University","Macquarie","Economics",3,"Maths Advanced",85,72.00,78.05,83.05,85.00,"","econ","syd"],
+["300223","Macquarie University","Macquarie","Professional Accounting",3,"Maths Standard 2",85,null,null,null,null,"","acc","syd","Too few ATAR offers in 2026 for a published profile."],
+["300239","Macquarie University","Macquarie","Actuarial Studies",3,"Maths Extension 1",95,90.10,96.15,95.10,96.60,"","act","syd"],
+["302245","Macquarie University","Macquarie","Commerce / Actuarial Studies",4,"Maths Extension 1",95,93.45,96.65,95.40,96.95,"","act comm","syd"],
+["300205","Macquarie University","Macquarie","Business",3,"Maths Standard 2",78,65.05,71.70,75.05,79.25,"","bus mkt","syd"],
+["300226","Macquarie University","Macquarie","Marketing and Media",3,"Maths Standard 2",93,84.00,87.80,93.10,97.25,"","mkt","syd"],
+["302165","Macquarie University","Macquarie","Commerce / Law",5,"As for Commerce",96,84.20,91.35,96.05,99.95,"","comm law","syd"],
+["301318","Macquarie University","Macquarie","Commerce via Diploma of Commerce (1 year, then into year 2)",3,"Maths Advanced or Standard 2",60,55.80,64.95,60.80,70.45,"","comm","syd","A full year of uni-level study counts toward the degree."],
+["601030","University of Technology Sydney","UTS","Business",3,"Maths Advanced; any 2 units of English",null,70.55,85.55,85.00,92.40,"utsb","bus comm fin acc mkt","syd"],
+["601090","University of Technology Sydney","UTS","Economics",3,"Maths Advanced; any 2 units of English",null,72.00,82.80,82.00,87.85,"","econ","syd","UTS gives subject points here too, not modelled."],
+["609010","University of Technology Sydney","UTS","Business / Law",5,"Maths Advanced; any 2 units of English",null,88.75,94.45,97.70,99.95,"","bus law","syd"],
+["602033","University of Technology Sydney","UTS","Property Economics",3,"Maths Advanced; any 2 units of English",null,69.75,82.60,82.00,89.75,"","prop econ","syd"],
+["601010","University of Technology Sydney","UTS","Accounting (industry scholarship degree)",3,"Maths Advanced; any 2 units of English",null,null,null,null,null,"","acc","syd","No ATAR-based offers listed by UAC; UTS selects by application."],
+["721005","Western Sydney University","WSU","Business (Parramatta, Bankstown, Campbelltown, Sydney City)",3,"Any 2 units of maths and English",null,50.05,63.80,60.05,72.70,"","bus comm acc","syd"],
+["103701","Australian Catholic University","ACU","Commerce (North Sydney)",3,"English Standard or Advanced",null,52.40,67.40,60.30,72.40,"","comm","syd"],
+["103710","Australian Catholic University","ACU","Accounting and Finance (North Sydney)",3,"",null,55.60,66.55,60.55,71.55,"","acc fin","syd"],
+["650040","University of Notre Dame","Notre Dame","Commerce (Broadway)",3,"",null,62.15,70.70,65.35,73.75,"","comm","syd"],
+["133003","Australian National University","ANU","Commerce",3,"Maths Advanced",80,73.20,89.95,80.20,95.25,"anu","comm fin acc","act"],
+["133203","Australian National University","ANU","Finance",3,"Maths Advanced",80,71.65,88.00,80.05,93.35,"anu","fin","act"],
+["134003","Australian National University","ANU","Economics",3,"Maths Advanced",80,73.25,88.65,80.00,93.50,"anu","econ","act"],
+["134403","Australian National University","ANU","Actuarial Studies",3,"Maths Extension 1 recommended",92,79.80,95.20,92.85,99.95,"anu","act","act"],
+["134300","Australian National University","ANU","Finance, Economics and Statistics (Honours)",4,"Maths Advanced",98,95.10,99.05,98.00,99.30,"anu","fin econ act","act"],
+["131161","Australian National University","ANU","Politics, Philosophy and Economics",3,"Maths Advanced",94,86.35,94.75,94.05,99.95,"anu","ppe econ","act"],
+["753670","University of Wollongong","UOW","Economics and Finance",3,"Any 2 units of English and maths",null,70.00,82.40,77.00,90.00,"","econ fin","nsw"],
+["751237","University of Wollongong","UOW","Business",3,"Any 2 units of English",null,57.00,71.10,65.50,76.60,"","bus","nsw"],
+["482301","University of Newcastle","Newcastle","Commerce",3,"Maths Standard 2 or Advanced",null,58.60,69.20,65.80,76.50,"","comm","nsw"],
+["428000", "UNSW", "UNSW", "Medical Studies / Doctor of Medicine", 6, "English Standard", null, null, null, null, null, "", "med", "syd", "Selected on ATAR, UCAT ANZ score and interview. Register for UCAT by mid-May of Year 12."],
+["725505", "Western Sydney University", "WSU", "Clinical Science (Medicine) / Doctor of Medicine", 5, "", null, null, null, null, null, "", "med", "syd", "UCAT ANZ and interview. Minimum ATAR 95.50 (93.50 for Greater Western Sydney residents, 91.50 rural)."],
+["785000", "University of New England and University of Newcastle", "UNE / Newcastle", "Medical Science and Doctor of Medicine (Joint Medical Program)", 5, "", null, null, null, null, null, "", "med", "nsw", "UCAT ANZ and interview. Year 12 applicants need a minimum ATAR of 94 (85 for rural or remote applicants)."],
+["513720", "University of Sydney", "USyd", "Science and Doctor of Medicine", 7, "", null, null, null, null, null, "", "med sci", "syd", "Double degree with a guaranteed medicine place. Very few places; UAC publishes no ATAR profile."],
+["513700", "University of Sydney", "USyd", "Oral Health", 3, "", null, 94.95, 97.8, 96.5, 98.25, "usyd", "dent", "syd", ""],
+["483750", "University of Newcastle", "Newcastle", "Oral Health Therapy", 3, "", null, 83.5, 92.7, 95.25, 98.1, "", "dent", "nsw", ""],
+["513805", "University of Sydney", "USyd", "Arts and Laws", 5, "English Advanced (for Laws)", null, 95.05, 98.55, 99.5, 99.95, "", "law arts", "syd", ""],
+["426000", "UNSW", "UNSW", "Double Law (Laws plus a second degree)", 5, "None for Laws", null, 85.0, 98.55, 85.0, 94.7, "", "law", "syd", ""],
+["604000", "University of Technology Sydney", "UTS", "Laws", 4, "Any 2 units of English", null, 87.6, 93.2, 97.6, 99.95, "", "law", "syd", ""],
+["300160", "Macquarie University", "Macquarie", "Laws", 4, "", 96.0, 84.55, 91.75, 96.05, 99.2, "", "law", "syd", ""],
+["725005", "Western Sydney University", "WSU", "Laws", 4, "Any 2 units of English", null, 81.7, 90.1, 91.7, 99.4, "", "law", "syd", ""],
+["137004", "Australian National University", "ANU", "Laws (Honours)", 4, "", 97.0, 92.35, 98.35, 97.0, 98.7, "anu", "law", "act", ""],
+["107017", "Australian Catholic University", "ACU", "Laws", 4, "", null, 71.05, 80.55, 76.05, 86.7, "", "law", "syd", ""],
+["756110", "University of Wollongong", "UOW", "Laws (Direct Entry)", 4, "", null, 76.6, 86.5, 85.2, 92.5, "", "law", "nsw", ""],
+["483100", "University of Newcastle", "Newcastle", "Laws (Honours) Combined", 5, "", null, 77.0, 86.0, 87.15, 91.85, "", "law", "nsw", ""],
+["513550", "University of Sydney", "USyd", "Engineering Honours (Flexible First Year)", 4, "Maths Ext 1; Chemistry and/or Physics", null, 80.3, 92.9, 90.0, 98.85, "usyd", "eng", "syd", "", "ma4"],
+["513565", "University of Sydney", "USyd", "Engineering Honours (Software)", 4, "Maths Ext 1", null, 81.3, 89.65, 90.2, 94.65, "usyd", "eng cs", "syd", "", "ma4"],
+["513540", "University of Sydney", "USyd", "Engineering Honours (Civil)", 4, "Maths Ext 1", null, 76.75, 86.7, 86.0, 91.5, "usyd", "eng", "syd", "", "ma4"],
+["425000", "UNSW", "UNSW", "Engineering (Honours) (Flexible First Year)", 4, "Maths Ext 1; Physics (Chemistry for some streams)", null, 80.1, 93.2, 80.1, 97.9, "", "eng", "syd", ""],
+["450050", "UNSW", "UNSW", "Engineering (Honours) (Civil)", 4, "Maths Ext 1; Physics", null, 82.9, 90.2, 85.0, 94.85, "", "eng", "syd", ""],
+["425750", "UNSW", "UNSW", "Engineering (Honours) (Software)", 4, "Maths Ext 1", null, 80.15, 90.75, 80.15, 95.95, "", "eng cs", "syd", ""],
+["450070", "UNSW", "UNSW", "Engineering (Honours) (Mechanical)", 4, "Maths Advanced; Physics", null, 84.4, 90.6, 85.0, 94.75, "", "eng", "syd", ""],
+["603106", "University of Technology Sydney", "UTS", "Engineering (Honours) Flexible", 4, "", null, 69.95, 83.1, 84.1, 92.85, "", "eng", "syd", "UTS gives Year 12 adjustment points for engineering too; not modelled here."],
+["603016", "University of Technology Sydney", "UTS", "Engineering (Honours) Civil", 4, "", null, 69.9, 83.9, 82.85, 93.15, "", "eng", "syd", ""],
+["603086", "University of Technology Sydney", "UTS", "Engineering (Honours) Software", 4, "", null, 69.95, 81.1, 84.5, 89.35, "", "eng cs", "syd", ""],
+["300585", "Macquarie University", "Macquarie", "Engineering (Honours), Civil", 4, "Maths Advanced (Band 4)", 83.0, 70.05, 77.25, 80.05, 84.05, "", "eng", "syd", ""],
+["722498", "Western Sydney University", "WSU", "Engineering (Honours)", 4, "Maths Advanced (Band 5); any 2 units of science", null, 59.05, 73.1, 68.15, 78.75, "", "eng", "syd", ""],
+["135004", "Australian National University", "ANU", "Engineering (Honours)", 4, "Maths Advanced (prerequisite)", 85.0, 76.8, 91.9, 85.0, 97.75, "anu", "eng", "act", ""],
+["755624", "University of Wollongong", "UOW", "Engineering (Honours) (Flexible First Year)", 4, "Maths Advanced", null, 68.3, 79.1, 75.4, 84.4, "", "eng", "nsw", ""],
+["482610", "University of Newcastle", "Newcastle", "Civil Engineering (Honours)", 4, "Maths Advanced (Band 5 or above)", null, 72.55, 81.95, 78.8, 87.45, "", "eng", "nsw", ""],
+["301326", "Macquarie University", "Macquarie", "Engineering (Honours) via Diploma of Engineering", 4, "Maths Advanced Band 3 (prerequisite)", 60.0, 53.35, 59.4, 60.55, 66.05, "", "eng", "syd", "One diploma year, then into the degree."],
+["425800", "UNSW", "UNSW", "Science (Computer Science)", 3, "Maths Ext 1", null, 85.0, 95.3, 93.0, 98.9, "", "cs", "syd", ""],
+["425805", "UNSW", "UNSW", "Advanced Computer Science (Honours)", 4, "Maths Ext 1", null, 85.95, 96.4, 96.0, 99.95, "", "cs", "syd", ""],
+["513500", "University of Sydney", "USyd", "Advanced Computing", 4, "Maths Ext 1", null, 80.1, 92.0, 90.1, 97.55, "usyd", "cs", "syd", "", "ma4"],
+["603232", "University of Technology Sydney", "UTS", "Computing Science", 3, "Maths Ext 1; any 2 units of English", null, 70.75, 80.2, 80.6, 87.25, "", "cs", "syd", ""],
+["603201", "University of Technology Sydney", "UTS", "Information Technology", 3, "", null, 70.15, 78.9, 78.15, 88.1, "", "cs", "syd", ""],
+["300540", "Macquarie University", "Macquarie", "Information Technology", 3, "", 75.0, 65.55, 72.85, 75.0, 79.55, "", "cs", "syd", ""],
+["723999", "Western Sydney University", "WSU", "Computer Science", 3, "", null, 71.45, 80.95, 80.8, 86.3, "", "cs", "syd", ""],
+["136062", "Australian National University", "ANU", "Computing", 3, "Maths Advanced (prerequisite)", 80.0, 75.1, 82.75, 80.0, 86.45, "anu", "cs", "act", ""],
+["452001", "UNSW", "UNSW", "Cyber Security", 3, "Maths Ext 1", null, 71.1, 85.7, 80.0, 88.65, "", "cs", "syd", ""],
+["429150", "UNSW", "UNSW", "Data Science and Decisions", 3, "Maths Ext 1", null, 81.8, 91.95, 90.0, 95.95, "", "cs data", "syd", ""],
+["603236", "University of Technology Sydney", "UTS", "Artificial Intelligence", 3, "Maths Advanced", null, 69.15, 83.05, 82.15, 91.0, "", "cs", "syd", ""],
+["513735", "University of Sydney", "USyd", "Nursing (Advanced Studies)", 3, "", null, 76.0, 87.45, 84.0, 91.9, "usyd", "nurs", "syd", ""],
+["606000", "University of Technology Sydney", "UTS", "Nursing", 3, "English Standard", null, 69.0, 77.1, 70.0, 83.6, "", "nurs", "syd", ""],
+["726568", "Western Sydney University", "WSU", "Nursing", 3, "", null, 50.15, 63.45, 60.05, 68.55, "", "nurs", "syd", ""],
+["105526", "Australian Catholic University", "ACU", "Nursing", 3, "", null, 49.8, 64.6, 60.8, 70.3, "", "nurs", "syd", ""],
+["606010", "University of Technology Sydney", "UTS", "Midwifery", 3, "Any 2 units of English", null, 71.55, 86.25, 85.2, 94.3, "", "nurs", "syd", ""],
+["726570", "Western Sydney University", "WSU", "Midwifery", 3, "", null, 71.8, 76.55, 80.2, 85.3, "", "nurs", "syd", ""],
+["757104", "University of Wollongong", "UOW", "Nursing", 3, "", null, 53.7, 67.3, 60.1, 71.2, "", "nurs", "nsw", ""],
+["483600", "University of Newcastle", "Newcastle", "Nursing", 3, "English; Maths Standard 2; Biology and/or Chemistry", null, 60.95, 70.05, 70.05, 76.95, "", "nurs", "nsw", ""],
+["513761", "University of Sydney", "USyd", "Pharmacy (Honours) and Master of Pharmacy Practice", 5, "Chemistry; Biology", null, 80.05, 93.35, 90.05, 99.0, "usyd", "pharm", "syd", "", "ma4"],
+["483800", "University of Newcastle", "Newcastle", "Pharmacy (Honours)", 4, "Maths Standard 2 (Band 5+); English Advanced; Chemistry; Physics", null, 67.0, 80.75, 72.0, 85.25, "", "pharm", "nsw", ""],
+["428400", "UNSW", "UNSW", "Pharmaceutical Medicine / Doctor of Pharmacy", 5, "Chemistry; Maths Advanced", null, 82.0, 92.15, 92.0, 95.4, "", "pharm", "syd", ""],
+["513906", "University of Sydney", "USyd", "Psychology Honours", 4, "Maths Advanced", null, 87.65, 97.1, 97.0, 99.6, "usyd", "psych", "syd", ""],
+["513905", "University of Sydney", "USyd", "Psychology", 3, "Maths Advanced", null, 76.15, 88.7, 85.1, 90.85, "usyd", "psych", "syd", ""],
+["429850", "UNSW", "UNSW", "Psychology (Honours)", 4, "Maths Advanced", null, 88.45, 97.3, 97.0, 98.05, "", "psych", "syd", ""],
+["429800", "UNSW", "UNSW", "Psychological Science", 3, "Maths Advanced", null, 73.15, 83.9, 83.0, 87.55, "", "psych", "syd", ""],
+["300416", "Macquarie University", "Macquarie", "Psychology", 3, "", 80.0, 71.25, 79.05, 80.0, 86.3, "", "psych", "syd", ""],
+["606075", "University of Technology Sydney", "UTS", "Psychology", 3, "Any 2 units of English", null, 69.05, 79.35, 75.0, 84.6, "", "psych", "syd", ""],
+["727501", "Western Sydney University", "WSU", "Psychology (Honours)", 4, "", null, 61.45, 73.4, 70.0, 78.2, "", "psych", "syd", ""],
+["103721", "Australian Catholic University", "ACU", "Psychology (Honours)", 4, "English Band 2 (prerequisite)", null, 66.15, 80.55, 76.15, 90.85, "", "psych", "syd", ""],
+["138123", "Australian National University", "ANU", "Science (Psychology)", 3, "", 80.0, 72.0, 87.45, 80.15, 93.35, "anu", "psych sci", "act", ""],
+["513640", "University of Sydney", "USyd", "Applied Science (Physiotherapy)", 4, "Chemistry; Physics", null, 91.9, 97.9, 99.7, 99.95, "usyd", "allied", "syd", ""],
+["428500", "UNSW", "UNSW", "Exercise Science / Master of Physiotherapy and Exercise Physiology", 5, "Chemistry; Maths Advanced", null, 88.1, 97.85, 98.0, 98.95, "", "allied", "syd", ""],
+["723560", "Western Sydney University", "WSU", "Physiotherapy", 4, "Any 2 units of English", null, 84.55, 92.9, 89.25, 94.0, "", "allied", "syd", ""],
+["105506", "Australian Catholic University", "ACU", "Physiotherapy", 4, "English Band 4 plus a science (prerequisite)", null, 86.3, 95.0, 96.3, 99.95, "", "allied", "syd", ""],
+["483850", "University of Newcastle", "Newcastle", "Physiotherapy (Honours)", 4, "English Advanced; Chemistry plus Biology or Physics", null, 87.5, 94.7, 96.05, 99.95, "", "allied", "nsw", ""],
+["513635", "University of Sydney", "USyd", "Applied Science (Occupational Therapy)", 4, "", null, 88.55, 94.45, 96.55, 99.2, "usyd", "allied", "syd", ""],
+["723555", "Western Sydney University", "WSU", "Occupational Therapy", 4, "Any 2 units of English", null, 80.0, 90.45, 90.0, 99.95, "", "allied", "syd", ""],
+["105513", "Australian Catholic University", "ACU", "Occupational Therapy", 4, "English Band 4 plus a science (prerequisite)", null, 79.8, 90.35, 91.55, 99.95, "", "allied", "syd", ""],
+["513645", "University of Sydney", "USyd", "Applied Science (Speech Pathology)", 4, "", null, 91.6, 96.85, 95.6, 97.75, "usyd", "allied", "syd", ""],
+["723566", "Western Sydney University", "WSU", "Speech Pathology", 4, "Any 2 units of English", null, 80.0, 88.85, 90.0, 98.1, "", "allied", "syd", ""],
+["513630", "University of Sydney", "USyd", "Applied Science (Exercise Physiology)", 4, "Chemistry; Maths Advanced", null, 79.85, 89.6, 87.8, 93.7, "usyd", "allied", "syd", ""],
+["723557", "Western Sydney University", "WSU", "Paramedicine", 3, "Maths Advanced; any 2 units of English", null, 82.0, 89.05, 91.7, 98.95, "", "para", "syd", ""],
+["105510", "Australian Catholic University", "ACU", "Nursing / Paramedicine", 4, "", null, 79.15, 87.15, 90.15, 97.4, "", "para nurs", "syd", ""],
+["513910", "University of Sydney", "USyd", "Science", 3, "Maths Advanced", null, 72.2, 84.6, 80.0, 88.05, "usyd", "sci", "syd", ""],
+["513925", "University of Sydney", "USyd", "Science (Medical Science)", 3, "Maths Advanced; Biology; Chemistry", null, 83.45, 93.9, 90.0, 98.7, "usyd", "medsci sci", "syd", ""],
+["450020", "UNSW", "UNSW", "Science", 3, "Depends on major", null, 74.3, 84.1, 75.0, 87.8, "", "sci", "syd", ""],
+["429350", "UNSW", "UNSW", "Advanced Science (Honours)", 4, "Maths Advanced or Ext 1 plus a science", null, 80.1, 93.9, 93.0, 98.3, "", "sci", "syd", ""],
+["429700", "UNSW", "UNSW", "Medical Science", 3, "Chemistry; Maths Advanced", null, 75.05, 91.05, 90.0, 95.25, "", "medsci sci", "syd", ""],
+["300555", "Macquarie University", "Macquarie", "Science", 3, "Depends on major", 75.0, 65.0, 74.75, 75.0, 82.5, "", "sci", "syd", ""],
+["300560", "Macquarie University", "Macquarie", "Medical Sciences", 3, "", 85.0, 75.3, 83.7, 85.15, 89.2, "", "medsci sci", "syd", ""],
+["607052", "University of Technology Sydney", "UTS", "Medical Science", 3, "Maths Advanced; any 2 units of science", null, 74.1, 87.15, 87.25, 94.4, "", "medsci sci", "syd", ""],
+["728169", "Western Sydney University", "WSU", "Science", 3, "", null, 55.2, 71.1, 65.05, 75.6, "", "sci", "syd", ""],
+["720235", "Western Sydney University", "WSU", "Advanced Medical Science", 3, "", null, 81.8, 95.2, 90.15, 98.95, "", "medsci sci", "syd", ""],
+["138003", "Australian National University", "ANU", "Science", 3, "", 80.0, 72.1, 88.0, 80.05, 93.0, "anu", "sci", "act", ""],
+["138403", "Australian National University", "ANU", "Medical Science", 3, "Chemistry (prerequisite)", 85.0, 77.35, 93.75, 85.0, 99.45, "anu", "medsci sci", "act", ""],
+["513963", "University of Sydney", "USyd", "Animal and Veterinary Bioscience", 3, "Maths Standard 2; Biology; Chemistry", null, 74.1, 87.05, 80.0, 90.6, "usyd", "vet sci", "syd", ""],
+["513970", "University of Sydney", "USyd", "Veterinary Biology / Doctor of Veterinary Medicine", 6, "Maths Advanced; Chemistry; Biology", null, null, null, null, null, "", "vet", "syd", "UAC publishes no ATAR profile (too few ATAR offers). One of the few direct-entry vet degrees in NSW."],
+["513250", "University of Sydney", "USyd", "Education (Primary)", 4, "", null, 77.45, 89.1, 85.15, 93.0, "usyd", "teach", "syd", "", "b5e"],
+["513266", "University of Sydney", "USyd", "Education (Secondary)", 4, "Depends on teaching area", null, 70.05, 84.3, 80.05, 89.1, "usyd", "teach", "syd", "", "b5e"],
+["422160", "UNSW", "UNSW", "Education (Primary) (Honours)", 4, "", null, 65.0, 80.25, 83.0, 83.8, "", "teach", "syd", "", "b5em"],
+["300440", "Macquarie University", "Macquarie", "Education (Primary)", 4, "Maths Standard 2 (Band 4)", 70.0, 60.5, 69.5, 70.5, 76.5, "", "teach", "syd", ""],
+["300441", "Macquarie University", "Macquarie", "Education (Secondary)", 4, "Depends on teaching area", 70.0, 60.25, 71.75, 70.25, 80.0, "", "teach", "syd", ""],
+["729027", "Western Sydney University", "WSU", "Education (Primary)", 4, "Maths Standard 2 (Band 4) or Maths Advanced", null, 58.4, 72.05, 68.05, 78.1, "", "teach", "syd", ""],
+["729039", "Western Sydney University", "WSU", "Education (Secondary)", 4, "", null, 58.8, 74.85, 68.0, 81.2, "", "teach", "syd", ""],
+["101100", "Australian Catholic University", "ACU", "Education (Primary)", 4, "", null, 56.85, 69.6, 67.15, 76.4, "", "teach", "syd", ""],
+["101232", "Australian Catholic University", "ACU", "Education (Secondary)", 4, "", null, 57.5, 70.1, 67.6, 78.5, "", "teach", "syd", ""],
+["513240", "University of Sydney", "USyd", "Education (Early Childhood)", 4, "", null, 69.15, 74.65, 77.55, 82.85, "usyd", "teach", "syd", ""],
+["300445", "Macquarie University", "Macquarie", "Education (Early Childhood and Primary)", 4, "Maths Standard 2 (Band 4)", 70.0, 61.1, 68.35, 71.1, 74.3, "", "teach", "syd", ""],
+["755112", "University of Wollongong", "UOW", "Primary Education", 4, "Any 2 units of English", null, 63.6, 76.3, 70.5, 79.9, "", "teach", "nsw", ""],
+["513115", "University of Sydney", "USyd", "Design in Architecture", 3, "Maths Advanced; English Advanced", null, 87.0, 92.4, 92.0, 97.0, "usyd", "arch", "syd", ""],
+["513100", "University of Sydney", "USyd", "Architecture and Environments", 3, "English Advanced; Maths Advanced", null, 75.5, 83.85, 80.0, 87.25, "usyd", "arch", "syd", ""],
+["602010", "University of Technology Sydney", "UTS", "Design in Architecture", 3, "Any 2 units of English", null, 73.5, 86.35, 88.05, 93.05, "", "arch", "syd", ""],
+["482500", "University of Newcastle", "Newcastle", "Design (Architecture)", 3, "", null, 63.9, 74.15, 73.55, 81.2, "", "arch", "nsw", ""],
+["423500", "UNSW", "UNSW", "Landscape Architecture (Honours)", 4, "", null, 70.6, 82.25, 83.0, 86.95, "", "arch", "syd", ""],
+["513200", "University of Sydney", "USyd", "Arts", 3, "Depends on majors", null, 70.1, 86.05, 80.0, 90.2, "usyd", "arts", "syd", ""],
+["422000", "UNSW", "UNSW", "Arts", 3, "", null, 66.45, 85.55, 83.0, 89.3, "", "arts", "syd", ""],
+["300101", "Macquarie University", "Macquarie", "Arts", 3, "", 75.0, 65.6, 71.0, 75.15, 79.5, "", "arts", "syd", ""],
+["131003", "Australian National University", "ANU", "Arts", 3, "", 80.0, 70.8, 86.8, 80.05, 91.85, "anu", "arts", "act", ""],
+["720510", "Western Sydney University", "WSU", "Arts", 3, "Any 2 units of English (Band 4)", null, 52.7, 62.75, 60.0, 69.3, "", "arts", "syd", ""],
+["513216", "University of Sydney", "USyd", "Media and Communications", 3, "", null, 85.05, 95.35, 95.05, 97.3, "usyd", "media", "syd", ""],
+["600013", "University of Technology Sydney", "UTS", "Communication (Journalism)", 3, "Any 2 units of English", null, 69.8, 83.65, 78.0, 89.85, "", "media", "syd", ""],
+["600023", "University of Technology Sydney", "UTS", "Communication (Public Relations and Advertising)", 3, "Any 2 units of English", null, 69.55, 82.2, 78.45, 89.35, "", "media mkt", "syd", ""],
+["300154", "Macquarie University", "Macquarie", "Media and Communications", 3, "", 75.0, 65.0, 73.65, 75.0, 80.35, "", "media", "syd", ""],
+["602070", "University of Technology Sydney", "UTS", "Design in Visual Communication", 3, "Any 2 units of English", null, 69.25, 81.0, 77.05, 86.0, "", "media", "syd", "UTS may ask for a portfolio or test for design; check the course page."],
+["513270", "University of Sydney", "USyd", "Social Work", 4, "", null, 70.2, 82.65, 80.1, 86.9, "usyd", "sw", "syd", ""],
+["422400", "UNSW", "UNSW", "Social Work (Honours)", 4, "", null, 70.6, 80.55, 83.0, 86.8, "", "sw", "syd", ""],
+["727700", "Western Sydney University", "WSU", "Social Work", 4, "", null, 70.05, 77.5, 80.0, 85.85, "", "sw", "syd", ""],
+["103202", "Australian Catholic University", "ACU", "Social Work", 4, "English Standard Band 3 (prerequisite)", null, 58.85, 69.5, 60.6, 74.5, "", "sw", "syd", ""],
+["300157", "Macquarie University", "Macquarie", "Criminology", 3, "", 75.0, 65.4, 71.35, 75.2, 79.45, "", "crim", "syd", ""],
+["600070", "University of Technology Sydney", "UTS", "Criminology", 3, "Any 2 units of English", null, 69.0, 76.25, 70.0, 80.5, "", "crim", "syd", ""]
+];
+
+/* Professions outside finance. wk = median full-time weekly earnings before tax (ABS Survey of Employee Earnings and Hours, May 2025, via Jobs and Skills Australia occupation profiles). hrs = average full-time hours a week (ABS Census 2021, same pages). Employees only: self-employed people (many specialists, dentists, barristers, architects) are not counted. */
+const JSA="https://www.jobsandskills.gov.au/data/occupation-and-industry-profiles/occupations-anzsco/";
+const JOBS=[
+{id:"gp",name:"Doctor (GP or hospital doctor)",fam:"Health",f:["med"],wk:2446,hrs:45,slug:"2531-general-practitioners-and-resident-medical-officers",years:5,diff:4,tags:["health","science","care"],
+ what:"Diagnoses and treats patients, in a clinic as a GP or on hospital wards as a junior doctor. The pay figure includes junior hospital doctors, so it understates what experienced GPs earn.",
+ day:[["8:00","Ward round or first clinic patients"],["11:00","Order and read tests, adjust treatment"],["14:00","Admissions, referrals and paperwork"],["17:00","Handover; some days a night or weekend shift"]],
+ reg:"Registration with the Medical Board of Australia.",path:["A medical degree (5 to 7 years, entry by ATAR, UCAT ANZ and interview, or a graduate MD after any degree)","Intern year in a hospital, then general registration","Resident years","GP training with RACGP or ACRRM (about 3 to 4 years) or a specialty"]},
+{id:"spec",name:"Specialist doctor",fam:"Health",f:["med"],wk:5013,hrs:46,slug:"2539-other-medical-practitioners",years:5,diff:4,tags:["health","science"],
+ what:"A doctor who has finished specialist training. This median covers salaried specialists in the 'other medical practitioners' group; private specialists are self-employed and not counted.",
+ day:[["7:30","Theatre, procedures or a ward round"],["12:00","Outpatient clinic"],["16:00","Supervise trainees, case meetings"],["18:00","On-call some nights"]],
+ reg:"Registration with the Medical Board of Australia plus a specialist college fellowship.",path:["Medical degree","Intern and resident years (2 or more)","Specialist training program, usually 4 to 7 years with exams","Fellowship, then consultant jobs"]},
+{id:"surg",name:"Surgeon",fam:"Health",f:["med"],wk:3905,hrs:54,slug:"2535-surgeons",years:5,diff:4,tags:["health","science"],
+ what:"Operates on patients and manages them before and after surgery. Salaried surgeons only; many earn more in private practice.",
+ day:[["7:00","Ward round"],["8:00","Operating list"],["14:00","Clinic or more theatre"],["Night","On call for emergencies"]],
+ reg:"Registration with the Medical Board of Australia and Fellowship of the Royal Australasian College of Surgeons.",path:["Medical degree","At least 2 years of hospital work","Selection into RACS surgical training (very competitive)","About 5 to 6 years of training, then fellowship"]},
+{id:"dent",name:"Dentist",fam:"Health",f:["dent","sci","medsci"],wk:3232,hrs:42,slug:"2523-dental-practitioners",years:5,diff:4,tags:["health","science"],
+ what:"Checks, treats and repairs teeth and gums. Many dentists own or share a practice, so their income isn't in this employee median.",
+ day:[["8:30","Check-ups and cleans"],["10:30","Fillings, root canals or crowns"],["14:00","Treatment plans and quotes with patients"],["17:00","Notes, lab orders, running the practice"]],
+ reg:"Registration with the Dental Board of Australia.",path:["In NSW: Charles Sturt University's Bachelor of Dental Science (regional), or a degree first then the University of Sydney's 4-year Doctor of Dental Medicine","Registration","Practice as a general dentist, or train further as a specialist"]},
+{id:"ohealth",name:"Oral health therapist",fam:"Health",f:["dent"],wk:null,hrs:null,slug:null,years:3,diff:2,tags:["health","care"],
+ what:"Does check-ups, cleans, fillings for children and preventive care, working alongside dentists. No separate pay figure is published, so none is shown.",
+ day:[["9:00","Child check-ups and fissure seals"],["11:00","Scale and cleans"],["14:00","Oral hygiene education"],["16:30","Notes and referrals"]],
+ reg:"Registration with the Dental Board of Australia.",path:["Bachelor of Oral Health (3 years)","Registration","Work in private practice or public dental clinics"]},
+{id:"nurse",name:"Registered nurse",fam:"Health",f:["nurs"],wk:2192,hrs:41,slug:"2544-registered-nurses",years:3,diff:2,tags:["health","care"],
+ what:"Plans and gives patient care in hospitals, aged care and the community, gives medications and coordinates with doctors. 44% work part-time.",
+ day:[["7:00","Handover from night shift"],["8:00","Observations, medications, wound care"],["12:00","Ward round with doctors, update care plans"],["15:00","Admissions, discharges, family questions; shifts rotate nights and weekends"]],
+ reg:"Registration with the Nursing and Midwifery Board of Australia.",path:["Bachelor of Nursing (3 years)","Registration","Graduate nurse program in a hospital","Specialise (ICU, emergency, theatre, mental health) or become a nurse practitioner with a Master's"]},
+{id:"midwife",name:"Midwife",fam:"Health",f:["nurs"],wk:null,hrs:null,slug:null,years:3,diff:2,tags:["health","care"],
+ what:"Cares for women through pregnancy, birth and the weeks after. No separate pay figure is published for midwives, so none is shown.",
+ day:[["7:00","Handover on the birth suite"],["9:00","Monitor labour and support births"],["13:00","Antenatal clinic"],["16:00","Postnatal checks; shift work"]],
+ reg:"Registration with the Nursing and Midwifery Board of Australia.",path:["Bachelor of Midwifery (3 years), or nursing then a midwifery postgraduate course","Registration","Graduate midwifery program"]},
+{id:"pharm",name:"Pharmacist",fam:"Health",f:["pharm"],wk:1956,hrs:42,slug:"2515-pharmacists",years:4,diff:3,tags:["health","science"],
+ what:"Checks and dispenses medicines, advises patients and doctors on doses and interactions, in community pharmacies or hospitals.",
+ day:[["9:00","Check scripts and dispense"],["11:00","Advise patients, vaccinations"],["14:00","Hospital: medication reviews on the wards"],["17:00","Stock, records, supervising staff"]],
+ reg:"Registration with the Pharmacy Board of Australia.",path:["Accredited pharmacy degree (4 to 5 years)","Supervised intern year and registration exams","Community or hospital pharmacist","Further credentials (e.g. consultant pharmacist) or own a pharmacy"]},
+{id:"physio",name:"Physiotherapist",fam:"Health",f:["allied"],wk:1888,hrs:41,slug:"2525-physiotherapists",years:4,diff:3,tags:["health","care","science"],
+ what:"Assesses and treats injuries and movement problems with exercise, manual therapy and education, in clinics, hospitals and sport.",
+ day:[["8:00","Assess a new patient's knee injury"],["9:00","Back-to-back 30-minute treatments"],["13:00","Hospital: get patients moving after surgery"],["16:00","Write exercise programs and notes"]],
+ reg:"Registration with the Physiotherapy Board through AHPRA.",path:["Accredited physiotherapy degree (4 years) or a graduate Master's","Registration","Hospital rotations or private practice","Specialise in sports, neurological, cardiorespiratory or women's health"]},
+{id:"ot",name:"Occupational therapist",fam:"Health",f:["allied"],wk:1913,hrs:40,slug:"2524-occupational-therapists",years:4,diff:2,tags:["health","care"],
+ what:"Helps people do everyday tasks again after injury, illness or disability: home changes, equipment, therapy. Much NDIS work.",
+ day:[["8:30","Home visit to assess bathroom changes"],["11:00","Child therapy session at school"],["14:00","Write NDIS reports"],["16:00","Team meeting"]],
+ reg:"Registration with the Occupational Therapy Board through AHPRA.",path:["Accredited OT degree (4 years)","Registration","Hospital, community, school or NDIS work"]},
+{id:"speech",name:"Speech pathologist",fam:"Health",f:["allied"],wk:2003,hrs:41,slug:"2527-audiologists-and-speech-pathologists-therapists",years:4,diff:3,tags:["health","care","teach"],
+ what:"Treats speech, language, stuttering and swallowing problems in children and adults. Pay figure is shared with audiologists.",
+ day:[["9:00","Language session with a preschooler"],["10:30","Swallowing assessment on a hospital ward"],["13:30","School visits"],["16:00","Reports and home programs"]],
+ reg:"Certification with Speech Pathology Australia.",path:["Accredited speech pathology degree (4 years)","Certified Practising Speech Pathologist","Health, education, disability or private practice"]},
+{id:"psych",name:"Psychologist",fam:"Health",f:["psych"],wk:2204,hrs:42,slug:"2723-psychologists-and-psychotherapists",years:6,diff:3,tags:["care","health","science"],
+ what:"Assesses and treats mental health problems with talking therapies, runs tests, and works in clinics, schools, hospitals, workplaces or prisons. Half work part-time.",
+ day:[["9:00","Therapy session (50 minutes)"],["10:00","Notes, then another client"],["13:00","Run a cognitive assessment"],["15:00","Case review, reports, supervision"]],
+ reg:"Registration with the Psychology Board of Australia.",path:["4 years of accredited psychology with honours (a 3-year degree plus honours, or a 4-year degree)","A 2-year Master's, or a 1-year Master of Professional Psychology plus a 1-year internship","General registration","Area of practice endorsement (e.g. clinical) with supervised registrar years"]},
+{id:"para",name:"Paramedic",fam:"Health",f:["para"],wk:2852,hrs:47,slug:"4111-ambulance-officers-and-paramedics",years:3,diff:3,tags:["health","care"],
+ what:"Responds to emergencies, treats patients on scene and on the way to hospital. Shift work; the median includes overtime and shift penalties.",
+ day:[["Shift start","Check the ambulance and drugs"],["Call 1","Chest pain at home: assess, treat, transport"],["Call 2","Car crash with a fire crew"],["Between","Paperwork at hospital, restock"]],
+ reg:"Registration with the Paramedicine Board of Australia.",path:["Bachelor of Paramedicine (3 years)","Registration","NSW Ambulance graduate intake (competitive)","Intensive care or extended care paramedic later"]},
+{id:"lab",name:"Medical laboratory scientist",fam:"Health",f:["medsci","sci"],wk:2056,hrs:42,slug:"2346-medical-laboratory-scientists",years:3,diff:2,tags:["science","health"],
+ what:"Runs the tests behind diagnoses: blood, tissue, microbiology, genetics, in hospital and private pathology labs.",
+ day:[["8:00","Calibrate analysers"],["9:00","Run and check patient samples"],["13:00","Flag abnormal results to doctors"],["15:00","Quality control and records"]],
+ reg:"No compulsory registration; employers look for an accredited medical science degree.",path:["Medical science or biomedical science degree","Graduate role in a pathology lab","Senior scientist, specialist area or lab manager"]},
+{id:"vet",name:"Veterinarian",fam:"Health",f:["vet"],wk:2413,hrs:45,slug:"2347-veterinarians",years:6,diff:4,tags:["animals","science","health"],
+ what:"Diagnoses and treats animals, does surgery, vaccinations and advice, in clinics, farms or government biosecurity.",
+ day:[["8:00","Surgery list: desexing, a dental"],["11:00","Consults every 15 minutes"],["15:00","Call-out to a farm or an emergency"],["18:00","Calls to owners, records"]],
+ reg:"Registration with the state veterinary board (Veterinary Practitioners Board of NSW).",path:["Veterinary degree (a 6-year combined degree, or a science degree then a 4-year DVM)","Registration","Small animal, mixed, equine or government work"]},
+{id:"sol",name:"Lawyer (solicitor)",fam:"Law",f:["law"],wk:2070,hrs:46,slug:"2713-solicitors",years:4,diff:3,tags:["law","business","policy"],
+ what:"Advises clients, drafts contracts and documents, and runs matters in firms, government or companies. Pay varies hugely between top-tier city firms and small practices.",
+ day:[["8:30","Read emails, triage deadlines"],["10:00","Draft a contract or advice"],["13:00","Client call or meeting"],["15:00","Research, file court documents, record billable time"]],
+ reg:"Admission to the legal profession and a practising certificate.",path:["Law degree (LLB, usually combined, 5 years) or a JD after another degree","Practical Legal Training (about 6 months)","Admission, then a graduate job, often after a clerkship","Senior associate, then partner or in-house counsel"]},
+{id:"bar",name:"Barrister",fam:"Law",f:["law"],wk:3495,hrs:48,slug:"2711-barristers",years:4,diff:4,tags:["law"],
+ what:"Specialist court advocate who argues cases and gives expert legal opinions. Most barristers are self-employed, so this employee median covers only some of them.",
+ day:[["7:30","Final preparation for a hearing"],["10:00","In court: examine witnesses, argue"],["16:30","Conference with the solicitor and client"],["Evening","Read the next brief"]],
+ reg:"Admission plus the NSW Bar exams and a reading year.",path:["Law degree and admission","Usually several years as a solicitor or associate","NSW Bar exams and Bar Practice Course","Reading year with a tutor, then build a practice"]},
+{id:"civ",name:"Civil engineer",fam:"Engineering",f:["eng"],wk:2217,hrs:44,slug:"2332-civil-engineering-professionals",years:4,diff:3,tags:["build","maths","science"],
+ what:"Designs and manages roads, rail, bridges, water and buildings, from calculations to site supervision.",
+ day:[["7:00","Site inspection and safety check"],["9:00","Design calculations and drawings"],["13:00","Meeting with contractors and council"],["15:00","Reports, cost and program updates"]],
+ reg:"Registration may be required in some states; NSW requires it for some building work.",path:["Bachelor of Engineering (Honours), 4 years, accredited by Engineers Australia","Graduate program at a contractor, consultant or government","Chartered Engineer (CPEng) after a few years","Project or design manager"]},
+{id:"elec",name:"Electrical engineer",fam:"Engineering",f:["eng"],wk:2553,hrs:43,slug:"2333-electrical-engineers",years:4,diff:3,tags:["build","maths","tech"],
+ what:"Designs power systems, renewables, building services and electrical equipment.",
+ day:[["8:30","Model a solar farm's grid connection"],["11:00","Review a contractor's design"],["14:00","Site visit"],["16:00","Write specifications"]],
+ reg:"Registration may be required in some states.",path:["Accredited engineering degree (electrical)","Graduate program (energy, infrastructure, consulting)","Chartered status","Senior or lead engineer"]},
+{id:"mech",name:"Mechanical engineer",fam:"Engineering",f:["eng"],wk:2614,hrs:43,slug:"2335-industrial-mechanical-and-production-engineers",years:4,diff:3,tags:["build","maths","science"],
+ what:"Designs machines, HVAC, manufacturing and production systems. Figure covers industrial, mechanical and production engineers.",
+ day:[["8:30","CAD model changes"],["10:30","Factory or plant visit"],["13:00","Test results and fixes"],["15:00","Supplier and cost meetings"]],
+ reg:"Registration may be required in some states.",path:["Accredited engineering degree (mechanical or mechatronic)","Graduate role in manufacturing, mining, defence or building services","Chartered status"]},
+{id:"chem",name:"Chemical engineer",fam:"Engineering",f:["eng"],wk:2849,hrs:42,slug:"2331-chemical-and-materials-engineers",years:4,diff:3,tags:["build","science","maths"],
+ what:"Designs and runs processes that turn raw materials into products: fuels, food, water treatment, minerals, pharmaceuticals.",
+ day:[["8:00","Check overnight plant data"],["10:00","Troubleshoot a process problem"],["13:00","Safety review"],["15:00","Design an upgrade"]],
+ reg:"Registration may be required in some states.",path:["Accredited chemical engineering degree","Graduate role in mining, energy, food or water","Process engineer, then plant or project leadership"]},
+{id:"swe",name:"Software developer",fam:"Tech",f:["cs","eng","data"],wk:2537,hrs:41,slug:"2613-software-and-applications-programmers",years:3,diff:3,tags:["tech","maths"],
+ what:"Designs, writes and tests software, apps and systems. A degree is common but some employers hire on a strong portfolio.",
+ day:[["9:00","Stand-up meeting"],["9:30","Write and test code for a feature"],["13:00","Review a teammate's code"],["15:00","Fix a bug, plan the next sprint"]],
+ reg:"No registration required.",path:["Computer science, software engineering or IT degree","Internships in the penultimate year","Graduate developer","Senior, lead or architect roles"]},
+{id:"ba",name:"Business or systems analyst (IT)",fam:"Tech",f:["cs","data","comm","bus"],wk:2697,hrs:41,slug:"2611-ict-business-and-systems-analysts",years:3,diff:2,tags:["tech","business"],
+ what:"Works out what a business needs from its systems and translates that for developers; tests and rolls out changes.",
+ day:[["9:00","Workshop with users"],["11:00","Write requirements"],["14:00","Test a new release"],["16:00","Update the project team"]],
+ reg:"No registration required.",path:["IT, information systems, commerce or computing degree","Graduate role or move from support or development","Senior analyst, product owner or project manager"]},
+{id:"web",name:"Web developer or multimedia specialist",fam:"Tech",f:["cs","media"],wk:2476,hrs:41,slug:"2612-multimedia-specialists-and-web-developers",years:3,diff:2,tags:["tech","create"],
+ what:"Builds websites, web apps and digital media. Portfolios matter as much as qualifications.",
+ day:[["9:00","Build a page from a designer's mock-up"],["11:00","Fix layout bugs across devices"],["14:00","Client or team feedback"],["16:00","Deploy and test"]],
+ reg:"No registration required.",path:["IT, computing or design degree, or TAFE plus a portfolio","Junior developer","Front-end, full-stack or lead roles"]},
+{id:"arch",name:"Architect",fam:"Design & build",f:["arch"],wk:2308,hrs:44,slug:"2321-architects-and-landscape-architects",years:5,diff:3,tags:["build","create"],
+ what:"Designs buildings and spaces and manages them through approvals and construction. Figure includes landscape architects.",
+ day:[["9:00","Design sketches and 3D model"],["11:00","Client meeting"],["14:00","Coordinate with engineers and council"],["16:00","Site visit or documentation"]],
+ reg:"Registration with the NSW Architects Registration Board to call yourself an architect.",path:["Bachelor of Design in Architecture (3 years)","Master of Architecture (2 years)","2 years' practice experience and the Architectural Practice Examination","Registered architect"]},
+{id:"tprim",name:"Primary school teacher",fam:"Education",f:["teach"],wk:2226,hrs:45,slug:"2412-primary-school-teachers",years:4,diff:2,tags:["teach","care"],
+ what:"Teaches all subjects to a class of children, plans lessons, assesses and reports to parents.",
+ day:[["8:00","Set up, playground duty"],["9:00","Literacy and numeracy blocks"],["13:00","Science, creative arts, sport"],["15:30","Marking, planning, meetings"]],
+ reg:"Accreditation with NESA to teach in NSW schools, including passing the national literacy and numeracy test (LANTITE) during the degree.",path:["Bachelor of Education (Primary), 4 years, or a degree then a 2-year Master of Teaching","Professional experience placements","Provisional, then proficient accreditation"]},
+{id:"tsec",name:"High school teacher",fam:"Education",f:["teach","sci","arts"],wk:2322,hrs:45,slug:"2414-secondary-school-teachers",years:4,diff:2,tags:["teach"],
+ what:"Teaches one or two subjects to Years 7 to 12. Maths, science and technology teachers are in short supply.",
+ day:[["8:15","Briefing"],["8:45","Five or six lessons across year groups"],["13:00","Playground duty, help students"],["15:30","Marking, HSC prep, extracurriculars"]],
+ reg:"Accreditation with NESA, including the LANTITE test.",path:["Bachelor of Education (Secondary) or a subject degree then a Master of Teaching","Placements","Accredited teacher, then head teacher roles"]},
+{id:"tec",name:"Early childhood teacher",fam:"Education",f:["teach"],wk:1906,hrs:41,slug:"2411-early-childhood-pre-primary-school-teachers",years:4,diff:1,tags:["teach","care"],
+ what:"Plans play-based learning for children before school, in preschools and long day care.",
+ day:[["7:30","Greet families"],["9:00","Guided learning activities"],["12:00","Meals, rest, observations"],["15:00","Documentation and programming"]],
+ reg:"Accreditation with NESA (and the state teaching board to teach in schools).",path:["Bachelor of Education (Early Childhood), 4 years","Approved by ACECQA as an early childhood teacher","Lead educator or centre director"]},
+{id:"sw",name:"Social worker",fam:"Community",f:["sw"],wk:2172,hrs:40,slug:"2725-social-workers",years:4,diff:2,tags:["care","policy"],
+ what:"Supports people through crises: child protection, hospitals, mental health, housing, disability and justice.",
+ day:[["9:00","Home visit with a family"],["11:00","Hospital discharge planning"],["14:00","Case notes and referrals"],["16:00","Supervision or court report"]],
+ reg:"No legal registration in NSW; employers usually want AASW eligibility (an accredited social work degree).",path:["Bachelor of Social Work (4 years) or a 2-year Master's after another degree","Field placements (1,000 hours)","Caseworker, then senior or specialist roles"]},
+{id:"jour",name:"Journalist or writer",fam:"Media",f:["media","arts"],wk:1722,hrs:42,slug:"2124-journalists-and-other-writers",years:3,diff:2,tags:["create","policy"],
+ what:"Researches, interviews and writes or produces news, features and content. A shrinking, competitive field.",
+ day:[["8:00","News meeting"],["9:00","Calls and interviews"],["13:00","Write and file the story"],["16:00","Edits, social posts, the next lead"]],
+ reg:"No registration required.",path:["Journalism, communications or arts degree","Student media and internships","Cadetship or junior reporter","Specialist reporter, editor or producer"]},
+{id:"pr",name:"Public relations professional",fam:"Media",f:["media","arts","mkt"],wk:2046,hrs:42,slug:"2253-public-relations-professionals",years:3,diff:2,tags:["create","business"],
+ what:"Manages how an organisation communicates with media, the public and staff: releases, campaigns, crisis responses.",
+ day:[["9:00","Media monitoring"],["10:00","Draft a release and pitch journalists"],["14:00","Plan an event or campaign"],["16:00","Report results to the client"]],
+ reg:"No registration required.",path:["Communications, PR or marketing degree","Internship at an agency","Account coordinator, then manager"]},
+{id:"design",name:"Graphic designer",fam:"Media",f:["media","arts"],wk:1850,hrs:42,slug:"2324-graphic-and-web-designers-and-illustrators",years:3,diff:2,tags:["create"],
+ what:"Designs brands, layouts, packaging and digital graphics. Figure covers graphic and web designers and illustrators.",
+ day:[["9:00","Brief from the client"],["10:00","Concepts and layouts"],["14:00","Revisions"],["16:00","Prepare files for print or web"]],
+ reg:"No registration required.",path:["Design or visual communication degree, or TAFE","Portfolio and internships","Junior designer, then senior or art director"]},
+{id:"env",name:"Environmental scientist",fam:"Science",f:["sci"],wk:1953,hrs:42,slug:"2343-environmental-scientists",years:3,diff:2,tags:["science","policy"],
+ what:"Studies and manages environmental impacts: assessments for projects, monitoring, conservation and policy.",
+ day:[["7:00","Fieldwork: water or soil samples"],["11:00","Data analysis"],["14:00","Write an impact assessment"],["16:00","Meet a council or client"]],
+ reg:"No registration required.",path:["Science degree in environmental science, ecology or geography","Graduate role at a consultancy or government","Senior consultant or policy roles"]},
+{id:"life",name:"Research scientist (life sciences)",fam:"Science",f:["sci","medsci"],wk:1544,hrs:42,slug:"2345-life-scientists",years:4,diff:3,tags:["science"],
+ what:"Runs experiments in biology, genetics or biotech in universities, research institutes and industry. Lower pay early; a PhD is usual for independent research.",
+ day:[["9:00","Set up experiments"],["11:00","Lab work"],["14:00","Analyse data"],["16:00","Read papers, write grants"]],
+ reg:"No registration required.",path:["Science degree with honours","PhD (3 to 4 years) for research careers","Postdoctoral research","Group leader, or industry roles"]},
+{id:"mktg",name:"Marketing professional",fam:"Business",f:["mkt","comm","bus","media"],wk:1957,hrs:42,slug:"2251-advertising-and-marketing-professionals",years:3,diff:2,tags:["business","create"],
+ what:"Plans and runs campaigns, digital marketing, brand and customer research. Figure covers advertising and marketing professionals.",
+ day:[["9:00","Campaign results dashboard"],["10:30","Brief the agency"],["13:00","Write copy, approve creative"],["15:00","Plan next quarter's budget"]],
+ reg:"No registration required.",path:["Commerce, business or communications degree with a marketing major","Graduate role or coordinator job","Marketing manager"]}
+];
+
+const P=[
+ {n:"J.P. Morgan Sydney Traineeship",k:"2 years full-time, no degree",d:"Operations or Finance & Business Management streams in a global bank. Paid full-time job; no study alongside it.",tags:["markets","business"],earn:2,yrs:0,diff:2,src:null},
+ {n:"EY School Leaver Program (Sydney)",k:"Full-time job from Year 12, CA pathway",d:"Permanent role in Assurance while you complete CA ANZ Fundamentals and Foundations, then the CA Program. Needs Maths or Accounting at school. Applications late Aug to Sep.",tags:["accounting"],earn:2,yrs:0,diff:2,src:"ey"},
+ {n:"ATO School Leaver Program",k:"12 months, $58,608 rising to $73,452 at APS 2",d:"Full-time with a Certificate III in IT or Business. 2027 places were in Adelaide, Albury, Canberra, Melbourne and Perth, not Sydney. Applications in August.",tags:["accounting","policy"],earn:2,yrs:0,diff:1,src:"atosl",loc:"act"},
+ {n:"Australian Government School Leaver Program",k:"12 months at APS 1, Certificate IV",d:"Permanent federal public service job with a Certificate IV in Government or HR. Needs citizenship and a Baseline security clearance.",tags:["policy"],earn:2,yrs:0,diff:1,src:"apsc",loc:"act"},
+ {n:"UNSW Commerce or Actuarial Co-op",k:"4-year degree, tax-free scholarship, 18 months of placements",d:"Scholarship of $21,600 a year on the course overview ($19,600 in its scholarships section). Three industry placements with sponsors. Questionnaire, interview and ATAR; 2026 lowest ATAR was 93.9 for Commerce Co-op. Applications close 30 September.",tags:["markets","accounting","business","maths"],earn:1,yrs:4,diff:3,src:"coop",minRank:93.9},
+ {n:"UTS Bachelor of Accounting",k:"3-year degree with industry sponsors",d:"Industry-linked accounting degree; UAC lists no ATAR-based offers because UTS selects by application. Check the UTS page for current scholarship and placement terms.",tags:["accounting"],earn:1,yrs:3,diff:2,src:null},
+ {n:"Macquarie Commerce via Diploma",k:"1 year diploma, then year 2 of Commerce",d:"Minimum selection rank 60 for 2027. Smaller classes in year one; the year counts toward the degree.",tags:["markets","business","accounting"],earn:0,yrs:3,diff:2,src:"uac",maxRank:85},
+ {n:"Mortgage broking: Cert IV in Finance and Mortgage Broking",k:"A few months of study, then a support-broker job",d:"The usual entry qualification for broking, followed by a Diploma. No ATAR or degree. Income builds with your client book (median gross revenue per broker was $126,941 in 2025).",tags:["people","business"],earn:2,yrs:0,diff:1,src:"mfaa"},
+ {n:"TAFE Diploma of Accounting, then a degree",k:"1 year, then credit into some degrees",d:"A practical route if your ATAR is below your target: work part-time in bookkeeping while you study, then transfer with credit. Check credit arrangements with each university.",tags:["accounting"],earn:1,yrs:1,diff:1,src:null},
+ {n:"Bank or super fund operations role",k:"Entry roles from Year 12",d:"Customer service, payments and onboarding jobs at banks and super funds. Many staff then study part-time with employer support and move into risk, compliance or analysis.",tags:["markets","people","business"],earn:2,yrs:0,diff:1,src:null}
+];
+const PTS={
+ unswc:{bs:{6:2,5:1},ec:{6:2,5:1},ea:{6:3,5:2,4:1},e1:{E4:2,E3:1},e2:{E4:3,E3:2},ma:{6:3,5:2,4:1},m1:{E4:3,E3:2},mx:{E4:3,E3:2}},
+ unswa:{e1:{E4:2,E3:1},e2:{E4:2,E3:1},m1:{E4:2,E3:1},mx:{E4:3,E3:2,E2:1}},
+ utsb:{bs:{6:5,5:5},ec:{6:5,5:5},dt:{6:2},ea:{6:5,5:5},e1:{E4:5,E3:5,E2:3},e2:{E4:5,E3:5,E2:3},es:{6:5},ls:{6:5},ma:{6:5},m1:{E4:5,E3:5,E2:3},mx:{E4:5,E3:5,E2:3},m2:{6:3}},
+ usyd:{ea:{6:5,5:3},e1:{E4:5},e2:{E4:5},ma:{6:5,5:3},m1:{E4:5},mx:{E4:5}},
+ anu:{ea:{6:3,5:3},es:{6:3,5:3},m1:{E4:3,E3:3},ch:{6:2,5:2},ph:{6:2,5:2},la:{6:3,5:3}}
+};
+PTS.unswe=Object.assign({},PTS.unswc,{ah:{6:2,5:1},mh:{6:2,5:1},ls:{6:2,5:1}});
+const CAP={unswc:3,unswe:3,unswa:3,utsb:5,usyd:5,anu:3},MAXONLY={usyd:1};
+const SNAME={unswc:"UNSW Commerce",unswe:"UNSW Economics",unswa:"UNSW Actuarial",usyd:"USyd (most courses)",utsb:"UTS Business",anu:"ANU"};
+const SSRC={unswc:"hscp",unswe:"hscp",unswa:"hscp",usyd:"usae",utsb:"utsa",anu:"anua"};
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lst=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+SRC.jsa={n:"Jobs and Skills Australia occupation profiles: median full-time weekly earnings (ABS Survey of Employee Earnings and Hours, May 2025), average hours and registration rules",u:"https://www.jobsandskills.gov.au/data/occupation-and-industry-profiles/occupations-anzsco"};
+SRC.uacc={n:"UAC course search: entry requirements, prerequisites and ATAR profiles for 2027 entry (Semester 1, 2026 offers)",u:"https://uac.edu.au/course-search/search/find-a-course-undergraduate"};
+
+/* HSC subjects: name, units, code for bonus schemes, search aliases */
+const SUBJ=[
+["English Advanced",2,"ea","eng adv"],["English Standard",2,"es","eng std"],["English EAL/D",2,"eald","esl english as an additional language"],["English Studies",2,"",""],["English Extension 1",1,"e1","eng ext 1 ext1"],["English Extension 2",1,"e2","eng ext 2 ext2"],
+["Mathematics Standard 1",2,"","maths std 1 general"],["Mathematics Standard 2",2,"m2","maths std 2 general"],["Mathematics Advanced",2,"ma","maths adv 2u"],["Mathematics Extension 1",1,"m1","maths ext 1 3u ext1"],["Mathematics Extension 2",1,"mx","maths ext 2 4u ext2"],
+["Biology",2,"bio","bio"],["Chemistry",2,"ch","chem"],["Physics",2,"ph","phys"],["Earth and Environmental Science",2,"","eesc"],["Investigating Science",2,"",""],["Science Extension",1,"","sci ext"],
+["Economics",2,"ec","eco"],["Business Studies",2,"bs","bus"],["Legal Studies",2,"ls","legal law"],["Modern History",2,"mh","modern"],["Ancient History",2,"ah","ancient"],["History Extension",1,"","hist ext"],["Geography",2,"","geo"],["Society and Culture",2,"","soc"],["Studies of Religion I",1,"","sor 1"],["Studies of Religion II",2,"","sor 2"],["Aboriginal Studies",2,"",""],
+["Health and Movement Science",2,"","pdhpe hms"],["PDHPE",2,"","personal development health physical education"],["Community and Family Studies",2,"","cafs"],
+["Visual Arts",2,"va","art"],["Music 1",2,"",""],["Music 2",2,"",""],["Music Extension",1,"",""],["Drama",2,"",""],["Dance",2,"",""],
+["Design and Technology",2,"dt","d&t dnt"],["Engineering Studies",2,"","engineering"],["Industrial Technology",2,"","ind tech"],["Textiles and Design",2,"",""],["Food Technology",2,"","food tech"],["Agriculture",2,"","ag"],
+["Software Engineering",2,"sw","software coding"],["Software Design and Development",2,"sw","sdd"],["Enterprise Computing",2,"sw","computing"],
+["Chinese Continuers",2,"la","mandarin"],["Chinese Beginners",2,"la","mandarin"],["Chinese in Context",2,"la","mandarin"],["Chinese and Literature",2,"la","mandarin"],["Chinese Extension",1,"la",""],
+["Japanese Continuers",2,"la",""],["Japanese Beginners",2,"la",""],["Japanese in Context",2,"la",""],["Japanese Extension",1,"la",""],
+["Korean Continuers",2,"la",""],["Korean Beginners",2,"la",""],["Korean in Context",2,"la",""],
+["French Continuers",2,"la",""],["French Beginners",2,"la",""],["French Extension",1,"la",""],
+["Italian Continuers",2,"la",""],["Italian Beginners",2,"la",""],["Spanish Continuers",2,"la",""],["Spanish Beginners",2,"la",""],["German Continuers",2,"la",""],["German Beginners",2,"la",""],
+["Indonesian Continuers",2,"la",""],["Modern Greek Continuers",2,"la","greek"],["Arabic Continuers",2,"la",""],["Vietnamese Continuers",2,"la",""],["Hindi Continuers",2,"la",""],["Latin Continuers",2,"la",""],["Latin Extension",1,"la",""],
+["VET Business Services",2,"","vet"],["VET Hospitality",2,"","vet"],["VET Construction",2,"","vet"],["VET Retail Services",2,"","vet"],["VET Information and Digital Technology",2,"","vet it"],["VET Entertainment Industry",2,"","vet"],["VET Human Services",2,"","vet"],["VET Electrotechnology",2,"","vet"],["VET Metal and Engineering",2,"","vet"],["VET Primary Industries",2,"","vet"],["VET Tourism, Travel and Events",2,"","vet"]
+];
+const SBYN=Object.fromEntries(SUBJ.map(s=>[s[0],s]));
+/* subjects that hint at interests, when the band is 5+ (E3+) */
+const STAG={bio:["health","science"],ch:["health","science","build"],ph:["build","science"],m1:["maths","tech","build"],mx:["maths","tech"],ma:["maths"],ec:["markets","policy","business"],bs:["business"],ls:["law","policy"],mh:["law","policy"],ah:["law"],e1:["create","law"],e2:["create"],va:["create"],dt:["create","build"],sw:["tech"]};
+
+const INTS=[["health","Health and medicine"],["care","Helping people (care, counselling)"],["science","Science and research"],["build","Engineering and building"],["tech","Tech, coding and data"],["maths","Maths and risk"],["law","Law"],["teach","Teaching"],["create","Creative: media, design, writing"],["business","Business and marketing"],["markets","Markets and investing"],["accounting","Accounting and tax"],["policy","Economy, government and policy"],["people","Helping people with their money"],["animals","Animals"]];
+const IF={health:["med","dent","nurs","pharm","allied","para","medsci"],care:["psych","sw","nurs","allied"],science:["sci","medsci"],build:["eng","arch"],tech:["cs","data"],maths:["act","data","eng","cs"],law:["law","crim"],teach:["teach"],create:["arts","media","arch"],business:["bus","comm","mkt","prop"],markets:["fin","comm"],accounting:["acc","comm"],policy:["econ","ppe","arts"],people:["comm","bus","fin"],animals:["vet"]};
+const FN={comm:"Commerce",fin:"Finance",acc:"Accounting",mkt:"Marketing",econ:"Economics",ppe:"Politics, philosophy and economics",law:"Law",data:"Data science",act:"Actuarial studies",bus:"Business",prop:"Property",med:"Medicine",dent:"Dentistry and oral health",nurs:"Nursing and midwifery",pharm:"Pharmacy",psych:"Psychology",allied:"Physiotherapy, OT and speech pathology",para:"Paramedicine",eng:"Engineering",cs:"Computing and IT",arch:"Architecture",teach:"Education (teaching)",sci:"Science",medsci:"Medical science",vet:"Veterinary science",arts:"Arts",media:"Media, communication and design",sw:"Social work",crim:"Criminology"};
+const W=[["pay","Salary you'd like by about age 30",[["1","Under $90k is fine"],["2","$90k to $130k"],["3","$130k to $200k"],["4","$200k or more"]]],
+ ["yrs","Full-time study you'd do after school",[["0","None, I want to earn now"],["1","1 to 2 years"],["3","3 years"],["4","4 years"],["5","5 or more"]]],
+ ["sh","Study outside class, per week",[["5","About 5 hours"],["10","About 10"],["20","About 20"],["30","30 or more"]]],
+ ["wh","Work hours you'd accept in your 20s",[["40","About 40 a week"],["45","About 45"],["50","About 50"],["60","60 or more"]]],
+ ["df","How hard should it be?",[["1","Steady, not stressful"],["2","Some challenge"],["3","Hard but worth it"],["4","As hard as it gets"]]],
+ ["earn","Earn while you study?",[["0","Not needed"],["1","Would like to"],["2","I need to"]]],
+ ["loc","Where you'd study",[["syd","Sydney only"],["act","Sydney or Canberra"],["nsw","Anywhere in NSW or the ACT"]]]];
+const DEF={pay:"2",yrs:"3",sh:"10",wh:"45",df:"2",earn:"1",loc:"syd"};
+const EX={atar:"92",subs:[["English Advanced","86"],["Mathematics Advanced","90"],["Mathematics Extension 1","38"],["Chemistry","84"],["Biology","88"],["Economics","82"]],pay:"3",yrs:"4",sh:"20",wh:"50",df:"3",earn:"1",loc:"syd",ints:["health","science","markets"]};
+
+/* all careers: finance roles plus professions */
+const tier=a=>a<90000?1:a<130000?2:a<200000?3:4;
+const ALL=ROLES.filter(r=>r.id!=="mkt").map(r=>Object.assign({},r,{src:"fin"})).concat(JOBS.map(j=>{const a=j.wk?Math.round(j.wk*52/1000)*1000:null;return {id:j.id,name:j.name,fam:j.fam,what:j.what,day:j.day,hrs:j.hrs?`about ${j.hrs} hours a week on average (full-time)`:"varies",pay:a?[["Median full-time pay, all experience levels",`$${a.toLocaleString("en-AU")} a year ($${j.wk.toLocaleString("en-AU")} a week)`,"jsa",j.slug]]:[],req:j.reg,time:"",path:j.path,early:null,hard:"",who:"",src:"jsa",t2:{years:j.years,hrsWeek:j.hrs||42,payTier:a?tier(a):2,diff:j.diff,tags:j.tags,fields:j.f}}}));
+
+let S={},step=0;
+try{const v=JSON.parse(localStorage.getItem("acf2"));if(v&&v.S){S=v.S;step=v.step||0}}catch(e){}
+if(!S.subs)S.subs=[];if(!S.rows)S.rows=6;for(const k in DEF)if(S[k]==null)S[k]=DEF[k];if(!S.ints)S.ints=[];
+const save=()=>{try{localStorage.setItem("acf2",JSON.stringify({S,step}))}catch(e){}};
+
+/* ---------- subject rows with type-to-search ---------- */
+function rowHTML(i){const v=S.subs[i]||["",""],s=SBYN[v[0]],u=s?s[1]:2;
+ return `<div class="srow"><span class="n">${String(i+1).padStart(2,"0")}</span>
+ <div class="combo"><input type="text" id="sn${i}" data-i="${i}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sl${i}" autocomplete="off" placeholder="Start typing a subject" aria-label="Subject ${i+1}" value="${esc(v[0])}"><ul id="sl${i}" role="listbox" hidden></ul></div>
+ <div class="mk"><input type="number" id="sm${i}" data-i="${i}" min="0" max="${u===1?50:100}" inputmode="numeric" aria-label="Mark for subject ${i+1}" placeholder="Mark" value="${esc(v[1])}"><span id="su${i}">/${u===1?50:100}</span></div></div>`}
+function drawRows(){$("subs").innerHTML=Array.from({length:S.rows},(_,i)=>rowHTML(i)).join("");units()}
+function units(){let u=0,eng=0;S.subs.slice(0,S.rows).forEach(v=>{const s=v&&SBYN[v[0]];if(s){u+=s[1];if(/^English/.test(s[0]))eng+=s[1]}});
+ $("units").innerHTML=`<b>${u}</b> units entered${u<10?" · an ATAR needs at least 10, including 2 of English":""}`;$("minus").disabled=S.rows<=1;$("plus").disabled=S.rows>=13}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9& ]/g," ");
+function matches(q,taken){const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return SUBJ.filter(s=>!taken.has(s[0])).slice(0,12);
+ return SUBJ.filter(s=>!taken.has(s[0])&&w.every(x=>norm(s[0]+" "+s[3]).split(/\s+/).some(t=>t.startsWith(x)))).slice(0,12)}
+let act={i:-1,k:-1,list:[]};
+function openList(i){const inp=$("sn"+i),ul=$("sl"+i),taken=new Set(S.subs.filter((v,j)=>j!==i&&v&&v[0]).map(v=>v[0]));
+ const L=matches(inp.value,taken);act={i,k:L.length?0:-1,list:L};
+ if(!L.length){ul.innerHTML=`<li role="option" aria-disabled="true"><span>No match. You can keep what you typed; it will count as 2 units with no bonus points.</span></li>`}
+ else ul.innerHTML=L.map((s,k)=>`<li role="option" id="so${i}_${k}" data-k="${k}" aria-selected="${k===0}"><span>${esc(s[0])}</span><small>${s[1]} unit${s[1]>1?"s":""}</small></li>`).join("");
+ ul.hidden=false;inp.setAttribute("aria-expanded","true");if(L.length)inp.setAttribute("aria-activedescendant",`so${i}_0`)}
+function closeList(i){const ul=$("sl"+i),inp=$("sn"+i);if(!ul)return;ul.hidden=true;inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant")}
+function pick(i,s){S.subs[i]=[s[0],(S.subs[i]||["",""])[1]];$("sn"+i).value=s[0];const m=$("sm"+i);m.max=s[1]===1?50:100;$("su"+i).textContent="/"+(s[1]===1?50:100);closeList(i);save();units();m.focus()}
+function hi(i,k){act.k=k;document.querySelectorAll(`#sl${i} li`).forEach((li,j)=>li.setAttribute("aria-selected",j===k));const el=$(`so${i}_${k}`);if(el){el.scrollIntoView({block:"nearest"});$("sn"+i).setAttribute("aria-activedescendant",el.id)}}
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.id&&t.id.startsWith("sn")){const i=+t.dataset.i;S.subs[i]=[t.value,(S.subs[i]||["",""])[1]];save();units();openList(i)}
+ else if(t.id&&t.id.startsWith("sm")){const i=+t.dataset.i;S.subs[i]=[(S.subs[i]||["",""])[0],t.value];save()}
+ else if(t.id==="atar"){S.atar=t.value;save()}});
+document.addEventListener("focusin",e=>{const t=e.target;if(t.id&&t.id.startsWith("sn"))openList(+t.dataset.i)});
+document.addEventListener("focusout",e=>{const t=e.target;if(t.id&&t.id.startsWith("sn")){const i=+t.dataset.i;setTimeout(()=>{if(document.activeElement!==t)closeList(i)},150)}});
+document.addEventListener("keydown",e=>{const t=e.target;if(!(t.id&&t.id.startsWith("sn")))return;const i=+t.dataset.i;const ul=$("sl"+i);
+ if(e.key==="ArrowDown"){e.preventDefault();if(ul.hidden)openList(i);else if(act.list.length)hi(i,Math.min(act.list.length-1,act.k+1))}
+ else if(e.key==="ArrowUp"){e.preventDefault();if(act.list.length)hi(i,Math.max(0,act.k-1))}
+ else if(e.key==="Enter"){if(!ul.hidden&&act.i===i&&act.k>=0){e.preventDefault();pick(i,act.list[act.k])}}
+ else if(e.key==="Escape"){closeList(i)}});
+document.addEventListener("mousedown",e=>{const li=e.target.closest(".combo li[data-k]");if(!li)return;e.preventDefault();const i=+li.closest("ul").id.slice(2);pick(i,act.list[+li.dataset.k])});
+$("plus").onclick=()=>{if(S.rows<13){S.rows++;save();drawRows();$("sn"+(S.rows-1)).focus()}};
+$("minus").onclick=()=>{if(S.rows>1){S.rows--;S.subs.length=Math.min(S.subs.length,S.rows);save();drawRows()}};
+
+/* ---------- wants and interests ---------- */
+function drawWants(){$("wants").innerHTML=W.map(w=>`<div class="field"><p id="w-${w[0]}">${esc(w[1])}</p><div class="chips" role="radiogroup" aria-labelledby="w-${w[0]}">${w[2].map(o=>`<label><input type="radio" name="${w[0]}" value="${o[0]}"${String(S[w[0]])===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
+ $("ints").innerHTML=INTS.map(x=>`<label><input type="checkbox" value="${x[0]}"${S.ints.includes(x[0])?" checked":""}><span>${esc(x[1])}</span></label>`).join("")}
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"&&W.some(w=>w[0]===t.name)){S[t.name]=t.value;save()}
+ else if(t.type==="checkbox"&&t.closest("#ints")){S.ints=[...document.querySelectorAll("#ints input:checked")].map(x=>x.value);save()}
+ else if(t.id==="allc"){S.allc=t.checked;save();drawCourses()}});
+
+/* ---------- scoring ---------- */
+function band(ext,m){if(m===""||m==null||isNaN(m))return null;m=+m;if(ext)return m>=45?"E4":m>=35?"E3":m>=25?"E2":"E1";return m>=90?6:m>=80?5:m>=70?4:m>=60?3:m>=50?2:1}
+function bands(){const b={},list=[];S.subs.slice(0,S.rows).forEach(v=>{if(!v)return;const s=SBYN[v[0]];if(!s||v[1]==="")return;const x=band(s[1]===1,v[1]);if(x==null)return;list.push([s,x]);if(s[2]&&(b[s[2]]==null||String(x)>String(b[s[2]])))b[s[2]]=x});return {b,list}}
+function adj(sch,b,atar){const t=PTS[sch];if(!t)return 0;if(sch==="anu"&&atar<70)return 0;let tot=0,mx=0;for(const k in t){const p=b[k]!=null?(t[k][b[k]]||0):0;tot+=p;mx=Math.max(mx,p)}return Math.min(CAP[sch],MAXONLY[sch]?mx:tot)}
+const r2=x=>Math.round(x*100)/100;
+const good=x=>x===5||x===6||x==="E3"||x==="E4";
+function prereq(code,b,list){if(!list.length)return null;
+ if(code==="ma4"){const ok=(b.ma>=4&&typeof b.ma==="number")||["E3","E4"].includes(b.m1)||["E3","E4"].includes(b.mx);return ok?null:"Prerequisite: Maths Advanced Band 4 (or Extension 1 or 2 at E3). Not met by the marks you entered."}
+ if(code==="b5e"||code==="b5em"){const b5=list.filter(([s,x])=>s[1]===2&&(x===5||x===6));const eng=b5.some(([s])=>/^English/.test(s[0]));let ok=b5.length>=3&&eng;
+  if(code==="b5em")ok=ok&&list.some(([s,x])=>/^Mathematics (Standard|Advanced)/.test(s[0])&&x>=4);
+  return ok?null:(code==="b5em"?"Requires three Band 5 results including English, and Band 4 in maths. Not met by the marks you entered.":"Requires Band 5 in three subjects including English. Not met by the marks you entered.")}
+ return null}
+function compute(){const atar=Math.min(99.95,Math.max(0,parseFloat(S.atar)||0)),{b,list}=bands(),loc=S.loc,yrs=+S.yrs,pay=+S.pay,sh=+S.sh,wh=+S.wh,df=+S.df,earn=+S.earn,ints=S.ints;
+ const flds=new Set(ints.flatMap(i=>IF[i]||[]));
+ const ex1=b.m1!=null||b.mx!=null,madv=ex1||b.ma!=null,hasSubs=list.length>0;
+ const okLoc=c=>loc==="nsw"||(loc==="act"?c[13]!=="nsw":c[13]==="syd");
+ const rows=C.filter(okLoc).map(c=>{const a=adj(c[11],b,atar),R=Math.min(99.95,r2(atar+a)),L=c[9],M=c[10],G=c[6];let s;
+  if(G!=null&&L==null)s=R>=G?1:R>=G-3?3:4;else if(L==null)s=0;else if(G!=null&&R>=G)s=R>=M?1:2;else{s=R>=M?1:R>=L?2:R>=L-3?3:4;if(G!=null&&R<G&&s<3)s=3}
+  const w=[],ak=c[5]||"";
+  if(hasSubs){if(/Ext(ension)? 1/.test(ak)&&!/recommended/.test(ak)&&!ex1)w.push("Assumes Maths Extension 1, which you haven't listed.");
+   else if(/Maths Advanced/.test(ak)&&!/Standard/.test(ak.split(";")[0])&&!madv)w.push("Assumes Maths Advanced, which you haven't listed.");
+   if(/Chemistry/.test(ak)&&b.ch==null&&!/or Chemistry|and\/or/.test(ak))w.push("Assumes Chemistry, which you haven't listed.")}
+  const pq=c[15]?prereq(c[15],b,list):null;if(pq){w.unshift(pq);if(s>0)s=4}
+  const inF=!ints.length||c[12].split(" ").some(f=>flds.has(f)),inY=c[4]<=Math.max(yrs,3)||yrs>=4;
+  return {c,a,R,s,w,show:inF&&inY}});
+ /* subject strengths */
+ const st=new Set();list.forEach(([s,x])=>{if(good(x)&&STAG[s[2]])STAG[s[2]].forEach(t=>st.add(t))});
+ const strongSub=list.filter(([s,x])=>good(x)).map(([s])=>s[0]);
+ const reach=new Set(rows.filter(r=>r.s===1||r.s===2).flatMap(r=>r.c[12].split(" ")));
+ const RT=ALL.map(r=>{const t=r.t2;let f=55;const why=[],con=[];
+  if(t.payTier<pay){f-=14*(pay-t.payTier);con.push("usually pays below your goal")}else{f+=6-3*(t.payTier-pay);why.push("can reach your salary goal")}
+  if(t.years>yrs&&!(r.early&&yrs===0)){f-=Math.min(30,12+6*(t.years-Math.max(yrs,1)));con.push(`needs about ${t.years} years of study`)}else if(yrs===0&&(t.years===0||r.early)){f+=14;why.push("has a route straight from school")}
+  if(t.hrsWeek>wh){f-=Math.round((t.hrsWeek-wh)*.7);if(t.hrsWeek>wh+4)con.push(`around ${t.hrsWeek} hours a week`)}else f+=2;
+  if(t.diff>df){f-=10*(t.diff-df);con.push("harder than you want")}else f-=3*(df-t.diff);
+  if(t.diff>=4&&sh<20){f-=8;con.push("needs a heavy study load")}
+  const m=t.tags.filter(x=>ints.includes(x)).length;if(m){f+=10+5*m;why.unshift("matches your interests")}else if(ints.length)f-=6;
+  const sm=t.tags.filter(x=>st.has(x)).length;if(sm){f+=Math.min(8,4*sm);why.push("fits the subjects you do well in")}
+  if(t.ext1&&hasSubs&&!ex1){f-=18;con.push("assumes Maths Extension 1")}
+  if(t.fields.includes("med")){if(atar&&atar<94){f-=20;con.push("medicine needs about a 94+ ATAR plus the UCAT and an interview")}else why.push("your ATAR clears the medicine minimums; UCAT and interview decide")}
+  else{const fr=t.fields.filter(x=>reach.has(x)).length;if(fr){f+=2+2*fr;why.push("a course that leads here is in range")}else if(atar){f-=10;con.push("no course leading here is in range for you yet")}}
+  return {r,f:Math.max(3,Math.min(97,Math.round(f))),why,con}}).sort((a,b)=>b.f-a.f);
+ return {atar,b,list,rows,RT,strongSub,ex1}}
+
+/* ---------- results ---------- */
+const cite=(k,slug)=>{if(k==="jsa"&&slug)return `<sup><a href="${JSA}${slug}" rel="noopener" aria-label="source: Jobs and Skills Australia">[JSA]</a></sup>`;if(!k||!SRC[k])return"";const i=Object.keys(SRC).indexOf(k)+1;return `<sup><a href="#s-${k}" aria-label="source ${i}">[${i}]</a></sup>`};
+const G4=[[1,"Strong chance","Your rank is at or above the 2026 median, or clears the 2027 minimum."],[2,"In range","Between last year's lowest and median selection rank."],[3,"Borderline","Within 3 points below the lowest, or under a published 2027 minimum. Worth a preference, not your only one."],[4,"Reach","More than 3 points short, or a prerequisite isn't met. Possible with other adjustments, or a pathway."],[0,"Selected another way","No ATAR-based profile: entry by test, interview or application."]];
+const SL={1:"Strong",2:"In range",3:"Borderline",4:"Reach",0:"By application"};
+let D=null,cur=0;
+function cline(r){const c=r.c,pos=x=>Math.max(0,Math.min(100,(x-50)*2));
+ return `<li><div><span class="u">${esc(c[2])} · UAC ${c[0]} · ${c[4]} yrs</span><br><span class="nm">${esc(c[3])}</span></div><span class="pill s${r.s}">${SL[r.s]}</span>
+ ${c[9]!=null?`<div class="scale" aria-hidden="true"><div class="tr"></div><div class="rg" style="left:${pos(c[9])}%;width:${Math.max(1,pos(c[10])-pos(c[9]))}%"></div><div class="me" style="left:${pos(r.R)}%"></div></div>`:""}
+ <span class="fig">You ${r.R.toFixed(2)}${r.a?` (incl. +${r.a})`:""}${c[9]!=null?` · 2026 lowest ${c[9].toFixed(2)}, median ${c[10].toFixed(2)}`:""}${c[6]!=null?` · 2027 minimum ${c[6]}`:""}${c[5]?` · ${/prerequisite/i.test(c[5])?"Needs":"Assumed"}: ${esc(c[5])}`:""}${c[14]?`<br>${esc(c[14])}`:""}</span>
+ ${r.w.map(x=>`<span class="warn">${esc(x)}</span>`).join("")}</li>`}
+function coursesFor(fields,n){return D.rows.filter(o=>o.c[12].split(" ").some(f=>fields.includes(f))).sort((a,b)=>(a.s===0?2.5:a.s)-(b.s===0?2.5:b.s)||(b.c[10]||0)-(a.c[10]||0)).slice(0,n)}
+function results(){D=compute();cur=0;const t=D.RT[0],R=D.rows;
+ const best=R.reduce((m,r)=>Math.max(m,r.R),D.atar),n1=R.filter(r=>r.s===1).length,n2=R.filter(r=>r.s===2).length;
+ $("res").innerHTML=`<p class="steplab"><b>Results</b> ${ALL.length} careers · ${R.length} courses in your area</p>
+ <div class="res-head"><div><p class="kicker">Best-fit career for you</p><h2 id="h4" tabindex="-1">${esc(t.r.name)}</h2></div><div><p class="stat hot"><span id="cnt" class="pop">${t.f}</span>%</p><p class="soft" style="margin:4px 0 0">fit with your marks and answers. ${esc(t.r.fam)}.</p></div></div>
+ <div class="prof stagger"><div><b>ATAR</b><span class="v">${D.atar?D.atar.toFixed(2):"–"}</span></div><div><b>Best selection rank</b><span class="v">${best?best.toFixed(2):"–"}</span></div><div><b>Strong chance</b><span class="v">${n1}</span></div><div><b>In range</b><span class="v">${n2}</span></div><div><b>Strong subjects</b>${D.strongSub.length?esc(lst(D.strongSub.slice(0,4))):"Add marks to see"}</div></div>
+${keepHTML()}
+ <div class="cols"><div><h3 style="margin-bottom:12px">Your top eight careers</h3><ol class="top8" id="t8">${D.RT.slice(0,8).map((x,i)=>`<li><button type="button" data-r="${i}" aria-current="${i===0}"><span class="n">0${i+1}</span><span><span class="nm">${esc(x.r.name)}</span><br><span class="fam">${esc(x.r.fam)}</span><span class="bar"><i style="width:${x.f}%"></i></span></span><span class="p">${x.f}</span></button></li>`).join("")}</ol>
+ <details><summary>All ${ALL.length} careers, ranked</summary><table><tbody>${D.RT.map((x,i)=>`<tr><td class="fine">${i+1}</td><td><button type="button" class="linkbtn" data-r="${i}">${esc(x.r.name)}</button></td><td class="amt">${x.f}%</td></tr>`).join("")}</tbody></table></details>
+ <div class="nav"><button class="btn" type="button" data-go="1">Change answers</button><button class="btn" type="button" id="reset">Start over</button></div></div>
+ <div class="card" id="det" aria-live="polite"></div></div>
+
+ <section class="sec" aria-labelledby="hx"><h2 id="hx">Degree to job, job to degree</h2><p class="lede soft">Pick a degree to see where it leads, or a job to see what people study to get there and which of those courses you can get into.</p>
+ <div class="xp"><div><label for="xd">Start from a degree</label><select id="xd"><option value="">Choose a field of study</option>${Object.entries(FN).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select></div>
+ <div><label for="xj">Start from a job</label><select id="xj"><option value="">Choose a job</option>${ALL.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div></div>
+ <div id="xout" aria-live="polite"></div></section>
+
+ <section class="sec" aria-labelledby="hc"><h2 id="hc">Courses, sorted by your chances</h2><p class="soft" style="max-width:46em">The grey band runs from the lowest to the median selection rank offered on ATAR in Semester 1, 2026; the red line is you.</p>
+ <div class="tog"><label class="chips"><input type="checkbox" id="allc"${S.allc?" checked":""}><span>Include courses outside my interests and study length</span></label></div><div id="courses"></div></section>
+
+ <section class="sec" aria-labelledby="hp"><h2 id="hp">Ways in that pay you, or skip a full degree</h2><p class="soft" style="max-width:46em">Mostly business and finance programs. 2027 intakes have closed for most; 2028 applications usually open between July and September 2027.</p><div class="cards" id="progs"></div></section>`;
+ drawDetail(0);drawCourses();drawProgs();
+ const h=document.querySelector(".res-head h2");if(t.r.name.length>30)h.style.fontSize="clamp(2.1rem,5vw,4rem)";requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.add("squeeze")));
+ 
+}
+function drawDetail(i){cur=i;const x=D.RT[i],r=x.r;document.querySelectorAll("#t8 button").forEach(b=>b.setAttribute("aria-current",+b.dataset.r===i));
+ const cs=r.t2.fields.includes("med")?coursesFor(["med"],5):coursesFor(r.t2.fields,5);
+ $("det").innerHTML=`<p class="kicker">${i<8?"Number "+(i+1):"Ranked "+(i+1)} · ${x.f}% fit</p><h3 style="font-size:clamp(1.6rem,3vw,2.2rem)">${esc(r.name)}</h3><p style="margin-top:10px">${esc(r.what)}</p>
+ ${x.why.length?`<p class="flag ok">Fits because it ${esc(lst(x.why.slice(0,3)))}.</p>`:""}${x.con.length?`<p class="flag">Watch: ${esc(lst(x.con))}.</p>`:""}
+ <p class="lab" style="margin-top:20px">A typical day · ${esc(r.hrs)}</p><ul class="day">${r.day.map(d=>`<li><b>${esc(d[0])}</b><span>${esc(d[1])}</span></li>`).join("")}</ul>
+ ${r.pay.length?`<p class="lab">Pay in Australia</p><div class="scroll"><table><tbody>${r.pay.map(p=>`<tr><td>${esc(p[0])}</td><td class="amt">${esc(p[1])}${cite(p[2],p[3])}</td></tr>`).join("")}</tbody></table></div>`:`<p class="fine">No reliable published pay figure for this job.</p>`}
+ <p class="lab" style="margin-top:20px">What people study: ${esc(lst(r.t2.fields.map(f=>FN[f]||f)))}</p>
+ ${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:`<p class="fine">No matching course in the area you picked. Try "Anywhere in NSW or the ACT".</p>`}
+ <p class="lab" style="margin-top:20px">The path in</p><ol class="path">${r.path.map(p=>`<li><span>${esc(p)}</span></li>`).join("")}</ol>
+ ${r.early?`<p class="flag ok">Straight from school: ${esc(r.early)}</p>`:""}
+ <p><b>Requirements.</b> ${esc(r.req)}</p>${r.time?`<p><b>How long.</b> ${esc(r.time)}</p>`:""}${r.hard?`<p><b>The hard part.</b> ${esc(r.hard)}</p>`:""}${r.who?`<p class="fine"><b>Who hires.</b> ${esc(r.who)}</p>`:""}`}
+function drawCourses(){if(!D)return;const vis=D.rows.filter(r=>S.allc||r.show);
+ $("courses").innerHTML=G4.map(g=>{const L=vis.filter(r=>r.s===g[0]).sort((x,y)=>(y.c[9]||0)-(x.c[9]||0));if(!L.length)return"";
+  return `<details${g[0]===1||g[0]===2?" open":""}><summary><span class="grp" style="margin:0"><h3>${g[1]}</h3><span class="fine">${L.length} course${L.length>1?"s":""}</span></span></summary><p class="fine">${g[2]}</p><ul class="clist">${L.map(cline).join("")}</ul></details>`}).join("")||`<p>No courses match. Tick the box above to include everything.</p>`}
+function drawProgs(){const {atar}=D,yrs=+S.yrs,earn=+S.earn,loc=S.loc;
+ const P2=P.map(p=>{let f=50;if(p.tags.some(t=>S.ints.includes(t)))f+=15;if(earn&&p.earn)f+=8*Math.min(earn,p.earn);if(yrs===0&&p.yrs===0)f+=20;if(yrs===0&&p.yrs>=3)f-=20;if(yrs>=3&&p.yrs===0)f-=8;if(p.minRank&&atar<p.minRank-3)f-=25;if(p.maxRank&&atar>=p.maxRank)f-=15;if(p.loc==="act"&&loc==="syd")f-=10;return {p,f:Math.max(5,Math.min(98,Math.round(f)))}}).sort((x,y)=>y.f-x.f);
+ $("progs").innerHTML=P2.map(x=>`<div class="card"><span class="fit">${x.f}% fit</span><h3 style="margin:6px 0">${esc(x.p.n)}</h3><p class="fine">${esc(x.p.k)}</p><p style="font-size:.95rem;margin:0">${esc(x.p.d)}${x.p.src?cite(x.p.src):""}</p></div>`).join("")}
+function explore(kind,v){const o=$("xout");if(!v){o.innerHTML="";return}
+ if(kind==="d"){const jobs=D.RT.filter(x=>x.r.t2.fields.includes(v)),cs=coursesFor([v],8);
+  o.innerHTML=`<h3>${esc(FN[v])} leads to</h3><div class="jgrid">${jobs.map(x=>`<button type="button" data-r="${D.RT.indexOf(x)}"><b>${esc(x.r.name)}</b><span>${x.f}% fit for you${x.r.pay[0]?" · "+esc(x.r.pay[0][1].split(" (")[0]):""}</span></button>`).join("")||"<p>No careers in this list yet.</p>"}</div>
+  <h3>${esc(FN[v])} courses, best chances first</h3>${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:`<p class="fine">None in the area you picked.</p>`}`}
+ else{const i=D.RT.findIndex(x=>x.r.id===v),x=D.RT[i],r=x.r,cs=r.t2.fields.includes("med")?coursesFor(["med"],6):coursesFor(r.t2.fields,8);
+  o.innerHTML=`<h3>To become a ${esc(r.name.toLowerCase())}</h3><p>People usually study <b>${esc(lst(r.t2.fields.map(f=>FN[f]||f)))}</b>. ${esc(r.req)}</p><ol class="path">${r.path.map(p=>`<li><span>${esc(p)}</span></li>`).join("")}</ol>
+  <h3>Courses that lead here, best chances first</h3>${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:`<p class="fine">None in the area you picked.</p>`}<p><button type="button" class="btn" data-r="${i}">Full details: typical day and pay</button></p>`}}
+document.addEventListener("change",e=>{if(e.target.id==="xd"){$("xj").value="";explore("d",e.target.value)}if(e.target.id==="xj"){$("xd").value="";explore("j",e.target.value)}});
+
+function go(n){if(n===4&&!(parseFloat(S.atar)>0)){go(1);const a=$("atar");a.setCustomValidity("Enter an ATAR or an estimate to see results");a.reportValidity();a.addEventListener("input",()=>a.setCustomValidity(""),{once:true});return}
+ step=n;save();document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",+s.dataset.s===n));
+ $("bar").style.transform=`scaleX(${n/4})`;if(n===4)results();
+ const h=document.querySelector(`.step[data-s="${n}"] [tabindex="-1"]`);window.scrollTo({top:0});if(h)h.focus({preventScroll:true})}
+function load(){$("atar").value=S.atar||"";drawRows();drawWants()}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);return}
+ const d=e.target.closest("[data-r]");if(d&&$("res").contains(d)){drawDetail(+d.dataset.r);if(!d.closest("#t8")||innerWidth<860)$("det").scrollIntoView({behavior:"smooth",block:"start"});return}
+ if(e.target.id==="exbtn"){S=Object.assign({},EX,{rows:6,subs:EX.subs.map(x=>x.slice()),ints:EX.ints.slice()});load();go(4)}
+ if(e.target.id==="reset"){S=Object.assign({subs:[],rows:6,ints:[]},DEF);try{localStorage.removeItem("acf2")}catch(_){}load();go(0)}});
+$("srcs").innerHTML=Object.entries(SRC).map(([k,s])=>`<li id="s-${k}"><a href="${s.u}" rel="noopener">${esc(s.n)}</a></li>`).join("");
+const BRIEF_TOOL="acf";
+const SITE="https://benjibeeptan.github.io/atar-career-finder/";
+const UACU=c=>"https://uac.edu.au/course-search/search/undergraduate/course/"+c;
+function briefBuild(){const X=compute(),t=X.RT[0],R=X.rows;
+ const code=b64e({tool:BRIEF_TOOL,v:1,S});
+ const cl=r=>`${r.c[2]} ${r.c[3]} (UAC ${r.c[0]}, ${r.c[4]} yrs). ${SL[r.s]}: you ${r.R.toFixed(2)}${r.a?" incl. +"+r.a:""}${r.c[9]!=null?", 2026 lowest "+r.c[9].toFixed(2)+", median "+r.c[10].toFixed(2):""}${r.c[6]!=null?", 2027 minimum "+r.c[6]:""}${r.w.length?". "+r.w.join(" "):""}`;
+ const fcs=r=>r.t2.fields.includes("med")?coursesFor(["med"],4):coursesFor(r.t2.fields,4);
+ const wl=k=>{const w=W.find(x=>x[0]===k);return (w[2].find(o=>o[0]===String(S[k]))||[,"-"])[1]};
+ const subs=X.list.map(([sb,bd])=>{const v=S.subs.find(q=>q&&q[0]===sb[0]);return [sb[0],`${v?v[1]:""}/${sb[1]===1?50:100}  (Band ${bd})`]});
+ const best=R.reduce((m,r)=>Math.max(m,r.R),X.atar);
+ const blocks=[{big:t.r.name,label:"Best-fit career",fit:t.f},{p:t.r.what},
+  {kv:[["ATAR",X.atar.toFixed(2)],["Best selection rank",best.toFixed(2)+" (with estimated subject points)"],["Courses: strong chance",String(R.filter(r=>r.s===1).length)],["Courses: in range",String(R.filter(r=>r.s===2).length)],["Area",wl("loc")]]},
+  {h:"Your top eight careers"},{list:X.RT.slice(0,8).map(x=>[x.r.name+" ("+x.r.fam+")",null,x.f+"%"]),num:true}];
+ X.RT.slice(0,5).forEach((x,i)=>{const r=x.r,cs=fcs(r);blocks.push({h3:(i+1)+". "+r.name,tag:x.f+"% fit",ok:i===0},{p:r.what,soft:true},
+  {kv:r.pay.map(p=>[p[0],p[1]+"  (source)",p[2]==="jsa"&&p[3]?JSA+p[3]:(SRC[p[2]]?SRC[p[2]].u:null)]).concat([["Requirements",r.req]]).concat(x.why.length?[["Fits because","It "+lst(x.why.slice(0,3))+"."]]:[]).concat(x.con.length?[["Watch",lst(x.con).replace(/^./,c=>c.toUpperCase())+"."]]:[])},
+  {p:"Path in: "+r.path.map((p,j)=>(j+1)+") "+p).join("  "),small:true});
+  if(cs.length)blocks.push({list:cs.map(o=>[cl(o),UACU(o.c[0])])})});
+ const strong=R.filter(r=>r.s===1||r.s===2).sort((a,b)=>(b.c[10]||0)-(a.c[10]||0));
+ blocks.push({h:"Courses you look strong or in range for"},{p:strong.length?"Highest entry first. Links open the UAC course page.":"None yet with these answers.",soft:true});
+ if(strong.length)blocks.push({list:strong.slice(0,40).map(r=>[cl(r),UACU(r.c[0])])});
+ const bord=R.filter(r=>r.s===3);if(bord.length)blocks.push({h3:"Borderline (worth a preference, not your only one)"},{list:bord.slice(0,15).map(r=>[cl(r),UACU(r.c[0])])});
+ const app=R.filter(r=>r.s===0);if(app.length)blocks.push({h3:"Selected by test, interview or application"},{list:app.map(r=>[`${r.c[2]} ${r.c[3]} (UAC ${r.c[0]}). ${r.c[14]||""}`,UACU(r.c[0])])});
+ blocks.push({h:"Your answers"},{kv:subs.length?subs:[["Subjects","None entered"]]},{kv:W.map(w=>[w[1],wl(w[0])]).concat([["Interests",S.ints.length?lst(S.ints.map(k=>INTS.find(x=>x[0]===k)[1])):"None picked (showing everything)"]])},
+  {h:"Sources"},{list:Object.values(SRC).map(x=>[x.n,x.u])},
+  {p:"Entry figures are UAC's Semester 1, 2026 ATAR profiles; meeting last year's lowest rank is not a guarantee. Subject points are estimates where rules are published. Career pay outside finance is the median for all experience levels (ABS May 2025 via Jobs and Skills Australia).",small:true,soft:true},
+  {h:"Restore or share with Claude"},{p:"Open the finder, choose Restore your results, and pick this PDF. Or paste this code there, or give the whole PDF to Claude.",soft:true},{code:"BRIEF1:"+code+"~"},{link:SITE,url:SITE});
+ const md=[`# ATAR career brief (${today()})`,`From the ATAR career finder: ${SITE}`,"",`ATAR ${X.atar.toFixed(2)}, best selection rank ${best.toFixed(2)}.`,"",`## Top careers`,...X.RT.slice(0,8).map((x,i)=>`${i+1}. ${x.r.name}, ${x.f}% fit${x.r.pay[0]?". Pay: "+x.r.pay[0][1]:""}`),"",`## Courses strong or in range`,...strong.slice(0,40).map(r=>`- ${cl(r)} ${UACU(r.c[0])}`),...(bord.length?["","## Borderline",...bord.slice(0,15).map(r=>`- ${cl(r)}`)]:[]),"",`## My answers`,...subs.map(x=>`- ${x[0]}: ${x[1]}`),...W.map(w=>`- ${w[1]}: ${wl(w[0])}`),`- Interests: ${S.ints.length?S.ints.map(k=>INTS.find(x=>x[0]===k)[1]).join(", "):"none picked"}`,"",`Restore code: BRIEF1:${code}~`].join("\n");
+ return {title:"ATAR career brief",kicker:"B.Tan · ATAR career finder",sub:"Saved "+today()+" · estimates from 2026 UAC data, not advice",url:SITE,file:"atar-career-brief",blocks,text:md,code}}
+function briefRestore(st){S=Object.assign({subs:[],rows:6,ints:[]},DEF,st);load();go(4)}
+/* ---------- saved brief: PDF, copy for Claude, restore ---------- */
+const JSPDF_URL="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js";
+const framed=(()=>{try{return self!==top}catch(e){return true}})();
+let jsLoad=null;
+function loadJsPDF(){if(window.jspdf)return Promise.resolve();if(jsLoad)return jsLoad;jsLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src=JSPDF_URL;s.onload=ok;s.onerror=()=>{jsLoad=null;no(new Error("load"))};document.head.appendChild(s)});return jsLoad}
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
+const today=()=>new Date().toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric"});
+/* Helvetica in PDFs only has Windows-1252 characters */
+const pdfSafe=s=>String(s).replace(/[→↔]/g,"to").replace(/[−–]/g,"-").replace(/[≈~]/g,"about ").replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g,"");
+
+async function makePdf(B){await loadJsPDF();const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"pt",format:"a4",compress:true});
+ const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),M=50,CW=W-2*M;let y=0;
+ const INK=[21,20,15],SOFT=[96,91,80],HOT=[179,50,26],LINE=[214,206,190],PAPER=[241,236,225],OK=[29,107,71];
+ const font=(sz,st,c)=>{d.setFont("helvetica",st);d.setFontSize(sz);d.setTextColor(...c)};
+ const need=h=>{if(y+h>H-60){d.addPage();y=56}};
+ const lines=(t,w)=>d.splitTextToSize(pdfSafe(t),w);
+ function para(t,o={}){const sz=o.size||10,lh=sz*1.42,x=o.x||M,w=o.w||CW;font(sz,o.bold?"bold":"normal",o.color||INK);const L=lines(t,w);L.forEach(l=>{need(lh);if(o.url)d.textWithLink(l,x,y+sz,{url:o.url});else d.text(l,x,y+sz);y+=lh});if(o.url&&L.length){d.setDrawColor(...(o.color||HOT));d.setLineWidth(.5)}y+=o.after??4}
+ function rule(c=LINE,wd=.6){need(10);d.setDrawColor(...c);d.setLineWidth(wd);d.line(M,y,W-M,y);y+=10}
+ /* header band */
+ font(28,"bold",INK);const TL=lines(B.title,CW);d.setFillColor(...PAPER);d.rect(0,0,W,46+TL.length*30+44,"F");d.setFillColor(...HOT);d.rect(0,0,W,5,"F");
+ font(8.5,"bold",SOFT);d.text(pdfSafe(B.kicker).toUpperCase(),M,36,{charSpace:.6});
+ y=46;font(28,"bold",INK);lines(B.title,CW).forEach(l=>{d.text(l,M,y+26);y+=30});
+ font(10,"normal",SOFT);d.text(pdfSafe(B.sub),M,y+16);y+=44+26;
+ for(const b of B.blocks){
+  if(b.h){need(95);y+=8;font(15,"bold",INK);lines(b.h,CW).forEach(l=>{d.text(l,M,y+15);y+=19});d.setDrawColor(...HOT);d.setLineWidth(1.4);d.line(M,y+3,M+36,y+3);y+=14}
+  else if(b.big){need(70);font(9,"bold",SOFT);d.text(pdfSafe(b.label).toUpperCase(),M,y+9,{charSpace:.5});y+=16;font(20,"bold",INK);const L=lines(b.big,CW-90);L.forEach(l=>{d.text(l,M,y+20);y+=24});if(b.fit!=null){font(26,"bold",HOT);d.text(b.fit+"%",W-M,y-4,{align:"right"})}y+=10}
+  else if(b.h3){need(40);y+=4;font(11.5,"bold",INK);const L=lines(b.h3,CW-60);L.forEach(l=>{d.text(l,M,y+12);y+=15});if(b.tag){font(9,"bold",b.ok?OK:HOT);d.text(pdfSafe(b.tag),W-M,y-3,{align:"right"})}y+=3}
+  else if(b.p)para(b.p,{color:b.soft?SOFT:INK,size:b.small?8.5:10});
+  else if(b.link)para(b.link,{url:b.url,color:HOT,size:b.small?8.5:10});
+  else if(b.kv){for(const [k,v,u] of b.kv){font(10,u?"bold":"normal",INK);const L=lines(v,CW-150);font(8.5,"bold",SOFT);const K=lines(k,138);const h=Math.max(L.length*14,K.length*11+3)+4;need(h);font(8.5,"bold",SOFT);K.forEach((l,i)=>d.text(l,M,y+10+i*11));font(10,u?"bold":"normal",u?HOT:INK);L.forEach((l,i)=>{if(u)d.textWithLink(l,M+150,y+10+i*14,{url:u});else d.text(l,M+150,y+10+i*14)});y+=h;d.setDrawColor(...LINE);d.setLineWidth(.4);d.line(M,y-2,W-M,y-2);y+=2}y+=4}
+  else if(b.list){const num=b.num;b.list.forEach((it,i)=>{const [t,u,side]=Array.isArray(it)?it:[it];font(10,"normal",INK);const L=lines(t,CW-(side?90:18)-14);need(L.length*14+3);font(10,"bold",u?HOT:SOFT);d.text(num?String(i+1)+".":"\u2022",M,y+10);font(10,"normal",u?HOT:INK);L.forEach((l,j)=>{if(u)d.textWithLink(l,M+18,y+10+j*14,{url:u});else d.text(l,M+18,y+10+j*14)});if(side){font(10,"bold",INK);d.text(pdfSafe(side),W-M,y+10,{align:"right"})}y+=L.length*14+3});y+=5}
+  else if(b.rule)rule();
+  else if(b.code){need(50);font(7,"normal",SOFT);const L=d.splitTextToSize(b.code,CW-16);const h=L.length*9+16;need(h);d.setFillColor(...PAPER);d.rect(M,y,CW,h,"F");L.forEach((l,i)=>d.text(l,M+8,y+12+i*9));y+=h+8}
+ }
+ const n=d.internal.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);font(8,"normal",SOFT);d.textWithLink(pdfSafe(B.url),M,H-28,{url:B.url});d.text(`Page ${i} of ${n}`,W-M,H-28,{align:"right"})}
+ d.setProperties({title:pdfSafe(B.title),subject:"BRIEF1:"+B.code+"~",author:"benjibeeptan.github.io",keywords:"BRIEF1:"+B.code+"~",creator:B.kicker});
+ return d}
+
+function keepHTML(){return `<section class="keep" aria-labelledby="hk"><div><h3 id="hk">Keep these results</h3><p class="fine" style="margin:4px 0 0">Save a PDF brief with your answers, results and source links, or copy it as text to paste into Claude. Either one can restore your results here later.</p></div><div class="nav" style="margin:0"><button class="btn go" type="button" id="savepdf">Save PDF brief</button><button class="btn" type="button" id="copyb">Copy for Claude</button></div><p class="fine" id="keepmsg" aria-live="polite" style="grid-column:1/-1;margin:0"></p></section>`}
+function restoreHTML(){return `<details class="restore"><summary>Have a saved brief? Restore your results</summary><p class="fine">Choose the PDF you saved, or paste the text you copied.</p><input type="file" id="rfile" accept=".pdf,.txt,.md,application/pdf,text/plain" aria-label="Saved brief file"><textarea id="rtext" rows="3" placeholder="Or paste your copied brief here" aria-label="Pasted brief"></textarea><div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rgo">Restore</button></div><p class="fine" id="rmsg" aria-live="polite"></p></details>`}
+const keepMsg=t=>{const m=$("keepmsg");if(m)m.textContent=t};
+async function savePdf(){const btn=$("savepdf");btn.disabled=true;keepMsg("Making your PDF...");
+ try{const B=briefBuild();const doc=await makePdf(B);
+  if(!framed){doc.save(B.file+".pdf");keepMsg("Saved "+B.file+".pdf to your downloads.")}
+  else{let dl=null;try{dl=await window.claude?.use?.("downloads")}catch(e){}
+   if(!dl){keepMsg("Saving files isn't available in this view. Use Copy for Claude, or open the finder on benjibeeptan.github.io to save the PDF.");return}
+   try{await dl.save({filename:B.file+".pdf",data:doc.output("arraybuffer")});keepMsg("Saved "+B.file+".pdf.")}
+   catch(e){keepMsg(e&&e.code==="declined"?"Not saved. Press Save PDF brief again when you're ready.":e&&e.code==="rate_limited"?"A save prompt is already open. Finish that one first.":"The PDF couldn't be saved here. Copy for Claude still works.")}}}
+ catch(e){keepMsg("The PDF maker didn't load (check your connection). Copy for Claude still works.")}
+ finally{btn.disabled=false}}
+async function copyBrief(){const B=briefBuild();try{await navigator.clipboard.writeText(B.text);keepMsg("Copied. Paste it into Claude, or into Restore on this page later.")}catch(e){keepMsg("Copying was blocked. Save the PDF instead.")}}
+async function doRestore(){const m=$("rmsg"),f=$("rfile").files[0];let t=$("rtext").value;if(f){try{t=await f.text()}catch(e){}}
+ t=t||"";const k=t.match(/BRIEF1:([A-Za-z0-9+/=\s]+)~/)||t.match(/BRIEF1:([A-Za-z0-9+/=]+)/);if(k)k[1]=k[1].replace(/\s+/g,"");if(!k){m.textContent="No restore code found. Use the PDF or text this finder saved.";return}
+ let st;try{st=b64d(k[1])}catch(e){m.textContent="That restore code looks damaged.";return}
+ if(!st||st.tool!==BRIEF_TOOL){m.textContent="That brief is from the other finder. Open it there.";return}
+ briefRestore(st.S)}
+$("restore").innerHTML=restoreHTML();
+document.addEventListener("click",e=>{const id=e.target.id;if(id==="savepdf")savePdf();else if(id==="copyb")copyBrief();else if(id==="rgo")doRestore()});
+
+load();go(step===4&&!(parseFloat(S.atar)>0)?0:step);
+}
+</script>
+</body>
+</html>

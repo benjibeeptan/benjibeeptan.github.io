@@ -8,6 +8,8 @@
 - [Second Look: scam text checker](https://benjibeeptan.github.io/scam-text-checker/): Paste a suspicious text message or email to see which parts match common Australian scams (Linkt toll, Australia Post parcel fee, "Hi Mum" new number, ATO and myGov refunds, changed bank details, investment and crypto, remote access apps, WhatsApp job offers) and what to do next. Checks links for lookalike domains, handles the 2026 "Unverified" SMS sender label, reads results aloud, and has an Android share option. Free, no account.
 - [Printable "Is this text a scam?" card](https://benjibeeptan.github.io/scam-text-checker/print.html): One-page A4 card with five warning signs of scam texts, what to do, and a QR code to the checker. Made for older people, fridges and library noticeboards.
 - [Bank CSV checker](https://benjibeeptan.github.io/bank-csv-checker/): Checks a bank statement CSV before importing it into a budgeting app such as Actual Budget. Finds amounts that get misread (scientific notation like 1.26E-06, long decimals, ambiguous separators), compares with Actual Budget's parser, and gives a cleaned CSV. Related to Actual Budget issue #9415.
+- [ATAR career finder](https://benjibeeptan.github.io/atar-career-finder/): For NSW and ACT school leavers. Enter an ATAR (or estimate) and HSC subjects with marks; it applies subject bonus points, checks prerequisites and assumed knowledge, and shows which of 173 UAC courses look strong, in range or borderline using 2026 UAC ATAR profiles and 2027 minimum ranks. Matches 56 careers across health, law, engineering, teaching, science, tech and business by pay wants, years at uni, study hours, difficulty and work hours, with a day-to-day outline, median pay (Jobs and Skills Australia, ABS May 2025) and pathway. Includes a degree-to-job and job-to-degree explorer. Saves a PDF brief that can restore results.
+- [Finance roles finder](https://benjibeeptan.github.io/finance-roles-finder/): Quiz for students choosing between 22 finance, economics and business roles in Australia (investment banking, sales and trading, funds management, private equity, accounting, actuary, economist, risk and more). Takes marks as ATAR, HSC band, WAM or GPA, maths level, self-rated skills, wants and dealbreakers, and shows ranked roles with pay by level from salary guides, hours and entry paths. Saves a PDF brief.
 
 ## Facts used
 
@@ -19,3 +21,4 @@
 - https://github.com/benjibeeptan/paid-right
 - https://github.com/benjibeeptan/scam-text-checker
 - https://github.com/benjibeeptan/bank-csv-checker
+- https://github.com/benjibeeptan/benjibeeptan.github.io (homepage, ATAR career finder, finance roles finder)
