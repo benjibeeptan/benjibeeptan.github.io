@@ -100,6 +100,7 @@ aside{display:grid;gap:12px;align-content:start}
       <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
       <span id="status" class="status">Uses your microphone. Nothing is uploaded or saved.</span>
     </div>
+    <div id="srs" class="status" style="margin:-4px 0 6px">Speech-to-text: off</div>
     <div id="coach" aria-live="polite"></div>
     <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here. Try a few deliberate "um"s so we can see if it catches them.</p></div>
     <div id="txoff" class="txoff" hidden>Transcript hidden. Press T to show it.</div>
@@ -156,7 +157,9 @@ function fresh(){
     segStart:null, segF0:[],
     soundFillers:[], coachAt:-99, lastMsg:'',
     goodPauses:0, midPauses:0,
-    dbNow:-90, wpmNow:0
+    dbNow:-90, wpmNow:0,
+    lang:'en-AU', srStarts:0, srResults:0, srErrors:[], srEnds:[], srLast:'off',
+    cand:[], fillerWordTimes:[]
   };
 }
 
@@ -242,7 +245,9 @@ function addFinal(text){
   const tv = typeVars();
   const dur = Math.max(0.3, toks.length*0.35);
   toks.forEach((tk,i)=>{ S.words.push({text:tk, t: Math.max(0, t - dur + i*(dur/toks.length)), wght:tv.wght, wdth:tv.wdth}); });
+  const before = S.fillerWordTimes.length;
   classify(S.words);
+  S.words.forEach(w=>{ if(w.hard && !w.logged){ w.logged=true; S.fillerWordTimes.push(t); } });
   S.lastFinal = t;
   updateFillers();
 }
@@ -257,9 +262,10 @@ function noteWordCount(total){
 function startSR(){
   if(!SR) return;
   const r = new SR();
-  r.lang = 'en-AU'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-  try{ if('processLocally' in r) r.processLocally = true; }catch(e){}
+  r.lang = S.lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = () => { S.srStarts++; srState('listening for words'); };
   r.onresult = e => {
+    S.srResults++; srState('hearing words');
     let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i];
@@ -276,17 +282,33 @@ function startSR(){
     render();
   };
   r.onerror = e => {
-    if(e.error==='not-allowed' || e.error==='service-not-allowed'){
-      S.srOK=false; showWarn('Speech-to-text was blocked, so words won\'t show. Volume, pitch and pauses still work.');
-    } else if(e.error==='network'){
-      S.srOK=false; showWarn('Speech-to-text needs an internet connection in this browser. Volume, pitch and pauses still work.');
+    S.srErrors.push(e.error + (e.message? ' ('+e.message+')':''));
+    if(e.error==='no-speech' || e.error==='aborted') return;
+    if(e.error==='language-not-supported' && S.lang!=='en-US'){ S.lang='en-US'; return; }
+    srState('error: '+e.error);
+    if(['not-allowed','service-not-allowed','network','audio-capture','language-not-supported'].includes(e.error)){
+      S.srOK=false;
+      const why = {
+        'not-allowed':'Chrome blocked speech-to-text for this page.',
+        'service-not-allowed':'Chrome\'s speech service refused this page.',
+        'network':'Chrome couldn\'t reach its speech service. Check your internet connection.',
+        'audio-capture':'Speech-to-text couldn\'t get the microphone.',
+        'language-not-supported':'Speech-to-text doesn\'t support English here.'
+      }[e.error];
+      showWarn(why+' Words won\'t show, but volume, pitch and pauses still work. (Error: '+e.error+')');
     }
   };
-  r.onend = () => { if(S && S.running && S.srOK){ try{ r.start(); }catch(e){} } };
-  try{ r.start(); }catch(e){}
+  r.onend = () => {
+    if(!(S && S.running && S.srOK)) return;
+    const t=now(); S.srEnds.push(t); S.srEnds=S.srEnds.filter(x=>x>t-10);
+    if(S.srEnds.length>8 && S.srResults===0){ srState('stopped: keeps ending without hearing words'); showWarn('Speech-to-text keeps stopping without hearing any words. Copy the results so Claude can see the engine log.'); return; }
+    setTimeout(()=>{ if(S && S.running && S.srOK){ try{ r.lang=S.lang; r.start(); }catch(e){ S.srErrors.push('restart: '+e.message); } } }, 150);
+  };
+  try{ r.start(); srState('starting'); }catch(e){ S.srErrors.push('start: '+e.message); srState('could not start'); }
   S.sr = r;
 }
 
+function srState(m){ S.srLast=m; const el=$('srs'); if(el) el.textContent='Speech-to-text: '+m; }
 function showWarn(m){ const w=$('warn'); w.textContent=m; w.hidden=false; }
 
 /* ---------- analysis loop ---------- */
@@ -328,20 +350,26 @@ function loop(){
     S.silStart=null; S.lastVoice=t;
   } else if(S.silStart===null) S.silStart=t;
 
-  // sound-based filler: held voiced stretch, very flat pitch, no new words
-  if(voice && f0){ if(S.segStart===null){ S.segStart=t; S.segF0=[]; S.segWords=S.words.length+S.interimCount; } S.segF0.push(semi(f0)); }
-  else if(S.segStart!==null){
-    const dur = t - S.segStart;
-    if(dur>=0.3 && dur<=1.6 && S.segF0.length>8){
-      const spread = pct(S.segF0,0.9)-pct(S.segF0,0.1);
-      const noNewWords = (S.words.length+S.interimCount) - S.segWords <= 0;
-      const isolated = !voice; // ended in silence
-      if(spread<1.2 && noNewWords && isolated){
-        S.soundFillers.push({idx:S.words.length+S.interimCount, dur, t:S.segStart});
-        updateFillers(); render();
-      }
+  // sound-based filler: a held, voiced stretch with steady pitch.
+  // Short pitch dropouts (<120 ms) don't split a stretch.
+  if(voice && f0){
+    if(S.segStart===null){ S.segStart=t; S.segF0=[]; }
+    S.segF0.push(semi(f0)); S.segLast=t;
+  } else if(S.segStart!==null && t - S.segLast > 0.12){
+    const dur = S.segLast - S.segStart;
+    if(dur>=0.28 && dur<=2.0 && S.segF0.length>=6){
+      const spread = pct(S.segF0,0.8)-pct(S.segF0,0.2);
+      if(spread<2.0) S.cand.push({t:S.segStart, end:S.segLast, dur, idx:S.words.length+S.interimCount, w0:S.words.length+S.interimCount});
     }
     S.segStart=null;
+  }
+  // confirm candidates 1 s later: if speech-to-text turned that stretch into
+  // two or more real words, it was speech, not an um
+  while(S.cand.length && t - S.cand[0].end > 1.0){
+    const c=S.cand.shift();
+    const added=(S.words.length+S.interimCount)-c.w0;
+    const asWord=S.fillerWordTimes.some(x=>x>c.t-0.5 && x<c.end+1.2);
+    if(added<2 && !asWord){ S.soundFillers.push(c); updateFillers(); render(); }
   }
 
   if((S.fc&3)===0) meters(t);
@@ -453,7 +481,8 @@ function report(){
   const lines = [
     'Tough Crowd lab results',
     'Browser: '+browser+(/iPhone|iPad|Android/.test(ua)?' (mobile)':''),
-    'Speech-to-text: '+(SR? (S.srOK?'on':'blocked'):'not supported'),
+    'Speech-to-text: '+(SR? (S.srOK?'on':'blocked'):'not supported')+', language '+S.lang+', starts '+S.srStarts+', results '+S.srResults+', last state: '+S.srLast,
+    'Engine errors: '+(S.srErrors.join('; ')||'none'),
     ...items.map(([b,s])=>s+': '+b),
     'Room noise floor: '+S.noise.toFixed(1)+' dB, normal speaking level: '+(S.base===null?'not set':S.base.toFixed(1)+' dB'),
     'Fillers as words: '+(hard.join(', ')||'none'),
