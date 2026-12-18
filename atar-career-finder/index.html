@@ -217,7 +217,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </section>
 
 <section class="step" data-s="1" aria-labelledby="h1">
- <p class="steplab"><b>1 / 4</b> ATAR and subjects</p>
+ <p class="steplab"><b>1 / 5</b> ATAR and subjects</p>
  <h2 id="h1" tabindex="-1">Your ATAR and HSC subjects</h2>
  <div class="field"><p><label for="atar">ATAR, or your best estimate</label></p><input class="atarin" id="atar" type="number" min="30" max="99.95" step="0.05" inputmode="decimal" placeholder="e.g. 88.5"><p class="hint">Not sure yet? Use your trial ranks and your school's past results to guess. You can change it later.</p></div>
  <div class="field"><p id="l-subs">Subjects and marks</p>
@@ -229,24 +229,35 @@ details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </section>
 
 <section class="step" data-s="2" aria-labelledby="h2">
- <p class="steplab"><b>2 / 4</b> Wants</p>
+ <p class="steplab"><b>2 / 5</b> Wants</p>
  <h2 id="h2" tabindex="-1">What do you want from study and work?</h2>
  <div id="wants"></div>
- <div class="nav"><button class="btn" type="button" data-go="1">Back</button><button class="btn go" type="button" data-go="3">Next: interests and work style</button></div>
+ <div class="nav"><button class="btn" type="button" data-go="1">Back</button><button class="btn go" type="button" data-go="3">Next: you</button></div>
 </section>
 
-<section class="step" data-s="3" aria-labelledby="h3">
- <p class="steplab"><b>3 / 4</b> Interests and work style</p>
+<section class="step" data-s="3" aria-labelledby="h3b">
+ <p class="steplab"><b>3 / 5</b> You</p>
+ <h2 id="h3b" tabindex="-1">What are you into?</h2>
+ <p class="lede soft">People do best at work that connects to what they already care about. Pick what you do in your spare time, or what you follow closely.</p>
+ <div class="chips" id="hob" role="group" aria-labelledby="h3b" style="margin-top:20px"></div>
+ <h3 style="margin-top:40px">Your skills</h3>
+ <p class="fine" style="margin-top:4px">Skip any you're not sure about. "Not for me" pushes down careers that need it.</p>
+ <div id="skills"></div>
+ <div class="nav"><button class="btn" type="button" data-go="2">Back</button><button class="btn go" type="button" data-go="4">Next: interests and work style</button></div>
+</section>
+
+<section class="step" data-s="4" aria-labelledby="h3">
+ <p class="steplab"><b>4 / 5</b> Interests and work style</p>
  <h2 id="h3" tabindex="-1">What could you see yourself doing?</h2>
  <p class="lede soft">Pick as many as you like. Leave them all blank to see everything.</p>
  <div class="chips" id="ints" role="group" aria-labelledby="h3" style="margin-top:20px"></div>
  <h3 style="margin-top:40px">How you want to work</h3>
  <p class="fine" style="margin-top:4px">Optional. Each answer moves careers up or down.</p>
  <div id="style"></div>
- <div class="nav"><button class="btn" type="button" data-go="2">Back</button><button class="btn go" type="button" data-go="4">See my results</button></div>
+ <div class="nav"><button class="btn" type="button" data-go="3">Back</button><button class="btn go" type="button" data-go="5">See my results</button></div>
 </section>
 
-<section class="step" data-s="4" aria-labelledby="h4" id="res"></section>
+<section class="step" data-s="5" aria-labelledby="h4" id="res"></section>
 
 <section aria-labelledby="hs" style="padding-bottom:20px">
  <details><summary id="hs">How this works, limits and sources</summary>
@@ -977,7 +988,35 @@ const JOBS=[
 {id:"event",name:"Event manager",fam:"Creative",f:["bus","media"],wk:1634,hrs:41,slug:"1493-conference-and-event-organisers",years:1,diff:2,tags:["business","create","people"],self:1,
  what:"Plans conferences, festivals, weddings and launches: venues, suppliers, budgets and the day itself. Busy seasons, lots of people, and many freelance.",
  day:[["9:00","Supplier calls and contracts"],["11:00","Client planning meeting"],["14:00","Budget and run sheet"],["Event days","On site from bump-in to pack-down"]],
- reg:"No registration required.",path:["Diploma of Event Management (TAFE) or a business or communications degree","Volunteer and casual event work","Coordinator, then event manager"]}
+ reg:"No registration required.",path:["Diploma of Event Management (TAFE) or a business or communications degree","Volunteer and casual event work","Coordinator, then event manager"]},
+{id:"coach",name:"Sports coach or instructor",fam:"Sport",f:[],wk:1442,hrs:44,slug:"4523-sports-coaches-instructors-and-officials",years:0,diff:1,tags:["sport","teach"],self:1,
+ what:"Coaches teams and athletes, runs clinics, or teaches swimming, tennis or other sports. Most coaching is part-time (79%) and many combine it with teaching or another job. Full-time head coaches at clubs and academies earn well above the median.",
+ day:[["6:00","Early squad session"],["9:00","Plan sessions, review game footage"],["15:30","Junior clinics after school"],["18:00","Senior team training"]],
+ reg:"Working With Children Check, first aid, and coaching accreditation from the sport's national body.",path:["Coaching courses through the sport's governing body (often free or cheap)","Assistant coach at a club or school","Head coach, academy or high-performance roles","A sport science or teaching degree opens more doors"]},
+{id:"athlete",name:"Professional athlete",fam:"Sport",f:[],wk:null,hrs:43,slug:"4524-sportspersons",years:0,diff:3,tags:["sport"],self:1,
+ what:"Trains and competes for a living. Very few make a full living from it, careers are short, and pay ranges from almost nothing to millions. No reliable median is published. Most athletes study or work on the side and plan a second career.",
+ day:[["7:00","Gym and recovery"],["10:00","Skills or team training"],["13:00","Physio, video review"],["Weekend","Competition and travel"]],
+ reg:"None, but you need to be selected by a club, team or national program.",path:["Club and representative pathways from school age","State academy or institute of sport","Contract with a professional club or national team","Study part-time for life after sport"]},
+{id:"exphys",name:"Exercise physiologist or sports scientist",fam:"Sport",f:["allied","sci"],wk:1848,hrs:42,slug:"2349-other-natural-and-physical-science-professionals",years:4,diff:2,tags:["sport","health","science"],self:1,
+ what:"Uses exercise to treat injury and chronic illness, or tests and programs athletes at clubs and institutes. Figure covers a wider group of science professionals, so treat it as a guide.",
+ day:[["8:00","Assess a client after knee surgery"],["10:00","Write an exercise program"],["13:00","Group class for people with diabetes"],["16:00","Fitness testing at a sports club"]],
+ reg:"Accreditation with Exercise & Sports Science Australia (ESSA) to work as an exercise physiologist.",path:["Exercise and sports science degree (3 years), plus a 4th year or master's for exercise physiology","Placements at clinics and clubs","ESSA accreditation","Clinic, hospital, or high-performance sport"]},
+{id:"librarian",name:"Librarian",fam:"Media",f:["arts","media"],wk:1841,hrs:39,slug:"2246-librarians",years:4,diff:1,tags:["create","teach","care"],self:0,
+ what:"Runs library collections and programs in public libraries, schools, unis and companies: research help, digital collections, reading and coding clubs.",
+ day:[["9:30","Help someone find research for an assignment"],["11:00","Order and catalogue new books"],["14:00","Run a kids' reading session"],["16:00","Digital collections and databases"]],
+ reg:"Professional membership of ALIA is usually expected.",path:["Any bachelor's degree, then a postgraduate library and information course (or a library degree)","Library assistant or technician jobs","Librarian, then specialist or manager"]},
+{id:"radiog",name:"Radiographer or sonographer",fam:"Health",f:["medsci","allied"],wk:2360,hrs:40,slug:"2512-medical-imaging-professionals",years:3,diff:2,tags:["health","science","tech"],self:0,
+ what:"Takes X-rays, CT, MRI and ultrasound scans that doctors use to diagnose. Hands-on, technical, and lots of short patient contact.",
+ day:[["8:00","Morning X-ray list"],["10:00","CT scans for emergency patients"],["13:00","Ultrasound appointments"],["16:00","Check image quality, write notes"]],
+ reg:"Registration with the Medical Radiation Practice Board (radiographers) or ASAR (sonographers).",path:["Medical radiation science degree (3 to 4 years), or a postgraduate sonography course","Supervised first year","Specialise in CT, MRI or ultrasound"]},
+{id:"animal",name:"Zookeeper or animal trainer",fam:"Science",f:[],wk:1276,hrs:46,slug:"3611-animal-attendants-and-trainers",years:0,diff:1,tags:["animals","sport"],self:0,
+ what:"Feeds, trains and cares for animals at zoos, wildlife parks, shelters, kennels and stables. Physical, outdoors and early starts. Paid modestly, and zoo jobs are competitive.",
+ day:[["6:30","Clean enclosures and feed"],["9:00","Health checks and training"],["12:00","Talk to visitors"],["15:00","Enrichment and records"]],
+ reg:"No registration required.",path:["Certificate III in Captive Animals or Animal Care (TAFE)","Volunteer at shelters or wildlife parks","Keeper, then senior or specialist roles"]},
+{id:"guide",name:"Outdoor adventure guide",fam:"Sport",f:[],wk:1298,hrs:45,slug:"4522-outdoor-adventure-guides",years:0,diff:1,tags:["sport","animals"],self:1,
+ what:"Leads hiking, kayaking, climbing, surf or ski trips and school camps. Seasonal, outdoors, and lots of responsibility for groups.",
+ day:[["7:00","Check gear and weather"],["8:30","Brief the group"],["9:00","Lead the trip"],["17:00","Clean gear, write the trip report"]],
+ reg:"First aid and activity qualifications for each sport (for example a Certificate IV in Outdoor Leadership).",path:["Certificate III or IV in Outdoor Recreation or Outdoor Leadership","Camp and assistant guide work","Lead guide, then run trips or your own business"]}
 ];
 
 const P=[
@@ -1051,14 +1090,24 @@ const W2=[["boss","Who would you rather work for?",[["any","No preference"],["0"
 /* work style per career: boss, creativity, people, active, income risk (0 to 2) */
 const STY={ib:"00101",st:"00102",quant:"01002",am:"00101",pe:"00101",audit:"00100",tax:"10100",fpa:"00100",cons:"01211",act:"00000",econ:"01000",aps:"00100",risk:"00100",comp:"00100",ops:"00100",bank:"00211",fp:"10201",broker:"10212",fund:"00100",pc:"00100",prop:"00111",
 gp:"10210",spec:"10210",surg:"10120",dent:"10220",ohealth:"00220",nurse:"00220",midwife:"00220",pharm:"00210",physio:"10220",ot:"01210",speech:"11210",psych:"10200",para:"00220",lab:"00010",vet:"10220",sol:"00200",bar:"21212",civ:"01110",elec:"01110",mech:"01110",chem:"01110",swe:"11100",ba:"01200",web:"22101",arch:"12111",tprim:"01210",tsec:"01210",tec:"01220",sw:"00210",jour:"12211",pr:"02201",design:"22101",env:"01120",life:"01010",mktg:"02201",
-actor:"22222",music:"22222",photo:"22222",director:"22212",producer:"12211",author:"22002",fashion:"12112",interior:"22211",chef:"02121",sparky:"20121",plumber:"20121",carpenter:"21121",fitness:"20221",realestate:"10212",hair:"22221",event:"12211"};
+actor:"22222",music:"22222",photo:"22222",director:"22212",producer:"12211",author:"22002",fashion:"12112",interior:"22211",chef:"02121",sparky:"20121",plumber:"20121",carpenter:"21121",fitness:"20221",realestate:"10212",hair:"22221",event:"12211",coach:"10221",athlete:"20022",exphys:"10220",librarian:"01110",radiog:"00210",animal:"01120",guide:"10221"};
+const HOB=[["sport","Playing or watching sport"],["gym","Gym, running, fitness"],["music","Music: playing, making or following it closely"],["read","Reading books"],["news","Following the news and politics"],["write","Writing: stories, blogs, journals"],["art","Drawing, painting, design"],["film","Films and TV, making videos or photos"],["stage","Drama, debating, being on stage"],["game","Gaming"],["tech","Coding or building tech"],["cook","Cooking"],["build","Fixing or making things with your hands"],["outdoor","The outdoors and nature"],["animals","Animals"],["help","Volunteering, looking after people"],["money","Business, investing, side hustles"],["science","Science, space, how things work"],["fashion","Fashion, style, beauty"]];
+const SKL=[["speak","Public speaking and presenting"],["writeS","Writing"],["maths","Maths and numbers"],["sci","Science"],["visual","Art and visual design"],["musicS","Music"],["physical","Sport and physical fitness"],["hands","Working with your hands"],["code","Coding and tech"],["care","Caring for people"],["sell","Selling and persuading"],["organise","Organising and planning"],["detail","Attention to detail"]];
+const SKV=[["2","Already good"],["1","Want to learn"],["0","Not for me"]];
+/* what people in each career tend to be into | skills the job leans on */
+const CP={ib:"money news|maths detail organise",st:"money news game|maths speak sell",quant:"tech science game|maths code",am:"money news read|maths writeS",pe:"money|maths sell detail",audit:"money|detail maths organise",tax:"money|detail maths",fpa:"money|maths detail organise",cons:"news money|speak writeS organise",act:"science game|maths detail",econ:"news read|maths writeS",aps:"news read help|writeS organise",risk:"news money|maths detail",comp:"news read|detail writeS",ops:"money|detail organise",bank:"money|sell speak",fp:"money help|speak sell care",broker:"money|sell speak",fund:"money|detail maths",pc:"money|maths detail",prop:"money build|sell maths",
+gp:"help science|sci care",spec:"science help|sci care detail",surg:"science build|sci hands detail",dent:"science build|sci hands detail",ohealth:"help science|hands care",nurse:"help|care sci",midwife:"help|care sci",pharm:"science help|sci detail",physio:"sport gym help|physical care sci",ot:"help build|care hands",speech:"help read|care speak",psych:"help read|care writeS",para:"help sport outdoor|care physical",lab:"science|sci detail",vet:"animals science|sci care hands",sol:"news read stage|writeS speak detail",bar:"stage news read|speak writeS",civ:"build outdoor|maths sci",elec:"tech build|maths sci",mech:"build tech science|maths hands",chem:"science|maths sci",swe:"tech game|code maths",ba:"tech|code organise",web:"tech art|code visual",arch:"art build|visual maths",tprim:"help read|speak care organise",tsec:"help read sport|speak organise",tec:"help|care",sw:"help news|care writeS",jour:"news write read|writeS speak",pr:"news write|writeS speak sell",design:"art film|visual",env:"outdoor science animals|sci",life:"science|sci detail",mktg:"film money write|writeS sell visual",
+actor:"stage film|speak physical",music:"music|musicS",photo:"film art|visual",director:"film stage|visual organise",producer:"news film stage|speak organise writeS",author:"read write|writeS",fashion:"fashion art|visual hands",interior:"art fashion build|visual sell",chef:"cook|hands organise",sparky:"build tech|hands maths",plumber:"build|hands",carpenter:"build|hands",fitness:"gym sport|physical care",realestate:"money|sell speak",hair:"fashion|hands care",event:"music film help|organise sell",
+coach:"sport|physical speak",athlete:"sport gym|physical",exphys:"sport gym science|sci physical care",librarian:"read|organise detail",radiog:"science tech help|sci detail care",animal:"animals outdoor|physical care hands",guide:"outdoor sport|physical speak"};
+/* careers people rarely enjoy unless they're already into the thing */
+const PASS=new Set(["actor","music","photo","director","author","fashion","athlete","coach","guide","interior","chef","animal"]);
 const STYW={boss:[0,"how you want to be employed","often freelance or your own business"],cr:[1,"the amount of creativity you want","lets you be creative"],ppl:[2,"how much time with people you want",""],act:[3,"where you want to work",""],risk:[4,"how steady you need income to be",""]};
 const DEF={boss:"any",cr:"any",ppl:"any",act:"any",risk:"any",pay:"2",yrs:"3",sh:"10",wh:"45",df:"2",earn:"1",loc:"syd"};
-const EX={atar:"92",subs:[["English Advanced","86"],["Mathematics Advanced","90"],["Mathematics Extension 1","38"],["Chemistry","84"],["Biology","88"],["Economics","82"]],pay:"3",yrs:"4",sh:"20",wh:"50",df:"3",earn:"1",loc:"syd",ints:["health","science","markets"]};
+const EX={atar:"92",subs:[["English Advanced","86"],["Mathematics Advanced","90"],["Mathematics Extension 1","38"],["Chemistry","84"],["Biology","88"],["Economics","82"]],pay:"3",yrs:"4",sh:"20",wh:"50",df:"3",earn:"1",loc:"syd",ints:["health","science","markets"],hob:["science","money","sport"],sk:{maths:"2",sci:"2",speak:"1"}};
 
 /* all careers: finance roles plus professions */
 const tier=a=>a<90000?1:a<130000?2:a<200000?3:4;
-const ALL=ROLES.filter(r=>r.id!=="mkt").map(r=>Object.assign({},r,{src:"fin"})).concat(JOBS.map(j=>{const a=j.wk?Math.round(j.wk*52/1000)*1000:null;return {id:j.id,name:j.name,fam:j.fam,what:j.what,day:j.day,hrs:j.hrs?`about ${j.hrs} hours a week on average (full-time)`:"varies",pay:a?[["Median full-time pay, all experience levels",`$${a.toLocaleString("en-AU")} a year ($${j.wk.toLocaleString("en-AU")} a week)`,"jsa",j.slug]]:[],req:j.reg,time:"",path:j.path,early:null,hard:"",who:"",src:"jsa",t2:{years:j.years,hrsWeek:j.hrs||42,payTier:a?tier(a):2,diff:j.diff,tags:j.tags,fields:j.f,appr:j.appr}}}));
+const ALL=ROLES.filter(r=>r.id!=="mkt").map(r=>Object.assign({},r,{src:"fin"})).concat(JOBS.map(j=>{const a=j.wk?Math.round(j.wk*52/1000)*1000:null;return {id:j.id,name:j.name,fam:j.fam,what:j.what,day:j.day,hrs:j.hrs?`about ${j.hrs} hours a week on average (full-time)`:"varies",pay:a?[["Median full-time pay, all experience levels",`$${a.toLocaleString("en-AU")} a year ($${j.wk.toLocaleString("en-AU")} a week)`,"jsa",j.slug]]:[],req:j.reg,time:"",path:j.path,early:null,hard:"",who:"",src:"jsa",t2:{years:j.years,hrsWeek:j.hrs||42,payTier:a?tier(a):null,diff:j.diff,tags:j.tags,fields:j.f,appr:j.appr}}}));
 
 let S={},step=0;
 try{const v=JSON.parse(localStorage.getItem("acf2"));if(v&&v.S){S=v.S;step=v.step||0}}catch(e){}
@@ -1102,9 +1151,13 @@ $("minus").onclick=()=>{if(S.rows>1){S.rows--;S.subs.length=Math.min(S.subs.leng
 
 /* ---------- wants and interests ---------- */
 function drawWants(){$("wants").innerHTML=W.map(w=>`<div class="field"><p id="w-${w[0]}">${esc(w[1])}</p><div class="chips" role="radiogroup" aria-labelledby="w-${w[0]}">${w[2].map(o=>`<label><input type="radio" name="${w[0]}" value="${o[0]}"${String(S[w[0]])===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
+ $("hob").innerHTML=HOB.map(x=>`<label><input type="checkbox" value="${x[0]}"${(S.hob||[]).includes(x[0])?" checked":""}><span>${esc(x[1])}</span></label>`).join("");
+ $("skills").innerHTML=SKL.map(k=>`<div class="field"><p id="k-${k[0]}">${esc(k[1])}</p><div class="chips" role="radiogroup" aria-labelledby="k-${k[0]}">${SKV.map(o=>`<label><input type="radio" name="sk-${k[0]}" value="${o[0]}"${(S.sk||{})[k[0]]===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
  $("style").innerHTML=W2.map(w=>`<div class="field"><p id="w-${w[0]}">${esc(w[1])}</p><div class="chips" role="radiogroup" aria-labelledby="w-${w[0]}">${w[2].map(o=>`<label><input type="radio" name="${w[0]}" value="${o[0]}"${String(S[w[0]])===o[0]?" checked":""}><span>${esc(o[1])}</span></label>`).join("")}</div></div>`).join("");
  $("ints").innerHTML=INTS.map(x=>`<label><input type="checkbox" value="${x[0]}"${S.ints.includes(x[0])?" checked":""}><span>${esc(x[1])}</span></label>`).join("")}
-document.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"&&W.concat(W2).some(w=>w[0]===t.name)){S[t.name]=t.value;save()}
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="checkbox"&&t.closest("#hob")){S.hob=[...document.querySelectorAll("#hob input:checked")].map(x=>x.value);save();return}
+ if(t.type==="radio"&&t.name.startsWith("sk-")){S.sk=Object.assign({},S.sk,{[t.name.slice(3)]:t.value});save();return}
+ if(t.type==="radio"&&W.concat(W2).some(w=>w[0]===t.name)){S[t.name]=t.value;save()}
  else if(t.type==="checkbox"&&t.closest("#ints")){S.ints=[...document.querySelectorAll("#ints input:checked")].map(x=>x.value);save()}
  else if(t.id==="allc"){S.allc=t.checked;save();drawCourses()}});
 
@@ -1138,13 +1191,18 @@ function compute(){const atar=Math.min(99.95,Math.max(0,parseFloat(S.atar)||0)),
  const strongSub=list.filter(([s,x])=>good(x)).map(([s])=>s[0]);
  const reach=new Set(rows.filter(r=>r.s===1||r.s===2).flatMap(r=>r.c[12].split(" ")));
  const RT=ALL.map(r=>{const t=r.t2;let f=55;const why=[],con=[];
-  if(t.payTier<pay){f-=14*(pay-t.payTier);con.push("usually pays below your goal")}else{f+=6-3*(t.payTier-pay);why.push("can reach your salary goal")}
+  if(t.payTier==null){}else if(t.payTier<pay){f-=14*(pay-t.payTier);con.push("usually pays below your goal")}else{f+=6-3*(t.payTier-pay);why.push("can reach your salary goal")}
   if(t.years>yrs&&!(r.early&&yrs===0)){f-=Math.min(30,12+6*(t.years-Math.max(yrs,1)));con.push(`needs about ${t.years} years of study`)}else if(yrs===0&&(t.years===0||r.early)){f+=14;why.push("has a route straight from school")}
   if(t.hrsWeek>wh){f-=Math.round((t.hrsWeek-wh)*.7);if(t.hrsWeek>wh+4)con.push(`around ${t.hrsWeek} hours a week`)}else f+=2;
   if(t.diff>df){f-=10*(t.diff-df);con.push("harder than you want")}else f-=3*(df-t.diff);
   if(t.diff>=4&&sh<20){f-=8;con.push("needs a heavy study load")}
   const m=t.tags.filter(x=>ints.includes(x)).length;if(m){f+=10+5*m;why.unshift("matches your interests")}else if(ints.length)f-=6;
   const sm=t.tags.filter(x=>st.has(x)).length;if(sm){f+=Math.min(8,4*sm);why.push("fits the subjects you do well in")}
+  const cp=CP[r.id];if(cp){const [ch,cs]=cp.split("|").map(x=>x.split(" "));const H=S.hob||[],K=S.sk||{};
+   const hm=ch.filter(x=>H.includes(x));if(hm.length){f+=Math.min(22,12+5*(hm.length-1));why.unshift("connects to what you're into ("+lst(hm.map(x=>HOB.find(h=>h[0]===x)[1].split(":")[0].split(",")[0].toLowerCase()))+")")}
+   else if(H.length){if(PASS.has(r.id)){f-=18;con.push("most people in this job are into it outside work, and you didn't pick that")}else f-=6}
+   let sp=0;for(const x of cs){const v=K[x];if(v==null)continue;if(v==="2")sp+=5;else if(v==="1")sp+=3;else{f-=12;con.push("leans on "+SKL.find(k=>k[0]===x)[1].toLowerCase()+", which you said isn't for you")}}
+   if(sp){f+=Math.min(12,sp);const good=cs.filter(x=>K[x]==="2");if(good.length)why.push("uses skills you already have")}}
   const sy=STY[r.id];if(sy)for(const k in STYW){if(S[k]==null||S[k]==="any")continue;const u=+S[k],j=+sy[STYW[k][0]],d=Math.abs(u-j);
    if(d===0){f+=6;if(u===2&&STYW[k][2])why.push(STYW[k][2])}else if(d===2){f-=12;con.push("doesn't match "+STYW[k][1])}else f-=2}
   if(t.appr&&earn>=1){f+=earn*4;why.push("you're paid while you train (apprenticeship)")}
@@ -1217,14 +1275,14 @@ function explore(kind,v){const o=$("xout");if(!v){o.innerHTML="";return}
   <h3>Courses that lead here, best chances first</h3>${cs.length?`<ul class="clist">${cs.map(cline).join("")}</ul>`:`<p class="fine">None in the area you picked.</p>`}<p><button type="button" class="btn" data-r="${i}">Full details: typical day and pay</button></p>`}}
 document.addEventListener("change",e=>{if(e.target.id==="xd"){$("xj").value="";explore("d",e.target.value)}if(e.target.id==="xj"){$("xd").value="";explore("j",e.target.value)}});
 
-function go(n){if(n===4&&!(parseFloat(S.atar)>0)){go(1);const a=$("atar");a.setCustomValidity("Enter an ATAR or an estimate to see results");a.reportValidity();a.addEventListener("input",()=>a.setCustomValidity(""),{once:true});return}
+function go(n){if(n===5&&!(parseFloat(S.atar)>0)){go(1);const a=$("atar");a.setCustomValidity("Enter an ATAR or an estimate to see results");a.reportValidity();a.addEventListener("input",()=>a.setCustomValidity(""),{once:true});return}
  step=n;save();document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",+s.dataset.s===n));
- $("bar").style.transform=`scaleX(${n/4})`;if(n===4)results();
+ $("bar").style.transform=`scaleX(${n/5})`;if(n===5)results();
  const h=document.querySelector(`.step[data-s="${n}"] [tabindex="-1"]`);window.scrollTo({top:0});if(h)h.focus({preventScroll:true})}
 function load(){$("atar").value=S.atar||"";drawRows();drawWants()}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);return}
  const d=e.target.closest("[data-r]");if(d&&$("res").contains(d)){drawDetail(+d.dataset.r);if(!d.closest("#t8")||innerWidth<860)$("det").scrollIntoView({behavior:"smooth",block:"start"});return}
- if(e.target.id==="exbtn"){S=Object.assign({},EX,{rows:6,subs:EX.subs.map(x=>x.slice()),ints:EX.ints.slice()});load();go(4)}
+ if(e.target.id==="exbtn"){S=Object.assign({},EX,{rows:6,subs:EX.subs.map(x=>x.slice()),ints:EX.ints.slice()});load();go(5)}
  if(e.target.closest("[data-reset]")){S=Object.assign({subs:[],rows:6,ints:[]},DEF);try{localStorage.removeItem("acf2")}catch(_){}load();go(0)}});
 $("srcs").innerHTML=Object.entries(SRC).map(([k,s])=>`<li id="s-${k}"><a href="${s.u}" rel="noopener">${esc(s.n)}</a></li>`).join("");
 const BRIEF_TOOL="acf";
@@ -1249,13 +1307,13 @@ function briefBuild(){const X=compute(),t=X.RT[0],R=X.rows;
  if(strong.length)blocks.push({list:strong.slice(0,40).map(r=>[cl(r),UACU(r.c[0])])});
  const bord=R.filter(r=>r.s===3);if(bord.length)blocks.push({h3:"Borderline (worth a preference, not your only one)"},{list:bord.slice(0,15).map(r=>[cl(r),UACU(r.c[0])])});
  const app=R.filter(r=>r.s===0);if(app.length)blocks.push({h3:"Selected by test, interview or application"},{list:app.map(r=>[`${r.c[2]} ${r.c[3]} (UAC ${r.c[0]}). ${r.c[14]||""}`,UACU(r.c[0])])});
- blocks.push({h:"Your answers"},{kv:subs.length?subs:[["Subjects","None entered"]]},{kv:W.concat(W2).map(w=>[w[1],wl(w[0])]).concat([["Interests",S.ints.length?lst(S.ints.map(k=>INTS.find(x=>x[0]===k)[1])):"None picked (showing everything)"]])},
+ blocks.push({h:"Your answers"},{kv:subs.length?subs:[["Subjects","None entered"]]},{kv:[["Spare time and interests",(S.hob||[]).length?S.hob.map(k=>HOB.find(h=>h[0]===k)[1]).join(", "):"None picked"],["Skills",Object.keys(S.sk||{}).length?SKL.filter(k=>(S.sk||{})[k[0]]!=null).map(k=>k[1]+": "+SKV.find(o=>o[0]===S.sk[k[0]])[1].toLowerCase()).join("; "):"Not rated"]]},{kv:W.concat(W2).map(w=>[w[1],wl(w[0])]).concat([["Interests",S.ints.length?lst(S.ints.map(k=>INTS.find(x=>x[0]===k)[1])):"None picked (showing everything)"]])},
   {h:"Sources"},{list:Object.values(SRC).map(x=>[x.n,x.u])},
   {p:"Entry figures are UAC's Semester 1, 2026 ATAR profiles; meeting last year's lowest rank is not a guarantee. Subject points are estimates where rules are published. Career pay outside finance is the median for all experience levels (ABS May 2025 via Jobs and Skills Australia).",small:true,soft:true},
   {h:"Restore or share with Claude"},{p:"Open the finder, choose Restore your results, and pick this PDF. Or paste this code there, or give the whole PDF to Claude.",soft:true},{code:"BRIEF1:"+code+"~"},{link:SITE,url:SITE});
  const md=[`# ATAR career brief (${today()})`,`From the ATAR career finder: ${SITE}`,"",`ATAR ${X.atar.toFixed(2)}, best selection rank ${best.toFixed(2)}.`,"",`## Top careers`,...X.RT.slice(0,8).map((x,i)=>`${i+1}. ${x.r.name}, ${x.f}% fit${x.r.pay[0]?". Pay: "+x.r.pay[0][1]:""}`),"",`## Courses strong or in range`,...strong.slice(0,40).map(r=>`- ${cl(r)} ${UACU(r.c[0])}`),...(bord.length?["","## Borderline",...bord.slice(0,15).map(r=>`- ${cl(r)}`)]:[]),"",`## My answers`,...subs.map(x=>`- ${x[0]}: ${x[1]}`),...W.map(w=>`- ${w[1]}: ${wl(w[0])}`),`- Interests: ${S.ints.length?S.ints.map(k=>INTS.find(x=>x[0]===k)[1]).join(", "):"none picked"}`,"",`Restore code: BRIEF1:${code}~`].join("\n");
  return {title:"ATAR career brief",kicker:"B.Tan · ATAR career finder",sub:"Saved "+today()+" · estimates from 2026 UAC data, not advice",url:SITE,file:"atar-career-brief",blocks,text:md,code}}
-function briefRestore(st){S=Object.assign({subs:[],rows:6,ints:[]},DEF,st);load();go(4)}
+function briefRestore(st){S=Object.assign({subs:[],rows:6,ints:[]},DEF,st);load();go(5)}
 /* ---------- saved brief: PDF, copy for Claude, restore ---------- */
 const JSPDF_URL="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js";
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
@@ -1319,7 +1377,7 @@ $("restore").innerHTML=restoreHTML();
 document.addEventListener("click",e=>{const id=e.target.id;if(id==="savepdf")savePdf();else if(id==="copyb")copyBrief();else if(id==="rgo")doRestore()});
 
 $("ncar").textContent=ALL.length;$("nint").textContent=INTS.length;
-load();go(step===4&&!(parseFloat(S.atar)>0)?0:step);
+load();go(step===5&&!(parseFloat(S.atar)>0)?0:step);
 }
 </script>
 </body>
