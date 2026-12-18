@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benjamin Tan: free tools for casual pay, scam texts and bank CSVs</title>
+<title>Benjamin Tan: free tools for casual pay, second job tax, scam texts and bank CSVs</title>
 <meta name="msvalidate.01" content="10800502CF0EC33EFBC32F5B36A1A2FF">
-<meta name="description" content="Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.">
+<meta name="description" content="Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Set Aside, a tax check for people with two jobs or ABN work; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.">
 <meta name="author" content="Benjamin Tan">
 <meta name="theme-color" content="#f1ece1">
 <link rel="canonical" href="https://benjibeeptan.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Benjamin Tan: projects">
-<meta property="og:description" content="Free browser tools: a casual pay checker for young workers, a scam text checker for Australians and a bank CSV checker for budgeting apps.">
+<meta property="og:description" content="Free browser tools: a casual pay checker for young workers, a second job tax check, a scam text checker for Australians and a bank CSV checker for budgeting apps.">
 <meta property="og:url" content="https://benjibeeptan.github.io/">
 <meta property="og:image" content="https://benjibeeptan.github.io/paid-right/og.png">
 <meta property="og:locale" content="en_AU">
@@ -43,6 +43,7 @@
     "Australian award wages",
     "scam prevention",
     "personal finance tools",
+    "Australian income tax and PAYG withholding",
     "accessibility"
    ]
   },
@@ -69,24 +70,30 @@
     {
      "@type": "ListItem",
      "position": 2,
+     "url": "https://benjibeeptan.github.io/second-job-tax/",
+     "name": "Set Aside: second job tax check"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
      "url": "https://benjibeeptan.github.io/scam-text-checker/",
      "name": "Second Look: scam text checker"
     },
     {
      "@type": "ListItem",
-     "position": 3,
+     "position": 4,
      "url": "https://benjibeeptan.github.io/bank-csv-checker/",
      "name": "Bank CSV checker"
     },
     {
      "@type": "ListItem",
-     "position": 4,
+     "position": 5,
      "url": "https://benjibeeptan.github.io/atar-career-finder/",
      "name": "ATAR career finder"
     },
     {
      "@type": "ListItem",
-     "position": 5,
+     "position": 6,
      "url": "https://benjibeeptan.github.io/finance-roles-finder/",
      "name": "Finance roles finder"
     }
@@ -117,6 +124,7 @@ a{color:inherit}
 
 /* themes: each scene paints its own colours; with JS the body cross-fades between them */
 [data-theme="pay"],html:not(.js) [data-scene="pay"]{--bg:#e2ebe1;--fg:#13190f;--fg-soft:#435040;--line:#bccbb9;--hot:#a8261c;--ok:#1d6b47}
+[data-theme="tax"],html:not(.js) [data-scene="tax"]{--bg:#efe6c6;--fg:#1c180a;--fg-soft:#544c2c;--line:#d3c79a;--hot:#b3321a;--ok:#1d6b47}
 [data-theme="scam"],html:not(.js) [data-scene="scam"]{--bg:#f3e2cf;--fg:#1d140b;--fg-soft:#5a4836;--line:#dcc5aa;--hot:#a3290f;--ok:#1d6b47}
 [data-theme="uni"],html:not(.js) [data-scene="uni"]{--bg:#dfe4ee;--fg:#121726;--fg-soft:#434b60;--line:#bcc4d6;--hot:#b3321a;--ok:#1d6b47}
 [data-theme="csv"],html:not(.js) [data-scene="csv"]{--bg:#12140f;--fg:#ece8dc;--fg-soft:#b6b09f;--line:#2f3329;--hot:#ff8a7a;--ok:#8fe0ad;--focus:#9fc0ff}
@@ -204,6 +212,16 @@ html:not(.js) .progress{display:none}
 .result span{color:var(--fg-soft)}
 .fine{font-size:.85rem;color:var(--fg-soft);margin:12px 0 0}
 
+/* set aside ledger */
+.ledger{max-width:440px;margin:0 0 30px;display:grid;gap:12px}
+.lg-row{display:grid;grid-template-columns:7.4em minmax(0,1fr) 3em;gap:12px;align-items:center;font:500 .88rem/1.2 var(--mono);color:var(--fg-soft)}
+.lg-row b{font-weight:600;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.lg-track{height:22px;border-radius:99px;background:color-mix(in srgb,var(--fg) 9%,transparent);position:relative;overflow:hidden}
+.lg-bar,.lg-gap{position:absolute;top:0;bottom:0;left:var(--l,0);width:var(--w);border-radius:99px;background:var(--fg);transform-origin:0 50%}
+.lg-gap{background:repeating-linear-gradient(-45deg,var(--hot) 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 1.5px var(--hot);border-radius:0 99px 99px 0}
+.owes b{color:var(--hot)}
+.lg-note{margin:0;font:500 .78rem/1.2 var(--mono);color:var(--fg-soft);text-align:right}
+
 /* scam message */
 .phone{max-width:430px;margin:0 0 28px}
 .from{font:500 .8rem/1.3 var(--mono);color:var(--fg-soft);margin:0 0 8px;display:flex;justify-content:space-between}
@@ -268,6 +286,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
     <a href="/">B.Tan</a>
     <nav aria-label="Sections">
       <a href="#paid-right">Paid Right</a>
+      <a href="#set-aside">Set Aside</a>
       <a href="#second-look">Second Look</a>
       <a href="#csv">CSV checker</a>
       <a href="#careers">Career finders</a>
@@ -278,9 +297,10 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
     <p class="kicker">Sydney &middot; Class of 2026</p>
     <h1 class="name" id="name"><span class="row">Benjamin</span><span class="row">Tan</span></h1>
     <div class="hero-foot">
-      <p class="lede">I build free tools that check things for people: what you should have been paid, whether a text is a scam, whether a bank file will break your budgeting app, and which uni courses and careers fit your marks. They run in your browser, so nothing you type gets sent anywhere.</p>
+      <p class="lede">I build free tools that check things for people: what you should have been paid, whether two jobs will leave you with a tax bill, whether a text is a scam, whether a bank file will break your budgeting app, and which uni courses and careers fit your marks. They run in your browser, so nothing you type gets sent anywhere.</p>
       <ul class="tally" aria-label="Projects">
         <li><a href="#paid-right">Paid Right</a><span>casual pay</span></li>
+        <li><a href="#set-aside">Set Aside</a><span>second job tax</span></li>
         <li><a href="#second-look">Second Look</a><span>scam texts</span></li>
         <li><a href="#csv">Bank CSV checker</a><span>budget imports</span></li>
         <li><a href="#careers">Career finders</a><span>ATAR to job</span></li>
@@ -350,10 +370,58 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
   </div>
 </section>
 
+<section class="scene" id="set-aside" data-scene="tax" aria-labelledby="sa-h">
+  <div class="wrap scene-grid">
+    <div class="stage">
+      <p class="tag"><b>02</b> Set Aside</p>
+      <div class="ledger" aria-hidden="true">
+        <div class="lg-row"><span>Job A</span><div class="lg-track"><i class="lg-bar" style="--w:16.5%"></i></div><b>$21</b></div>
+        <div class="lg-row"><span>Job B</span><div class="lg-track"><i class="lg-bar" style="--w:16.5%"></i></div><b>$21</b></div>
+        <div class="lg-row owes"><span>Tax on both</span><div class="lg-track"><i class="lg-bar" style="--w:33%"></i><i class="lg-gap" style="--l:33%;--w:67%"></i></div><b>$127</b></div>
+        <p class="lg-note">tax taken out a week, two $500 jobs</p>
+      </div>
+      <p class="stat" id="sa-num">$4,421</p>
+      <p class="stat-cap">is the tax bill in July for someone with two $500-a-week jobs that both apply the tax-free threshold. Neither employer knows about the other.</p>
+    </div>
+    <div class="copy">
+      <h2 id="sa-h">Set Aside: second job tax check</h2>
+      <p>Over a million Australians have more than one job, and 20 to 24 year olds are the most likely to. Each job takes out tax as if it's your only one, and ABN work like tutoring takes out none. Put in your jobs and it shows whether you'll owe the ATO or get money back, how much to put aside each week, and the email to send your employer to fix it now.</p>
+      <p class="soft">Uses the ATO's own withholding formulas from 1 July 2026, the 2026–27 tax rates and the new $1,000 work deduction, with tests against the ATO's worked examples.</p>
+
+      <form class="demo" id="sa-demo" hidden onsubmit="return false">
+        <h3>Try it</h3>
+        <p class="hint">Your main job pays $500 a week and applies the tax-free threshold.</p>
+        <fieldset>
+          <legend>Your second job pays</legend>
+          <div class="chips">
+            <label><input type="radio" name="sa-b" value="200"><span>$200 a week</span></label>
+            <label><input type="radio" name="sa-b" value="350"><span>$350</span></label>
+            <label><input type="radio" name="sa-b" value="500" checked><span>$500</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>It also applies the tax-free threshold</legend>
+          <div class="chips">
+            <label><input type="radio" name="sa-c" value="yes" checked><span>Yes</span></label>
+            <label><input type="radio" name="sa-c" value="no"><span>No, I told them</span></label>
+          </div>
+        </fieldset>
+        <div class="result"><output id="sa-out" for="sa-demo" aria-live="polite">$4,421</output><span id="sa-word">to pay in July</span></div>
+        <p class="fine">2026–27, one full year, with the $1,000 standard deduction. Telling the second job helps, but at higher pay it still doesn't take out quite enough.</p>
+      </form>
+
+      <div class="links">
+        <a class="btn go" href="/second-job-tax/">Check my jobs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" href="https://github.com/benjibeeptan/benjibeeptan.github.io/tree/main/second-job-tax">Source code</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="scene" id="second-look" data-scene="scam" aria-labelledby="sl-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>02</b> Second Look</p>
+      <p class="tag"><b>03</b> Second Look</p>
       <p class="stat"><span id="scam-num">$2.18</span>b</p>
       <p class="stat-cap">reported lost to scams by Australians in 2025, according to the ACCC's National Anti-Scam Centre.</p>
     </div>
@@ -381,7 +449,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="csv" data-scene="csv" aria-labelledby="csv-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>03</b> Bank CSV checker</p>
+      <p class="tag"><b>04</b> Bank CSV checker</p>
       <div class="csvnum">
         <p class="wrong" id="wrong"><span class="sr-only">Read as </span>&minus;18,818,689,242,668</p>
         <p class="stat right" id="right"><span class="sr-only">Should be </span>&minus;18.82</p>
@@ -407,7 +475,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="careers" data-scene="uni" aria-labelledby="cf-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>04</b> Career finders</p>
+      <p class="tag"><b>05</b> Career finders</p>
       <p class="stat">173</p>
       <p class="stat-cap">NSW and ACT uni courses checked against your ATAR, using UAC's 2026 offer profiles and 2027 minimum ranks.</p>
     </div>
@@ -442,6 +510,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 
 </main>
 <script src="/paid-right/rates.js" defer></script>
+<script src="/second-job-tax/tax.js" defer></script>
 <script src="/js/site.js" defer></script>
 </body>
 </html>

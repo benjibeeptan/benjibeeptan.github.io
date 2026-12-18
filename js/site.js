@@ -34,6 +34,35 @@
     update();
   }
 
+
+  // ---- Set Aside demo: uses the same tax maths as the checker (/second-job-tax/tax.js) ----
+  function setupTaxDemo() {
+    var f = document.getElementById("sa-demo"), out = document.getElementById("sa-out"), word = document.getElementById("sa-word");
+    var T = window.TAX;
+    if (!f || !T) return;
+    var last = null;
+    function fmt(v) { return "$" + Math.round(Math.abs(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+    function update() {
+      var b = +f.querySelector("input[name=sa-b]:checked").value;
+      var c = f.querySelector("input[name=sa-c]:checked").value;
+      var g = Math.round(T.year([
+        { kind: "payg", pay: 500, cycle: "week", weeks: 52, claim: "yes" },
+        { kind: "payg", pay: b, cycle: "week", weeks: 52, claim: c }
+      ]).gap);
+      word.textContent = g >= 0 ? "to pay in July" : "back after you lodge";
+      if (last === null || reduce.matches || !window.gsap) out.textContent = fmt(g);
+      else {
+        var o = { v: last };
+        window.gsap.to(o, { v: g, duration: 0.3, ease: "power3.out", overwrite: true,
+          onUpdate: function () { out.textContent = fmt(o.v); }, onComplete: function () { out.textContent = fmt(g); } });
+      }
+      last = g;
+    }
+    f.addEventListener("change", update);
+    f.hidden = false;
+    update();
+  }
+
   // ---- Colour themes: the whole page shifts to each project's colours as it reaches the middle of the screen ----
   function setupThemes() {
     var scenes = document.querySelectorAll("[data-scene]");
@@ -179,7 +208,14 @@
       .from("#paid-right .bar-note", { opacity: 0, y: 10, duration: 0.25 }, ">-0.1")
       .from("#paid-right .stat", { opacity: 0, y: 30, duration: 0.4 }, 0.2);
 
-    // 02 Second Look: the losses count up, then the warning signs get marked
+    // 02 Set Aside: each job's small amount fills in, then the real tax runs past them
+    var sa = gsap.timeline({ scrollTrigger: { trigger: "#set-aside .ledger", start: "top 85%", end: desktop ? "top 30%" : "top 40%", scrub: 0.6 } });
+    sa.from("#set-aside .lg-bar", { scaleX: 0, ease: "power2.out", stagger: 0.15, duration: 0.5 })
+      .from("#set-aside .lg-gap", { scaleX: 0, transformOrigin: "0 50%", ease: "power3.inOut", duration: 0.6 }, ">")
+      .from("#set-aside .lg-row b, #set-aside .lg-note", { opacity: 0, duration: 0.3, stagger: 0.08 }, 0.2)
+      .from("#set-aside .stat", { opacity: 0, y: 30, duration: 0.4 }, ">-0.2");
+
+    // 03 Second Look: the losses count up, then the warning signs get marked
     var num = document.getElementById("scam-num");
     var count = { v: 0 };
     num.textContent = "$0.00";
@@ -194,7 +230,7 @@
         .from('#second-look .flags li[data-flag="' + n + '"]', { x: -16, opacity: 0, duration: 0.35 }, "<0.25");
     });
 
-    // 03 Bank CSV checker: the wrong number falls apart and the real amount lands
+    // 04 Bank CSV checker: the wrong number falls apart and the real amount lands
     var wrong = document.getElementById("wrong");
     var chars = splitChars(wrong);
     var keep = chars.slice(0, 3), drop = chars.slice(3);
@@ -215,6 +251,7 @@
 
   setupThemes();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupDemo); else setupDemo();
+  setupTaxDemo();
   if (!reduce.matches) {
     var g = loadScript("/js/gsap.min.js"), st = loadScript("/js/ScrollTrigger.min.js");
     Promise.all([g, st]).then(initMotion)

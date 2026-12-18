@@ -2,11 +2,11 @@
 
 > Free browser tools by Benjamin Tan, Sydney, Australia. This file collects each page's summary, questions and answers, and data tables in plain text. Short index: https://benjibeeptan.github.io/llms.txt
 
-## Benjamin Tan: free tools for casual pay, scam texts and bank CSVs
+## Benjamin Tan: free tools for casual pay, second job tax, scam texts and bank CSVs
 
 URL: https://benjibeeptan.github.io/
 
-Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.
+Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Set Aside, a tax check for people with two jobs or ABN work; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.
 
 ## Casual Pay Checker for Retail & Fast Food Workers (2026–27) | Paid Right
 
@@ -226,6 +226,42 @@ You stay on the existing junior rate (70% of the adult rate at 18, 80% at 19, 90
 | 19 | 85% | 90% | 95% | 100% | 100% | 100% |
 | 20 (Fast Food) | 95% | 100% | 100% | 100% | 100% | 100% |
 | 20 (Retail) | 100% | 100% | 100% | 100% | 100% | 100% |
+
+## Second Job Tax Calculator 2026–27: Will I Owe the ATO? | Set Aside
+
+URL: https://benjibeeptan.github.io/second-job-tax/
+
+Free tax check for Australians with two jobs, or a job plus ABN work. See if you'll owe the ATO or get a refund for 2026–27, how much to put aside each week, and how to fix it now. Uses the official ATO tax tables. Nothing leaves your device.
+
+Example (2026–27): two casual jobs paying $500 a week each, both claiming the tax-free threshold, each withhold $21 a week (ATO Schedule 1, scale 2). Tax and Medicare levy on $51,000 (after the $1,000 standard deduction) is $6,605; $2,184 is withheld, leaving $4,421 to pay. If the second job stops claiming the threshold it withholds $90 a week and the bill falls to $833.
+
+### Do you pay more tax if you have two jobs?
+
+No. Your tax is worked out on your total income for the year, at the same rates whether it comes from one job or three. The problem is the tax taken out of each pay: each employer works it out as if theirs is your only job. If both apply the tax-free threshold, too little is taken out and the difference becomes a bill when you lodge your tax return.
+
+### Which job should I claim the tax-free threshold on?
+
+Usually the one that pays you the most, and only one at a time. Tell your other employers you are not claiming it, so they take tax out at the higher rate. The ATO says that if you are sure your total income from all jobs will be $18,200 or less, you can claim it from each of them.
+
+### How much tax do I pay on ABN or contractor income, like tutoring?
+
+Nobody takes tax out of ABN income, but it is added to your wages and taxed at your normal rates when you lodge. The extra tax depends on how much you earn in total. Set Aside shows how many cents of each ABN dollar to put aside. Once your business income is $4,000 or more and your tax bill is $1,000 or more, the ATO may put you into PAYG instalments, and you can join them voluntarily.
+
+### What is the $1,000 standard deduction?
+
+From the 2026–27 tax year, Australian residents who earn wages can claim a $1,000 deduction for work-related expenses without receipts. It is the lower of $1,000 or your wage income, and it does not apply to business income on its own. If you claim more than $1,000 of actual work expenses, you claim those instead.
+
+### I'm under 18. Is my tax different?
+
+Not for money you earn from working. Wages and income from your own business are taxed at the normal rates, and you can claim the tax-free threshold. The higher rates for under-18s apply to unearned income such as interest and dividends.
+
+### Why do I get a refund when I only have one job?
+
+At low incomes the withholding tables take out a bit more than the tax you end up owing, mostly because the low income tax offset of up to $700 is worked out when you lodge. That is why many students with one job get a small refund.
+
+### Does Set Aside save or send my information?
+
+No. The maths runs in your browser. What you type is saved only on your own device so it is still there next time, and Start again deletes it.
 
 ## Is this text a scam? Free Australian scam text checker | Second Look
 
