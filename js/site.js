@@ -171,7 +171,7 @@
           var d = target[i] - cur[i];
           if (Math.abs(d) > 0.5) { cur[i] += d * 0.16; moving = true; } else cur[i] = target[i];
           letters[i].style.setProperty("--w", cur[i].toFixed(1));
-          letters[i].style.setProperty("--lw", ((cur[i] - 850) * 0.6).toFixed(1));
+          letters[i].style.setProperty("--lw", ((cur[i] - 850) * 1.0).toFixed(1));
         }
         if (moving) raf = requestAnimationFrame(tick);
       };
