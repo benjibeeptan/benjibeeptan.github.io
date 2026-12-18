@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tough Crowd listening lab</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Test page for Tough Crowd, a speech rehearsal trainer. Talk for two minutes and see what it hears: live transcript, pace, volume, pitch, pauses and filler words.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#20392f;      /* chalkboard green */
+  --board2:#2a4a3d;
+  --chalk:#f2f5ee;
+  --dust:#b9c9bd;
+  --hi:#f6e35a;         /* highlighter yellow */
+  --soft:#f6e35a55;
+  --coral:#ff7a59;
+  --mint:#7fe0a8;
+  --amber:#ffbf47;
+  --wood:#8a5a34;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--board);color:var(--chalk);font:16px/1.5 "Anybody",system-ui,sans-serif;font-variation-settings:"wdth" 100;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;padding:20px clamp(16px,4vw,40px) 6px;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:850;font-variation-settings:"wdth" 120;letter-spacing:-.01em}
+header p{margin:0;color:var(--dust);max-width:60ch}
+main{max-width:1240px;margin:0 auto;padding:10px clamp(16px,4vw,40px) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+
+.stage{background:var(--board2);border-radius:6px;padding:18px;box-shadow:inset 0 0 0 2px #ffffff14;position:relative}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.big{background:var(--hi);color:#1b1b12;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:18px;min-height:52px;font-variation-settings:"wdth" 110}
+.big.on{background:var(--coral);color:#1b0d08}
+.tog{background:transparent;border:2px solid #ffffff40;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+.tog[aria-pressed=true]{border-color:var(--chalk);background:#ffffff14}
+.status{color:var(--dust);font-size:14px;flex:1 1 200px}
+
+#coach{min-height:44px;font-size:22px;font-weight:750;font-variation-settings:"wdth" 115;margin:4px 0 10px;transition:opacity .3s}
+#coach.good{color:var(--mint)}#coach.fix{color:var(--amber)}
+#coach[hidden]{display:block;visibility:hidden}
+
+#tx{background:#152820;border-radius:4px;padding:16px 18px;min-height:240px;max-height:52vh;overflow-y:auto;font-size:22px;line-height:1.6}
+#tx[hidden]{display:none}
+#tx .w{display:inline;transition:font-variation-settings .2s;cursor:pointer;border-radius:3px}
+#tx .w:hover{background:#ffffff18}
+#tx .f{background:var(--hi);color:#1b1b12;padding:0 3px}
+#tx .sf{text-decoration:underline dotted var(--hi) 2px;text-underline-offset:4px}
+#tx .p{display:inline-block;font-size:13px;font-weight:700;padding:0 6px;margin:0 4px;border-radius:999px;vertical-align:middle;line-height:22px}
+#tx .p.ok{background:#7fe0a833;color:var(--mint)}
+#tx .p.mid{background:#ffbf4733;color:var(--amber)}
+#tx .p.um{background:#ff7a5933;color:var(--coral)}
+#tx .interim{color:var(--dust);font-style:italic}
+#tx .hint{color:var(--dust);font-size:17px}
+.txoff{color:var(--dust);font-size:15px;padding:10px 0}
+
+aside{display:grid;gap:12px;align-content:start}
+.m{background:var(--board2);border-radius:6px;padding:12px 16px;box-shadow:inset 0 0 0 2px #ffffff10}
+.m h2{font-size:14px;font-weight:600;color:var(--dust);margin:0 0 2px}
+.m .v{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;font-variation-settings:"wdth" 90}
+.m .v small{font-size:15px;font-weight:600;color:var(--dust);margin-left:4px}
+.m .n{font-size:14px;color:var(--dust)}
+.bar{height:10px;background:#ffffff14;border-radius:5px;overflow:hidden;margin-top:6px;position:relative}
+.bar i{display:block;height:100%;width:0;background:var(--chalk);transition:width .15s}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--hi)}
+.zone{position:absolute;top:0;bottom:0;background:#7fe0a830}
+
+#report{grid-column:1/-1;background:var(--chalk);color:#14211b;border-radius:6px;padding:20px clamp(16px,3vw,28px)}
+#report[hidden]{display:none}
+#report h2{margin:0 0 10px;font-size:28px;line-height:1.1;font-variation-settings:"wdth" 115}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:10px 0 16px}
+.grid div{border-top:3px solid #14211b;padding-top:6px}
+.grid b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.grid span{font-size:14px}
+#report button{background:#14211b;color:var(--chalk);border:0;border-radius:999px;padding:10px 18px;min-height:44px;margin:4px 8px 4px 0;font-weight:700}
+#report audio{width:100%;margin:8px 0}
+#report textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border:2px solid #14211b33;border-radius:4px;padding:8px}
+.note{font-size:14px;color:var(--dust);grid-column:1/-1;max-width:80ch}
+.warn{background:var(--coral);color:#1b0d08;padding:10px 14px;border-radius:4px;font-weight:600;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tough Crowd</h1>
+  <p>Listening lab. Talk for two minutes about anything, then copy the results back to Claude so we can tune what it hears.</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Practice">
+    <div id="warn" class="warn" hidden></div>
+    <div class="controls">
+      <button id="go" class="big">Start talking</button>
+      <button id="tTx" class="tog" aria-pressed="true" title="Shortcut: T">Transcript</button>
+      <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
+      <span id="status" class="status">Uses your microphone. Nothing is uploaded or saved.</span>
+    </div>
+    <div id="coach" aria-live="polite"></div>
+    <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here. Try a few deliberate "um"s so we can see if it catches them.</p></div>
+    <div id="txoff" class="txoff" hidden>Transcript hidden. Press T to show it.</div>
+  </section>
+
+  <aside aria-label="Live measurements">
+    <div class="m"><h2>Pace</h2><div class="v" id="wpm">0<small>words / min</small></div><div class="bar"><span class="zone" style="left:43%;width:14%"></span><i id="wpmBar"></i></div><div class="n" id="wpmN">Coaching range is roughly 130 to 170 for a room.</div></div>
+    <div class="m"><h2>Volume</h2><div class="v" id="vol">–<small>dB</small></div><div class="bar"><i id="volBar"></i><b id="volBase" style="left:0"></b></div><div class="n" id="volN">The yellow line is your normal level, set as you start.</div></div>
+    <div class="m"><h2>Pitch range, last 10 seconds</h2><div class="v" id="pr">–<small>semitones</small></div><div class="n" id="prN">Under 3 sounds flat. Moving your voice raises it.</div></div>
+    <div class="m"><h2>Pauses</h2><div class="v" id="pz">0<small>good</small> <span id="pzMid">0</span><small>mid-sentence</small></div><div class="n">Green: after a thought. Amber: in the middle of one.</div></div>
+    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard as words</small> <span id="flS">0</span><small>by sound</small></div><div class="n" id="flN">"By sound" is experimental: a held, flat noise with no word attached.</div></div>
+  </aside>
+
+  <section id="report" hidden aria-label="Results">
+    <h2>Run finished</h2>
+    <div class="grid" id="sum"></div>
+    <audio id="play" controls></audio>
+    <p style="margin:0 0 6px">Click any word in the transcript to hear that moment.</p>
+    <button id="copy">Copy results for Claude</button>
+    <button id="copyTx">Copy transcript</button>
+    <button id="again">Go again</button>
+    <textarea id="out" readonly aria-label="Results text"></textarea>
+  </section>
+
+  <p class="note">Works best in Chrome or Safari, including on iPhone. Firefox can measure volume, pitch and pauses but can't show words. Chrome may send audio to Google to turn it into words; the measurements run on your device.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+/* ---------- word lists ---------- */
+const HARD = new Set(['um','umm','uh','uhh','er','erm','ah','ahh','hmm','mm','mhm','eh']);
+const SOFT1 = new Set(['like','basically','literally','actually','honestly','so','right','okay','ok']);
+const SOFT2 = ['you know','i mean','sort of','kind of','you see'];
+
+/* ---------- state ---------- */
+let S = null;          // per-run state
+let showTx = true, showCoach = true;
+
+function fresh(){
+  return {
+    running:false, t0:0, ctx:null, stream:null, an:null, buf:null, raf:0,
+    rec:null, chunks:[], audioUrl:'',
+    sr:null, srOK:!!SR,
+    words:[],          // {text,t,hard,soft,wght,wdth}
+    interim:'', interimCount:0,
+    pauses:[],         // {idx,dur,kind,t}
+    wordTimes:[],      // times a new word appeared (s)
+    noise:-70, calib:[], base:null, calibrating:true,
+    frames:[],         // {t, db, f0}
+    voiced:false, silStart:null, lastVoice:0, lastFinal:-9,
+    segStart:null, segF0:[],
+    soundFillers:[], coachAt:-99, lastMsg:'',
+    goodPauses:0, midPauses:0,
+    dbNow:-90, wpmNow:0
+  };
+}
+
+/* ---------- audio maths ---------- */
+function rmsDb(b){ let s=0; for(let i=0;i<b.length;i++) s+=b[i]*b[i]; const r=Math.sqrt(s/b.length); return r>0?20*Math.log10(r):-120; }
+
+// Autocorrelation pitch estimate, 70-420 Hz. Returns Hz or 0.
+function pitch(b, sr){
+  const n=b.length, minL=Math.floor(sr/420), maxL=Math.floor(sr/70);
+  let e=0; for(let i=0;i<n;i++) e+=b[i]*b[i];
+  if(e<1e-4) return 0;
+  let best=0, bestL=0;
+  for(let L=minL; L<=maxL; L++){
+    let c=0; for(let i=0;i<n-L;i++) c+=b[i]*b[i+L];
+    c/= e;
+    if(c>best){best=c;bestL=L;}
+  }
+  if(best<0.55 || !bestL) return 0;
+  return sr/bestL;
+}
+const semi = f => 12*Math.log2(f/100);
+const pct = (a,p) => { if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.floor(p*(s.length-1)))]; };
+const now = () => (performance.now()-S.t0)/1000;
+
+/* ---------- coach ---------- */
+function coach(msg, kind){
+  if(!S || !S.running) return;
+  const t=now();
+  if(t - S.coachAt < 8 || msg===S.lastMsg && t-S.coachAt<20) return;
+  S.coachAt=t; S.lastMsg=msg;
+  const c=$('coach'); c.textContent=msg; c.className=kind;
+}
+
+/* ---------- transcript ---------- */
+function tokenize(text){ return text.trim().split(/\s+/).filter(Boolean); }
+function classify(words){
+  // marks hard fillers and soft fillers (incl. two-word phrases) in place
+  for(let i=0;i<words.length;i++){
+    const w=words[i]; if(w.cls) continue;
+    const k=w.text.toLowerCase().replace(/[^a-z']/g,'');
+    if(HARD.has(k)) w.hard=true;
+    else if(SOFT1.has(k)) w.soft=true;
+    if(i>0){
+      const pair=(words[i-1].text+' '+w.text).toLowerCase().replace(/[^a-z' ]/g,'');
+      if(SOFT2.includes(pair)){ words[i-1].soft=true; w.soft=true; }
+    }
+    w.cls=true;
+  }
+}
+function esc(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function render(){
+  if(!showTx) return;
+  const tx=$('tx'); const atBottom = tx.scrollHeight - tx.scrollTop - tx.clientHeight < 60;
+  const P = {}; S.pauses.forEach(p=>{ (P[p.idx]=P[p.idx]||[]).push(p); });
+  const sf = {}; S.soundFillers.forEach(f=>{ (sf[f.idx]=sf[f.idx]||[]).push(f); });
+  let h='';
+  for(let i=0;i<=S.words.length;i++){
+    (sf[i]||[]).forEach(f=>{ h+=`<span class="p um" title="Possible um, heard by sound">um? ${f.dur.toFixed(1)}s</span>`; });
+    (P[i]||[]).forEach(p=>{ h+=`<span class="p ${p.kind}" title="${p.kind==='ok'?'Pause after a thought':'Pause mid-sentence'}">‖ ${p.dur.toFixed(1)}s</span>`; });
+    const w=S.words[i]; if(!w) break;
+    const cls='w'+(w.hard?' f':'')+(w.soft?' sf':'');
+    h+=`<span class="${cls}" data-t="${w.t.toFixed(2)}" style="font-variation-settings:'wght' ${w.wght},'wdth' ${w.wdth}">${esc(w.text)}</span> `;
+  }
+  if(S.interim) h+=`<span class="interim">${esc(S.interim)}</span>`;
+  if(!h) h='<p class="hint">Listening…</p>';
+  tx.innerHTML=h;
+  if(atBottom) tx.scrollTop=tx.scrollHeight;
+}
+
+// Voice-reactive type: louder = heavier, faster = narrower
+function typeVars(){
+  const base = S.base ?? -30;
+  const d = Math.max(-12, Math.min(12, S.dbNow - base));
+  const wght = Math.round(450 + d*30);           // 90..810
+  const p = S.wpmNow || 150;
+  const wdth = Math.round(Math.max(60, Math.min(140, 100 + (150-p)*0.5)));
+  return {wght, wdth};
+}
+
+function addFinal(text){
+  const t = now();
+  const toks = tokenize(text); if(!toks.length) return;
+  const tv = typeVars();
+  const dur = Math.max(0.3, toks.length*0.35);
+  toks.forEach((tk,i)=>{ S.words.push({text:tk, t: Math.max(0, t - dur + i*(dur/toks.length)), wght:tv.wght, wdth:tv.wdth}); });
+  classify(S.words);
+  S.lastFinal = t;
+  updateFillers();
+}
+
+function noteWordCount(total){
+  // record when new words appear, for pace
+  const t=now();
+  const prev = S.words.length + S.interimCount;
+  for(let k=prev;k<total;k++) S.wordTimes.push(t);
+}
+
+function startSR(){
+  if(!SR) return;
+  const r = new SR();
+  r.lang = 'en-AU'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  try{ if('processLocally' in r) r.processLocally = true; }catch(e){}
+  r.onresult = e => {
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i];
+      if(res.isFinal){
+        const txt=res[0].transcript;
+        noteWordCount(S.words.length + tokenize(txt).length);
+        S.interimCount=0;
+        addFinal(txt);
+      } else interim += res[0].transcript;
+    }
+    const n = tokenize(interim).length;
+    noteWordCount(S.words.length + n);
+    S.interim = interim; S.interimCount = n;
+    render();
+  };
+  r.onerror = e => {
+    if(e.error==='not-allowed' || e.error==='service-not-allowed'){
+      S.srOK=false; showWarn('Speech-to-text was blocked, so words won\'t show. Volume, pitch and pauses still work.');
+    } else if(e.error==='network'){
+      S.srOK=false; showWarn('Speech-to-text needs an internet connection in this browser. Volume, pitch and pauses still work.');
+    }
+  };
+  r.onend = () => { if(S && S.running && S.srOK){ try{ r.start(); }catch(e){} } };
+  try{ r.start(); }catch(e){}
+  S.sr = r;
+}
+
+function showWarn(m){ const w=$('warn'); w.textContent=m; w.hidden=false; }
+
+/* ---------- analysis loop ---------- */
+function loop(){
+  if(!S.running) return;
+  S.an.getFloatTimeDomainData(S.buf);
+  const t=now(), db=rmsDb(S.buf);
+  S.dbNow = db;
+
+  // first second: measure the room
+  if(t<1.0){ S.calib.push(db); $('status').textContent='Measuring the room… stay quiet'; S.raf=requestAnimationFrame(loop); return; }
+  if(S.calibrating && S.calib.length){ S.noise = pct(S.calib,0.5); S.calibrating=false; S.calib=[]; $('status').textContent='Listening. Talk whenever you\'re ready.'; }
+
+  const thr = Math.max(S.noise + 8, -58);
+  const voice = db > thr;
+  S.fc=(S.fc||0)+1;
+  const f0 = voice && (S.fc&1) ? pitch(S.buf, S.ctx.sampleRate) : (voice ? (S.lastF0||0) : 0);
+  if(voice && (S.fc&1)) S.lastF0=f0;
+  S.frames.push({t, db: voice?db:null, f0});
+  if(S.frames.length>4000) S.frames.splice(0,1000);
+
+  // baseline speaking level: median of voiced frames from first 5 s of speech
+  if(voice && S.base===null){ S.calib.push(db); if(S.calib.length>150){ S.base=pct(S.calib,0.5); } }
+
+  // pauses
+  if(voice){
+    if(S.silStart!==null && S.lastVoice>0){
+      const dur = t - S.silStart;
+      if(dur>=0.45){
+        const afterThought = (S.lastFinal >= S.silStart - 0.6);
+        const kind = afterThought ? 'ok':'mid';
+        S.pauses.push({idx:S.words.length + S.interimCount, dur, kind, t:S.silStart});
+        if(kind==='ok'){ S.goodPauses++; if(dur>=0.9 && dur<=3) coach('Great pause.', 'good'); }
+        else { S.midPauses++; if(dur>1.2) coach('Pause after the point, not halfway through it.', 'fix'); }
+        render(); updatePauses();
+      }
+      if(dur>6) coach('Long silence. Keep the room with you.', 'fix');
+    }
+    S.silStart=null; S.lastVoice=t;
+  } else if(S.silStart===null) S.silStart=t;
+
+  // sound-based filler: held voiced stretch, very flat pitch, no new words
+  if(voice && f0){ if(S.segStart===null){ S.segStart=t; S.segF0=[]; S.segWords=S.words.length+S.interimCount; } S.segF0.push(semi(f0)); }
+  else if(S.segStart!==null){
+    const dur = t - S.segStart;
+    if(dur>=0.3 && dur<=1.6 && S.segF0.length>8){
+      const spread = pct(S.segF0,0.9)-pct(S.segF0,0.1);
+      const noNewWords = (S.words.length+S.interimCount) - S.segWords <= 0;
+      const isolated = !voice; // ended in silence
+      if(spread<1.2 && noNewWords && isolated){
+        S.soundFillers.push({idx:S.words.length+S.interimCount, dur, t:S.segStart});
+        updateFillers(); render();
+      }
+    }
+    S.segStart=null;
+  }
+
+  if((S.fc&3)===0) meters(t);
+  S.raf=requestAnimationFrame(loop);
+}
+
+function meters(t){
+  // pace: words in last 10 s (or since start)
+  const win = Math.min(10, t-1);
+  const n = S.wordTimes.filter(x=>x>t-10).length;
+  const wpm = win>2 ? Math.round(n*60/win) : 0;
+  S.wpmNow = wpm;
+  $('wpm').firstChild.nodeValue = wpm;
+  $('wpmBar').style.width = Math.min(100, wpm/3) + '%';
+  if(t>12 && S.srOK && SR){
+    if(wpm>185) coach('Slow down a bit.', 'fix');
+    else if(wpm>0 && wpm<95 && n>4) coach('Pick up the pace a little.', 'fix');
+  }
+
+  // volume
+  const recent = S.frames.filter(f=>f.t>t-0.5 && f.db!==null).map(f=>f.db);
+  const v = recent.length ? Math.round(pct(recent,0.5)) : null;
+  $('vol').firstChild.nodeValue = v===null ? '–' : v;
+  const toPct = d => Math.max(0,Math.min(100,(d+70)/60*100));
+  $('volBar').style.width = (v===null?0:toPct(v))+'%';
+  if(S.base!==null){ $('volBase').style.left = toPct(S.base)+'%';
+    const r3 = S.frames.filter(f=>f.t>t-3 && f.db!==null).map(f=>f.db);
+    if(r3.length>40 && pct(r3,0.5) < S.base-7) coach('Speak louder.', 'fix');
+  }
+
+  // pitch range last 10 s
+  const p = S.frames.filter(f=>f.t>t-10 && f.f0).map(f=>semi(f.f0));
+  if(p.length>30){
+    const range = pct(p,0.9)-pct(p,0.1);
+    $('pr').firstChild.nodeValue = range.toFixed(1);
+    if(t>20 && range<2.5) coach('Your voice is flat. Move it up and down.', 'fix');
+  }
+}
+
+function updatePauses(){ $('pz').firstChild.nodeValue=S.goodPauses; $('pzMid').textContent=S.midPauses; }
+function updateFillers(){
+  const hard=S.words.filter(w=>w.hard).length;
+  $('fl').firstChild.nodeValue=hard; $('flS').textContent=S.soundFillers.length;
+  const recentHard = S.words.filter(w=>w.hard && w.t>now()-60).length;
+  if(recentHard>=3) coach(recentHard+' ums in the last minute. Try a pause instead.', 'fix');
+}
+
+/* ---------- start / stop ---------- */
+async function start(){
+  S = fresh();
+  $('report').hidden=true; $('warn').hidden=true; $('coach').textContent='';
+  if(!SR){ S.srOK=false; showWarn('This browser can\'t turn speech into words, so the transcript stays empty. Try Chrome or Safari. Volume, pitch and pauses still work.'); }
+  try{
+    S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  }catch(e){ showWarn('Microphone access was refused. Allow it in the address bar and try again.'); return; }
+  S.ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const src = S.ctx.createMediaStreamSource(S.stream);
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = 2048; src.connect(S.an);
+  S.buf = new Float32Array(S.an.fftSize);
+  try{
+    S.rec = new MediaRecorder(S.stream); S.rec.ondataavailable = e => e.data.size && S.chunks.push(e.data); S.rec.start(1000);
+  }catch(e){ S.rec=null; }
+  S.running=true; S.t0=performance.now();
+  $('go').textContent='Stop'; $('go').classList.add('on');
+  render();
+  startSR();
+  loop();
+}
+
+function stop(){
+  if(!S || !S.running) return;
+  S.running=false; cancelAnimationFrame(S.raf);
+  try{ S.sr && S.sr.stop(); }catch(e){}
+  const finish = () => {
+    S.stream.getTracks().forEach(t=>t.stop()); S.ctx.close();
+    if(S.interim){ addFinal(S.interim); S.interim=''; S.interimCount=0; }
+    render(); report();
+  };
+  if(S.rec && S.rec.state!=='inactive'){ S.rec.onstop = () => { const blob=new Blob(S.chunks,{type:S.rec.mimeType||'audio/webm'}); S.audioUrl=URL.createObjectURL(blob); $('play').src=S.audioUrl; finish(); }; S.rec.stop(); }
+  else finish();
+  $('go').textContent='Start talking'; $('go').classList.remove('on');
+  $('status').textContent='Stopped.';
+}
+
+function report(){
+  const dur = S.frames.length ? S.frames[S.frames.length-1].t : 0;
+  const talk = Math.max(1, dur-1);
+  const words = S.words.length;
+  const hard = S.words.filter(w=>w.hard).map(w=>w.text.toLowerCase());
+  const soft = S.words.filter(w=>w.soft).map(w=>w.text.toLowerCase());
+  const pAll = S.frames.filter(f=>f.f0).map(f=>semi(f.f0));
+  const range = pAll.length? (pct(pAll,0.9)-pct(pAll,0.1)) : 0;
+  const vAll = S.frames.filter(f=>f.db!==null).map(f=>f.db);
+  const vVar = vAll.length? (pct(vAll,0.9)-pct(vAll,0.1)) : 0;
+  const mm = s => Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+  const items = [
+    [mm(dur),'length'],
+    [words,'words heard'],
+    [Math.round(words*60/talk),'average words / min'],
+    [S.goodPauses+' / '+S.midPauses,'pauses: good / mid-sentence'],
+    [hard.length,'fillers heard as words'],
+    [S.soundFillers.length,'possible ums by sound'],
+    [range.toFixed(1),'pitch range (semitones)'],
+    [vVar.toFixed(0)+' dB','volume variation']
+  ];
+  $('sum').innerHTML = items.map(([b,s])=>`<div><b>${esc(String(b))}</b><span>${esc(s)}</span></div>`).join('');
+  const ua = navigator.userAgent;
+  const browser = /Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'Other';
+  const lines = [
+    'Tough Crowd lab results',
+    'Browser: '+browser+(/iPhone|iPad|Android/.test(ua)?' (mobile)':''),
+    'Speech-to-text: '+(SR? (S.srOK?'on':'blocked'):'not supported'),
+    ...items.map(([b,s])=>s+': '+b),
+    'Room noise floor: '+S.noise.toFixed(1)+' dB, normal speaking level: '+(S.base===null?'not set':S.base.toFixed(1)+' dB'),
+    'Fillers as words: '+(hard.join(', ')||'none'),
+    'Soft fillers (like, so, you know…): '+soft.length,
+    'Pause lengths (s): '+S.pauses.map(p=>p.dur.toFixed(1)+(p.kind==='ok'?'':'*')).join(' ')+'  (* = mid-sentence)',
+    'Sound ums at (s): '+S.soundFillers.map(f=>f.t.toFixed(1)).join(' '),
+    'How many ums did you actually say? (fill in): ',
+    '',
+    'Transcript:',
+    plainTx()
+  ];
+  $('out').value = lines.join('\n');
+  $('report').hidden=false;
+  $('report').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'start'});
+}
+
+function plainTx(){
+  const P={}; S.pauses.forEach(p=>{(P[p.idx]=P[p.idx]||[]).push(p);});
+  let out=[];
+  for(let i=0;i<=S.words.length;i++){
+    (P[i]||[]).forEach(p=>{ if(p.dur>=0.8) out.push('['+p.dur.toFixed(1)+'s]'); });
+    if(S.words[i]) out.push(S.words[i].text);
+  }
+  return out.join(' ');
+}
+
+async function copy(text, btn){
+  const old=btn.textContent;
+  try{ await navigator.clipboard.writeText(text); btn.textContent='Copied'; }
+  catch(e){ $('out').select(); btn.textContent='Press Cmd/Ctrl+C'; }
+  setTimeout(()=>btn.textContent=old, 1800);
+}
+
+/* ---------- toggles ---------- */
+function setTx(on){ showTx=on; $('tTx').setAttribute('aria-pressed',on); $('tx').hidden=!on; $('txoff').hidden=on; if(on && S) render(); }
+function setCoach(on){ showCoach=on; $('tCoach').setAttribute('aria-pressed',on); $('coach').hidden=!on; }
+
+$('go').addEventListener('click', ()=> (S && S.running) ? stop() : start());
+$('tTx').addEventListener('click', ()=> setTx(!showTx));
+$('tCoach').addEventListener('click', ()=> setCoach(!showCoach));
+$('again').addEventListener('click', start);
+$('copy').addEventListener('click', e=>copy($('out').value, e.target));
+$('copyTx').addEventListener('click', e=>copy(plainTx(), e.target));
+$('tx').addEventListener('click', e=>{
+  const w=e.target.closest('.w'); if(!w || !S || S.running || !S.audioUrl) return;
+  const a=$('play'); a.currentTime=Math.max(0, parseFloat(w.dataset.t)-0.3); a.play().catch(()=>{});
+});
+addEventListener('keydown', e=>{
+  if(e.target.closest('textarea,input')) return;
+  if(e.key==='t'||e.key==='T') setTx(!showTx);
+  if(e.key==='c'||e.key==='C') setCoach(!showCoach);
+});
+}
+</script>
+</body>
+</html>
