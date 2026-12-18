@@ -56,6 +56,20 @@ main{max-width:1240px;margin:0 auto;padding:10px clamp(16px,4vw,40px) 40px;displ
 #tx .p.mid{background:#ffbf4733;color:var(--amber)}
 #tx .p.um{background:#ff7a5933;color:var(--coral)}
 #tx .interim{color:var(--dust);font-style:italic}
+#tx .lc{text-decoration:underline wavy #ffffff66 1px;text-underline-offset:5px}
+#tx .p.wait{background:#ffffff1a;color:var(--dust)}
+#scriptBox{margin:0 0 12px}
+#scriptBox label{display:block;font-weight:700;margin-bottom:6px}
+#script{width:100%;min-height:180px;font:17px/1.5 "Anybody",system-ui,sans-serif;background:#152820;color:var(--chalk);border:2px solid #ffffff30;border-radius:4px;padding:10px 12px}
+#script:focus-visible{outline:3px solid var(--hi)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+#tp{background:#152820;border-radius:4px;padding:18px 20px;max-height:46vh;overflow-y:auto;font-size:clamp(24px,3.2vw,34px);line-height:1.55;font-weight:600;margin-bottom:12px;scroll-behavior:smooth}
+#tp .s{color:#f2f5eeb0;border-radius:4px;transition:background .15s,color .15s}
+#tp .s.d{color:#7f9c8a}
+#tp .s.k{color:#5f7a6b;text-decoration:line-through}
+#tp .s.c{background:var(--hi);color:#1b1b12;padding:0 4px}
+#tp p{margin:0 0 .6em}
+@media(prefers-reduced-motion:reduce){#tp{scroll-behavior:auto}}
 #tx .hint{color:var(--dust);font-size:17px}
 .txoff{color:var(--dust);font-size:15px;padding:10px 0}
 
@@ -98,10 +112,17 @@ aside{display:grid;gap:12px;align-content:start}
       <button id="go" class="big">Start talking</button>
       <button id="tTx" class="tog" aria-pressed="true" title="Shortcut: T">Transcript</button>
       <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
+      <button id="tTp" class="tog" aria-pressed="false" title="Shortcut: P">Teleprompter</button>
       <span id="status" class="status">Uses your microphone. Nothing is uploaded or saved.</span>
     </div>
     <div id="srs" class="status" style="margin:-4px 0 6px">Speech-to-text: off</div>
+    <div id="scriptBox" hidden>
+      <label for="script">Paste your script</label>
+      <textarea id="script" placeholder="Paste or type your speech here. Line breaks are kept."></textarea>
+      <div class="row"><button id="scriptDone" class="tog">Use this script</button><span class="status">The highlight follows your voice. Going off script is fine; it picks you up again when you come back to it.</span></div>
+    </div>
     <div id="coach" aria-live="polite"></div>
+    <div id="tpWrap" hidden><div id="tp" aria-label="Teleprompter"></div><div class="row" style="margin:-4px 0 12px"><button id="editScript" class="tog">Edit script</button><span id="tpInfo" class="status"></span></div></div>
     <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here. Try a few deliberate "um"s so we can see if it catches them.</p></div>
     <div id="txoff" class="txoff" hidden>Transcript hidden. Press T to show it.</div>
   </section>
@@ -159,7 +180,9 @@ function fresh(){
     goodPauses:0, midPauses:0,
     dbNow:-90, wpmNow:0,
     lang:'en-AU', srStarts:0, srResults:0, srErrors:[], srEnds:[], srLast:'off',
-    cand:[], fillerWordTimes:[]
+    cand:[], fillerWordTimes:[],
+    coachLog:[], f0All:[], confs:[],
+    tpPos:0, tpMiss:0, tpState:SCRIPT.toks.map(()=>0), tpTemp:0
   };
 }
 
@@ -189,8 +212,92 @@ function coach(msg, kind){
   if(!S || !S.running) return;
   const t=now();
   if(t - S.coachAt < 8 || msg===S.lastMsg && t-S.coachAt<20) return;
-  S.coachAt=t; S.lastMsg=msg;
+  S.coachAt=t; S.lastMsg=msg; S.coachLog.push(t.toFixed(0)+'s '+msg);
   const c=$('coach'); c.textContent=msg; c.className=kind;
+}
+
+/* ---------- teleprompter ---------- */
+let SCRIPT = {raw:'', toks:[]};
+let showTp = false;
+const norm = w => w.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]/g,'');
+function lev(a,b){
+  const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[n];
+}
+const close = (a,b) => a===b || (a.length>=4 && b.length>=4 && lev(a,b) <= (Math.max(a.length,b.length)>=7?2:1));
+function loadScript(raw){
+  SCRIPT.raw = raw;
+  SCRIPT.toks = [];
+  raw.split(/\n\s*\n|\n/).forEach((line,li)=>{
+    tokenize(line).forEach((w,wi)=>{ SCRIPT.toks.push({text:w, n:norm(w), end:/[.!?;:,—–-]["”’)]?$/.test(w), stop:/[.!?]["”’)]?$/.test(w), br: wi===0 && li>0}); });
+  });
+  try{ localStorage.setItem('tc-script', raw); }catch(e){}
+  drawTp();
+}
+function drawTp(){
+  let h='<p>';
+  SCRIPT.toks.forEach((t,i)=>{ if(t.br) h+='</p><p>'; h+=`<span class="s" id="s${i}">${esc(t.text)}</span> `; });
+  $('tp').innerHTML = SCRIPT.toks.length ? h+'</p>' : '<p class="hint">No script yet.</p>';
+  $('tp').scrollTop = 0;
+  $('tpInfo').textContent = SCRIPT.toks.length ? SCRIPT.toks.length+' words' : '';
+}
+// walk recognised words along the script; returns new position + marks
+function advance(pos, words){
+  const marks=[]; let misses=0;
+  for(const raw of words){
+    const w=norm(raw); if(!w || HARD.has(w)) continue;
+    let f=-1;
+    for(let j=pos;j<Math.min(SCRIPT.toks.length,pos+10);j++){ if(close(SCRIPT.toks[j].n,w)){ f=j; break; } }
+    if(f>=0){ for(let k=pos;k<f;k++) marks.push([k, f-pos<=2?1:2]); marks.push([f,1]); pos=f+1; misses=0; }
+    else misses++;
+  }
+  return {pos, marks, misses};
+}
+// lost? look for the last three spoken words anywhere in the script
+function resync(){
+  const last = S.words.slice(-3).map(w=>norm(w.text)).filter(Boolean);
+  if(last.length<3) return false;
+  for(let j=0;j<SCRIPT.toks.length-2;j++){
+    if(close(SCRIPT.toks[j].n,last[0]) && close(SCRIPT.toks[j+1].n,last[1]) && close(SCRIPT.toks[j+2].n,last[2])){
+      for(let k=S.tpPos;k<j;k++) if(!S.tpState[k]) S.tpState[k]=2;
+      S.tpState[j]=S.tpState[j+1]=S.tpState[j+2]=1; S.tpPos=j+3; S.tpMiss=0; return true;
+    }
+  }
+  return false;
+}
+function tpFinal(text){
+  if(!showTp || !SCRIPT.toks.length) return;
+  const r=advance(S.tpPos, tokenize(text));
+  r.marks.forEach(([i,v])=>{ if(S.tpState[i]!==1) S.tpState[i]=v; });
+  S.tpPos=r.pos; S.tpMiss = r.marks.length ? r.misses : S.tpMiss + r.misses;
+  if(S.tpMiss>=5) resync();
+  S.tpTemp=S.tpPos; paintTp([]);
+}
+function tpInterim(text){
+  if(!showTp || !SCRIPT.toks.length) return;
+  const r=advance(S.tpPos, tokenize(text));
+  S.tpTemp=r.pos; paintTp(r.marks);
+}
+let painted=[];
+function paintTp(temp){
+  const st=S.tpState.slice(); temp.forEach(([i,v])=>{ if(st[i]!==1) st[i]=v; });
+  const cur=Math.min(S.tpTemp, SCRIPT.toks.length-1);
+  for(let i=0;i<SCRIPT.toks.length;i++){
+    const c = i===cur ? 's c' : st[i]===1 ? 's d' : st[i]===2 ? 's k' : 's';
+    if(painted[i]!==c){ const el=$('s'+i); if(el) el.className=c; painted[i]=c; }
+  }
+  const el=$('s'+cur), tp=$('tp');
+  if(el){ const want = el.offsetTop - tp.offsetTop - tp.clientHeight*0.3; if(Math.abs(tp.scrollTop-want)>8) tp.scrollTop = Math.max(0,want); }
+  const said=st.filter(v=>v===1).length;
+  $('tpInfo').textContent = said+' of '+SCRIPT.toks.length+' words';
+}
+function setTp(on){
+  showTp=on; $('tTp').setAttribute('aria-pressed',on);
+  $('tpWrap').hidden = !on || !SCRIPT.toks.length;
+  $('scriptBox').hidden = !on || !!SCRIPT.toks.length;
+  if(on && !SCRIPT.toks.length) $('script').focus();
 }
 
 /* ---------- transcript ---------- */
@@ -220,7 +327,7 @@ function render(){
     (sf[i]||[]).forEach(f=>{ h+=`<span class="p um" title="Possible um, heard by sound">um? ${f.dur.toFixed(1)}s</span>`; });
     (P[i]||[]).forEach(p=>{ h+=`<span class="p ${p.kind}" title="${p.kind==='ok'?'Pause after a thought':'Pause mid-sentence'}">‖ ${p.dur.toFixed(1)}s</span>`; });
     const w=S.words[i]; if(!w) break;
-    const cls='w'+(w.hard?' f':'')+(w.soft?' sf':'');
+    const cls='w'+(w.hard?' f':'')+(w.soft?' sf':'')+(w.conf && w.conf<0.7?' lc':'');
     h+=`<span class="${cls}" data-t="${w.t.toFixed(2)}" style="font-variation-settings:'wght' ${w.wght},'wdth' ${w.wdth}">${esc(w.text)}</span> `;
   }
   if(S.interim) h+=`<span class="interim">${esc(S.interim)}</span>`;
@@ -239,12 +346,14 @@ function typeVars(){
   return {wght, wdth};
 }
 
-function addFinal(text){
+function addFinal(text, conf){
   const t = now();
   const toks = tokenize(text); if(!toks.length) return;
   const tv = typeVars();
   const dur = Math.max(0.3, toks.length*0.35);
-  toks.forEach((tk,i)=>{ S.words.push({text:tk, t: Math.max(0, t - dur + i*(dur/toks.length)), wght:tv.wght, wdth:tv.wdth}); });
+  toks.forEach((tk,i)=>{ S.words.push({text:tk, t: Math.max(0, t - dur + i*(dur/toks.length)), wght:tv.wght, wdth:tv.wdth, conf:conf||0}); });
+  if(conf) S.confs.push([conf, toks.length]);
+  tpFinal(text);
   const before = S.fillerWordTimes.length;
   classify(S.words);
   S.words.forEach(w=>{ if(w.hard && !w.logged){ w.logged=true; S.fillerWordTimes.push(t); } });
@@ -270,15 +379,16 @@ function startSR(){
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i];
       if(res.isFinal){
-        const txt=res[0].transcript;
+        const txt=res[0].transcript; const conf=res[0].confidence||0;
         noteWordCount(S.words.length + tokenize(txt).length);
         S.interimCount=0;
-        addFinal(txt);
+        addFinal(txt, conf);
       } else interim += res[0].transcript;
     }
     const n = tokenize(interim).length;
     noteWordCount(S.words.length + n);
     S.interim = interim; S.interimCount = n;
+    tpInterim(interim);
     render();
   };
   r.onerror = e => {
@@ -311,6 +421,21 @@ function startSR(){
 function srState(m){ S.srLast=m; const el=$('srs'); if(el) el.textContent='Speech-to-text: '+m; }
 function showWarn(m){ const w=$('warn'); w.textContent=m; w.hidden=false; }
 
+// A pause counts as "after a thought" if the script has punctuation there,
+// or (no script) if your pitch fell before it: speakers drop pitch at the
+// end of a statement and hold it level when they're mid-thought.
+function pauseKind(t0){
+  if(showTp && SCRIPT.toks.length && S.tpTemp>0){
+    return SCRIPT.toks[S.tpTemp-1].end ? 'ok' : 'mid';
+  }
+  const endF = S.frames.filter(f=>f.f0 && f.t>t0-0.45 && f.t<=t0).map(f=>semi(f.f0));
+  if(endF.length<3 || S.f0All.length<60) return 'mid';
+  const med = pct(S.f0All,0.5);
+  const tail = pct(endF.slice(-Math.ceil(endF.length/2)),0.5);
+  if(tail > med + 2.5) coach('That sounded like a question. Bring the end down.', 'fix');
+  return tail < med - 0.8 ? 'ok' : 'mid';
+}
+
 /* ---------- analysis loop ---------- */
 function loop(){
   if(!S.running) return;
@@ -331,15 +456,15 @@ function loop(){
   if(S.frames.length>4000) S.frames.splice(0,1000);
 
   // baseline speaking level: median of voiced frames from first 5 s of speech
-  if(voice && S.base===null){ S.calib.push(db); if(S.calib.length>150){ S.base=pct(S.calib,0.5); } }
+  if(voice && S.calib.length<600){ S.calib.push(db); if(S.calib.length>=150 && S.calib.length%30===0) S.base=pct(S.calib,0.5); }
+  if(voice && f0){ S.f0All.push(semi(f0)); if(S.f0All.length>3000) S.f0All.splice(0,500); }
 
   // pauses
   if(voice){
     if(S.silStart!==null && S.lastVoice>0){
       const dur = t - S.silStart;
       if(dur>=0.45){
-        const afterThought = (S.lastFinal >= S.silStart - 0.6);
-        const kind = afterThought ? 'ok':'mid';
+        const kind = pauseKind(S.silStart);
         S.pauses.push({idx:S.words.length + S.interimCount, dur, kind, t:S.silStart});
         if(kind==='ok'){ S.goodPauses++; if(dur>=0.9 && dur<=3) coach('Great pause.', 'good'); }
         else { S.midPauses++; if(dur>1.2) coach('Pause after the point, not halfway through it.', 'fix'); }
@@ -357,9 +482,9 @@ function loop(){
     S.segF0.push(semi(f0)); S.segLast=t;
   } else if(S.segStart!==null && t - S.segLast > 0.12){
     const dur = S.segLast - S.segStart;
-    if(dur>=0.28 && dur<=2.0 && S.segF0.length>=6){
+    if(dur>=0.22 && dur<=2.0 && S.segF0.length>=5){
       const spread = pct(S.segF0,0.8)-pct(S.segF0,0.2);
-      if(spread<2.0) S.cand.push({t:S.segStart, end:S.segLast, dur, idx:S.words.length+S.interimCount, w0:S.words.length+S.interimCount});
+      if(spread<2.5) S.cand.push({t:S.segStart, end:S.segLast, dur, idx:S.words.length+S.interimCount, w0:S.words.length+S.interimCount});
     }
     S.segStart=null;
   }
@@ -397,7 +522,7 @@ function meters(t){
   $('volBar').style.width = (v===null?0:toPct(v))+'%';
   if(S.base!==null){ $('volBase').style.left = toPct(S.base)+'%';
     const r3 = S.frames.filter(f=>f.t>t-3 && f.db!==null).map(f=>f.db);
-    if(r3.length>40 && pct(r3,0.5) < S.base-7) coach('Speak louder.', 'fix');
+    if(r3.length>60 && pct(r3,0.5) < S.base-9 && pct(r3,0.5) < -40) coach('Speak louder.', 'fix');
   }
 
   // pitch range last 10 s
@@ -486,6 +611,9 @@ function report(){
     ...items.map(([b,s])=>s+': '+b),
     'Room noise floor: '+S.noise.toFixed(1)+' dB, normal speaking level: '+(S.base===null?'not set':S.base.toFixed(1)+' dB'),
     'Fillers as words: '+(hard.join(', ')||'none'),
+    'Clarity (speech engine confidence): '+(S.confs.length? Math.round(100*S.confs.reduce((a,[c,n])=>a+c*n,0)/S.confs.reduce((a,[c,n])=>a+n,0))+'%':'n/a'),
+    'Teleprompter: '+(showTp && SCRIPT.toks.length ? S.tpState.filter(v=>v===1).length+' of '+SCRIPT.toks.length+' script words said, '+S.tpState.filter(v=>v===2).length+' skipped' : 'off'),
+    'Coach said: '+(S.coachLog.join(' | ')||'nothing'),
     'Soft fillers (like, so, you know…): '+soft.length,
     'Pause lengths (s): '+S.pauses.map(p=>p.dur.toFixed(1)+(p.kind==='ok'?'':'*')).join(' ')+'  (* = mid-sentence)',
     'Sound ums at (s): '+S.soundFillers.map(f=>f.t.toFixed(1)).join(' '),
@@ -518,6 +646,10 @@ async function copy(text, btn){
 
 /* ---------- toggles ---------- */
 function setTx(on){ showTx=on; $('tTx').setAttribute('aria-pressed',on); $('tx').hidden=!on; $('txoff').hidden=on; if(on && S) render(); }
+$('tTp').addEventListener('click', ()=> setTp(!showTp));
+$('scriptDone').addEventListener('click', ()=>{ loadScript($('script').value); setTp(true); if(S){ S.tpState=SCRIPT.toks.map(()=>0); S.tpPos=0; S.tpTemp=0; painted=[]; } });
+$('editScript').addEventListener('click', ()=>{ if(S && S.running) return; $('script').value=SCRIPT.raw; $('tpWrap').hidden=true; $('scriptBox').hidden=false; $('script').focus(); });
+try{ const saved=localStorage.getItem('tc-script'); if(saved){ $('script').value=saved; loadScript(saved); } }catch(e){}
 function setCoach(on){ showCoach=on; $('tCoach').setAttribute('aria-pressed',on); $('coach').hidden=!on; }
 
 $('go').addEventListener('click', ()=> (S && S.running) ? stop() : start());
@@ -534,6 +666,7 @@ addEventListener('keydown', e=>{
   if(e.target.closest('textarea,input')) return;
   if(e.key==='t'||e.key==='T') setTx(!showTx);
   if(e.key==='c'||e.key==='C') setCoach(!showCoach);
+  if(e.key==='p'||e.key==='P') setTp(!showTp);
 });
 }
 </script>
