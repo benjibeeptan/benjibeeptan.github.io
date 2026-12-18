@@ -155,13 +155,13 @@
       { scaleY: 1, duration: 1.1, ease: "power2.inOut", repeat: -1, repeatDelay: 0.5 });
 
     // scrolling away squeezes the name narrower (variable font width axis) and lifts it
-    gsap.to(name, { "--wd": 75, yPercent: -10, ease: "none",
+    gsap.to(name, { "--wd": 50, yPercent: -10, ease: "none",
       scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
-    // pointer: letters near the cursor thin out and spring back
+    // pointer: letters near the cursor stretch wider and spring back
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       var hero = document.querySelector(".hero");
-      var cur = letters.map(function () { return 800; });
+      var cur = letters.map(function () { return 850; });
       var target = cur.slice();
       var raf = 0;
       var tick = function () {
@@ -171,6 +171,7 @@
           var d = target[i] - cur[i];
           if (Math.abs(d) > 0.5) { cur[i] += d * 0.16; moving = true; } else cur[i] = target[i];
           letters[i].style.setProperty("--w", cur[i].toFixed(1));
+          letters[i].style.setProperty("--lw", ((cur[i] - 850) * 0.6).toFixed(1));
         }
         if (moving) raf = requestAnimationFrame(tick);
       };
@@ -180,12 +181,12 @@
           var r = letters[i].getBoundingClientRect();
           var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
           var p = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / reach);
-          target[i] = 800 - 480 * p * p * (3 - 2 * p);
+          target[i] = 850 + 50 * p * p * (3 - 2 * p);
         }
         if (!raf) raf = requestAnimationFrame(tick);
       });
       hero.addEventListener("pointerleave", function () {
-        for (var i = 0; i < target.length; i++) target[i] = 800;
+        for (var i = 0; i < target.length; i++) target[i] = 850;
         if (!raf) raf = requestAnimationFrame(tick);
       });
     }

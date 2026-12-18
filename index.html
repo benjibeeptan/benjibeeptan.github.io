@@ -7,7 +7,7 @@
 <meta name="msvalidate.01" content="10800502CF0EC33EFBC32F5B36A1A2FF">
 <meta name="description" content="Projects by Benjamin Tan, Sydney: Paid Right, a casual pay checker for young Australian workers; Set Aside, a tax check for people with two jobs or ABN work; Second Look, a free scam text checker; and Bank CSV checker, which fixes bank statement amounts before importing into budgeting apps; plus an ATAR career finder and a finance roles quiz for school leavers.">
 <meta name="author" content="Benjamin Tan">
-<meta name="theme-color" content="#f1ece1">
+<meta name="theme-color" content="#2232d6">
 <link rel="canonical" href="https://benjibeeptan.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Benjamin Tan: projects">
@@ -19,7 +19,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <script>(function(d){d.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("anim");setTimeout(function(){d.classList.remove("anim")},4000)}})(document.documentElement)</script>
 <script type="application/ld+json">
 {
@@ -104,12 +104,12 @@
 </script>
 <style>
 :root{
-  --paper:#f1ece1;--ink:#15140f;--soft:#4a463d;--rule:#cfc7b5;
-  --red:#b3321a;--green:#1d6b47;--focus:#1d4ed8;
+  --paper:#2232d6;--ink:#ffffff;--soft:#dfe3ff;--rule:rgba(255,255,255,.32);
+  --red:#e9ff3a;--green:#5ff0a4;--focus:#e9ff3a;--biro:#2232d6;--mark:#e9ff3a;--on-mark:#0b0d1f;
   --bg:var(--paper);--fg:var(--ink);--fg-soft:var(--soft);--line:var(--rule);--hot:var(--red);--ok:var(--green);
-  --head:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
-  --body:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
-  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --head:"Anybody",ui-sans-serif,system-ui,sans-serif;--hand:"Nanum Pen Script","Comic Sans MS",cursive;
+  --body:"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif;
   --ease-out:cubic-bezier(.23,1,.32,1);
 }
 *{box-sizing:border-box;min-width:0}
@@ -118,49 +118,50 @@ body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 var(--body);ove
 a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;z-index:20}
+.skip{position:absolute;left:12px;top:-60px;background:#0b0d1f;color:#fff;padding:10px 16px;border-radius:10px;z-index:20}
 .skip:focus{top:12px}
 .wrap{max-width:1400px;margin:0 auto;padding:0 max(5vw,18px)}
 
 /* themes: each scene paints its own colours; with JS the body cross-fades between them */
-[data-theme="pay"],html:not(.js) [data-scene="pay"]{--bg:#e2ebe1;--fg:#13190f;--fg-soft:#435040;--line:#bccbb9;--hot:#a8261c;--ok:#1d6b47}
-[data-theme="tax"],html:not(.js) [data-scene="tax"]{--bg:#efe6c6;--fg:#1c180a;--fg-soft:#544c2c;--line:#d3c79a;--hot:#b3321a;--ok:#1d6b47}
-[data-theme="scam"],html:not(.js) [data-scene="scam"]{--bg:#f3e2cf;--fg:#1d140b;--fg-soft:#5a4836;--line:#dcc5aa;--hot:#a3290f;--ok:#1d6b47}
-[data-theme="uni"],html:not(.js) [data-scene="uni"]{--bg:#dfe4ee;--fg:#121726;--fg-soft:#434b60;--line:#bcc4d6;--hot:#b3321a;--ok:#1d6b47}
-[data-theme="csv"],html:not(.js) [data-scene="csv"]{--bg:#12140f;--fg:#ece8dc;--fg-soft:#b6b09f;--line:#2f3329;--hot:#ff8a7a;--ok:#8fe0ad;--focus:#9fc0ff}
+[data-theme="pay"],html:not(.js) [data-scene="pay"]{--bg:#e9ff3a;--fg:#0b0d1f;--fg-soft:#23263c;--line:rgba(11,13,31,.28);--hot:#2232d6;--ok:#0f6b3c;--focus:#2232d6;--mark:#fff}
+[data-theme="tax"],html:not(.js) [data-scene="tax"]{--bg:#ffa246;--fg:#0b0d1f;--fg-soft:#23263c;--line:rgba(11,13,31,.28);--hot:#2232d6;--ok:#0f6b3c;--focus:#2232d6;--mark:#fff}
+[data-theme="scam"],html:not(.js) [data-scene="scam"]{--bg:#ff86cf;--fg:#0b0d1f;--fg-soft:#23263c;--line:rgba(11,13,31,.28);--hot:#2232d6;--ok:#0f6b3c;--focus:#2232d6;--mark:#fff}
+[data-theme="uni"],html:not(.js) [data-scene="uni"]{--bg:#6fe0ff;--fg:#0b0d1f;--fg-soft:#23263c;--line:rgba(11,13,31,.28);--hot:#2232d6;--ok:#0f6b3c;--focus:#2232d6;--mark:#fff}
+[data-theme="csv"],html:not(.js) [data-scene="csv"]{--bg:#5ff0a4;--fg:#0b0d1f;--fg-soft:#23263c;--line:rgba(11,13,31,.28);--hot:#a3121a;--ok:#0b5c32;--focus:#2232d6;--mark:#fff}
 .scene,.hero,.also{background:var(--bg);color:var(--fg)}
 html.js body{transition:background-color .6s var(--ease-out),color .6s var(--ease-out)}
 html.js .scene,html.js .hero,html.js .also{background:transparent;color:inherit}
 
 html.anim .top,html.anim .hero-body,html.anim .cue{opacity:0}
 /* progress */
-.progress{position:fixed;inset:0 0 auto 0;height:4px;background:var(--hot);transform-origin:0 50%;transform:scaleX(0);z-index:10;pointer-events:none}
+.progress{position:fixed;inset:0 0 auto 0;height:5px;background:var(--biro);box-shadow:0 0 0 1px rgba(255,255,255,.4);transform-origin:0 50%;transform:scaleX(0);z-index:10;pointer-events:none}
 html:not(.js) .progress{display:none}
 
 /* header */
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:22px;padding-bottom:22px;font:500 .82rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:22px;padding-bottom:22px;font:600 1rem/1 var(--body)}
+.top>a:first-child{font:800 1.4rem/1 var(--head);font-variation-settings:"wdth" 130}
 .top nav{display:flex;gap:clamp(12px,2.5vw,28px);flex-wrap:wrap}
 .top a{text-decoration:none;padding:8px 0}
-.top a:hover{text-decoration:underline;text-underline-offset:4px}
+.top a:hover{text-decoration:underline wavy var(--mark) 2px;text-underline-offset:6px}
 
 /* hero */
 .hero{min-height:100svh;display:flex;flex-direction:column}
 .hero>.wrap{width:100%}
 .hero-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:4vh;padding-bottom:8vh}
-.kicker{font:500 .9rem/1.3 var(--mono);color:var(--fg-soft);margin:0 0 2vh;letter-spacing:.03em}
-.name{font-family:var(--head);font-weight:800;font-size:min(21vw,280px);line-height:.84;letter-spacing:-.03em;margin:0 0 5vh;white-space:nowrap;
-  font-variation-settings:"opsz" 96,"wdth" var(--wd,100);transform-origin:0 100%}
+.kicker{font:clamp(1.6rem,2.4vw,2.2rem)/1.05 var(--hand);color:var(--mark);margin:0 0 2vh;transform:rotate(-2deg);transform-origin:left}
+.name{--wd:62;font-family:var(--head);font-weight:850;font-size:min(17vw,250px);line-height:.86;letter-spacing:-.01em;margin:0 0 5vh;white-space:nowrap;
+  font-variation-settings:"wdth" var(--wd,62);transform-origin:0 100%}
 .name .row{display:inline-block;overflow:clip;padding-bottom:.08em;vertical-align:top}
 .name .row+.row{margin-left:.2em}
-.name .l{display:inline-block;font-variation-settings:"opsz" 96,"wdth" var(--wd,100),"wght" var(--w,800)}
+.name .l{display:inline-block;font-variation-settings:"wdth" calc(var(--wd,62) + var(--lw,0)),"wght" var(--w,850)}
 .hero-foot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:5vw;align-items:end}
 .lede{font-size:clamp(1.1rem,1.7vw,1.4rem);line-height:1.5;margin:0;max-width:34em}
 .tally{list-style:none;margin:0;padding:0;border-top:2px solid var(--fg)}
 .tally li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:.98rem}
 .tally a{text-decoration:none;font-weight:600}
 .tally a:hover{text-decoration:underline;text-underline-offset:4px}
-.tally span{font:500 .85rem/1.6 var(--mono);color:var(--fg-soft);white-space:nowrap}
-.cue{font:500 .82rem/1 var(--mono);color:var(--fg-soft);text-transform:uppercase;letter-spacing:.06em;padding-bottom:28px;display:flex;align-items:center;gap:10px}
+.tally span{font:1.35rem/1.1 var(--hand);color:var(--mark);white-space:nowrap}
+.cue{font:1.5rem/1 var(--hand);color:var(--fg-soft);padding-bottom:28px;display:flex;align-items:center;gap:10px}
 .cue i{display:inline-block;width:1px;height:28px;background:var(--fg-soft);transform-origin:50% 0}
 
 /* scenes */
@@ -168,17 +169,20 @@ html:not(.js) .progress{display:none}
 .scene-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
 .stage{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:6vh 0}
 .copy{padding:26vh 0 30vh}
-.tag{font:500 .85rem/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--fg-soft);margin:0 0 18px;display:flex;gap:12px;align-items:center}
-.tag b{font-weight:500;color:var(--fg);border:1.5px solid currentColor;border-radius:99px;padding:3px 10px}
-.stat{font-family:var(--head);font-weight:800;font-size:clamp(4.2rem,10vw,9.5rem);line-height:.9;letter-spacing:-.04em;margin:0 0 20px;font-variation-settings:"opsz" 96;font-variant-numeric:tabular-nums}
+.tag{font:800 1.25rem/1.2 var(--head);font-variation-settings:"wdth" 120;color:var(--fg);margin:0 0 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tag svg{width:44px;height:44px;flex:none}
+.tag .note{font:1.55rem/1 var(--hand);font-variation-settings:normal;color:var(--fg-soft);transform:rotate(-3deg);display:inline-block;margin-left:4px}
+
+.stat{font-family:var(--head);font-weight:900;font-size:clamp(4.2rem,10vw,9.5rem);line-height:.9;letter-spacing:-.02em;margin:0 0 20px;font-variation-settings:"wdth" 110;font-variant-numeric:tabular-nums}
 .stat-cap{font-size:1.08rem;color:var(--fg-soft);max-width:26em;margin:0}
 .stat-cap a{color:var(--fg)}
-.copy h2{font-family:var(--head);font-weight:800;font-size:clamp(2.2rem,4.4vw,3.8rem);line-height:.98;letter-spacing:-.03em;margin:0 0 22px;font-variation-settings:"opsz" 96,"wdth" 88}
+.copy h2{font-family:var(--head);font-weight:800;font-size:clamp(2.2rem,4.4vw,3.8rem);line-height:.98;letter-spacing:-.03em;margin:0 0 22px;font-variation-settings:"wdth" 100}
 .copy p{margin:0 0 16px;max-width:32em}
 .copy .soft{color:var(--fg-soft)}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0}
 .btn{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:99px;font-weight:600;text-decoration:none;border:2px solid var(--fg);transition:transform .16s var(--ease-out),background-color .2s ease,color .2s ease}
 .btn.go{background:var(--fg);color:var(--bg)}
+.hero .btn.go,.also .btn.go{background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
 .btn:hover{background:var(--fg);color:var(--bg)}
 .btn.go:hover{background:transparent;color:var(--fg)}
 .btn:active{transform:scale(.97)}
@@ -193,12 +197,12 @@ html:not(.js) .progress{display:none}
 .bar-note{position:absolute;right:0;top:calc(36% - 28px);width:calc((100% - 28px)/3);text-align:center;font:500 .78rem/1.2 var(--mono);color:var(--hot)}
 
 /* pay demo */
-.demo{margin:34px 0 0;border:2px solid var(--fg);border-radius:22px;padding:clamp(18px,2.6vw,28px);background:color-mix(in srgb,var(--bg) 70%,#fff)}
+.demo{margin:34px 0 0;border:2px solid var(--fg);border-radius:22px 10px 24px 12px;padding:clamp(18px,2.6vw,28px);background:color-mix(in srgb,var(--bg) 35%,#fff)}
 .demo[hidden]{display:none}
-.demo h3{font:800 1.3rem/1.1 var(--head);margin:0 0 4px;font-variation-settings:"opsz" 30}
+.demo h3{font:800 1.3rem/1.1 var(--head);margin:0 0 4px;font-variation-settings:"wdth" 110}
 .demo .hint{font-size:.95rem;color:var(--fg-soft);margin:0 0 14px}
 .demo fieldset{border:0;margin:0 0 12px;padding:0}
-.demo legend{font:500 .78rem/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--fg-soft);margin:0 0 8px;padding:0}
+.demo legend{font:500 .78rem/1 var(--mono);color:var(--fg-soft);margin:0 0 8px;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
@@ -208,7 +212,7 @@ html:not(.js) .progress{display:none}
 .chips input:active+span{transform:scale(.97)}
 .chips input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 .result{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
-.result output{font:800 clamp(2.6rem,5vw,3.6rem)/1 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;font-variation-settings:"opsz" 96}
+.result output{font:800 clamp(2.6rem,5vw,3.6rem)/1 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;font-variation-settings:"wdth" 100}
 .result span{color:var(--fg-soft)}
 .fine{font-size:.85rem;color:var(--fg-soft);margin:12px 0 0}
 
@@ -225,7 +229,7 @@ html:not(.js) .progress{display:none}
 /* scam message */
 .phone{max-width:430px;margin:0 0 28px}
 .from{font:500 .8rem/1.3 var(--mono);color:var(--fg-soft);margin:0 0 8px;display:flex;justify-content:space-between}
-.bubble{background:#fffaf2;color:#1d140b;border-radius:22px 22px 22px 6px;padding:18px 20px;font-size:1.06rem;line-height:1.55;box-shadow:0 1px 0 rgba(0,0,0,.06),0 18px 40px -24px rgba(60,30,0,.45)}
+.bubble{background:#ffffff;color:#1d140b;border-radius:22px 22px 22px 6px;padding:18px 20px;font-size:1.06rem;line-height:1.55;box-shadow:0 1px 0 rgba(0,0,0,.06),0 18px 40px -24px rgba(60,30,0,.45)}
 .mark{background-image:linear-gradient(#ffd36b,#ffd36b);background-repeat:no-repeat;background-size:100% 100%;background-position:0 100%;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .flags{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .flags li{display:flex;gap:10px;align-items:baseline;font-size:.95rem}
@@ -233,7 +237,7 @@ html:not(.js) .progress{display:none}
 
 /* csv number */
 .csvnum{position:relative;margin:0 0 20px}
-.wrong{font-family:var(--head);font-weight:800;font-size:clamp(1.9rem,4vw,3.6rem);line-height:1;letter-spacing:-.03em;font-variation-settings:"opsz" 96,"wdth" 78;color:var(--hot);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:line-through;text-decoration-thickness:4px}
+.wrong{font-family:var(--head);font-weight:800;font-size:clamp(1.9rem,4vw,3.6rem);line-height:1;letter-spacing:-.03em;font-variation-settings:"wdth" 78;color:var(--hot);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:line-through;text-decoration-thickness:4px}
 .wrong .c{display:inline-block}
 .right{color:var(--ok);margin:12px 0 0}
 html.motion .wrong{text-decoration:none}
@@ -247,14 +251,19 @@ html.motion .right{margin:0}
 
 /* also */
 .also{padding:clamp(64px,12vh,140px) 0 40px}
-.also h2{font-family:var(--head);font-weight:800;font-size:clamp(2rem,4vw,3.2rem);letter-spacing:-.03em;margin:0 0 28px;font-variation-settings:"opsz" 96,"wdth" 88}
+.also h2{font-family:var(--head);font-weight:800;font-size:clamp(2rem,4vw,3.2rem);letter-spacing:-.03em;margin:0 0 28px;font-variation-settings:"wdth" 100}
 .also-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--fg)}
 .also-grid div{padding:22px 24px 26px 0;border-bottom:1px solid var(--line)}
 .also-grid div+div{padding-left:24px;border-left:1px solid var(--line)}
-.also h3{font:800 1.25rem/1.15 var(--head);margin:0 0 8px;font-variation-settings:"opsz" 30}
+.also h3{font:800 1.25rem/1.15 var(--head);margin:0 0 8px;font-variation-settings:"wdth" 110}
 .also p{margin:0;color:var(--fg-soft);font-size:1rem}
 .also a{color:var(--fg)}
-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:56px 0 36px;font:500 .82rem/1.4 var(--mono);color:var(--fg-soft)}
+footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:56px 0 36px;font:500 .95rem/1.4 var(--body);color:var(--fg-soft)}
+footer .note{font:1.7rem/1 var(--hand);color:var(--mark);transform:rotate(-2deg)}
+.hl{background:linear-gradient(100deg,transparent 0 .3em,var(--mark) .4em calc(100% - .4em),transparent calc(100% - .3em)) no-repeat 0 62%/100% 82%;margin:0 -.25em;padding:0 .25em;border-radius:.4em .2em .5em .25em;-webkit-box-decoration-break:clone;box-decoration-break:clone;color:var(--on-mark);animation:sweep 1s cubic-bezier(.6,.1,.2,1) both}
+.hl.h1{animation-delay:1.5s}.hl.h2{animation-delay:2.1s}
+@keyframes sweep{from{background-size:0% 82%;color:inherit}}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
 
 @media (max-width:860px){
   .hero-foot{grid-template-columns:1fr;gap:28px}
@@ -266,7 +275,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
   .bars{height:150px}
 }
 @media (max-width:640px){
-  .name{font-size:28vw;white-space:normal}
+  .name{font-size:24vw;white-space:normal}
   .top nav a:not(:last-child){display:none}
   .name .row{display:block;white-space:nowrap}
   .name .row+.row{margin-left:0}
@@ -294,10 +303,10 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
     </nav>
   </div>
   <div class="wrap hero-body">
-    <p class="kicker">Sydney &middot; Class of 2026</p>
+    <p class="kicker">hi, I&rsquo;m Ben. Sydney, class of 2026 <span aria-hidden="true">(try hovering over my name)</span></p>
     <h1 class="name" id="name"><span class="row">Benjamin</span><span class="row">Tan</span></h1>
     <div class="hero-foot">
-      <p class="lede">I build free tools that check things for people: what you should have been paid, whether two jobs will leave you with a tax bill, whether a text is a scam, whether a bank file will break your budgeting app, and which uni courses and careers fit your marks. They run in your browser, so nothing you type gets sent anywhere.</p>
+      <p class="lede">I build free tools that check things for people: <span class="hl h1">what you should have been paid</span>, whether two jobs will leave you with a tax bill, <span class="hl h2">whether a text is a scam</span>, whether a bank file will break your budgeting app, and which uni courses and careers fit your marks. They run in your browser, so nothing you type gets sent anywhere.</p>
       <ul class="tally" aria-label="Projects">
         <li><a href="#paid-right">Paid Right</a><span>casual pay</span></li>
         <li><a href="#set-aside">Set Aside</a><span>second job tax</span></li>
@@ -307,7 +316,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
       </ul>
     </div>
   </div>
-  <div class="wrap cue" aria-hidden="true"><i></i>Scroll</div>
+  <div class="wrap cue" aria-hidden="true"><i></i>scroll down, there&rsquo;s more</div>
 </header>
 
 <main id="work">
@@ -315,7 +324,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="paid-right" data-scene="pay" aria-labelledby="pr-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>01</b> Paid Right</p>
+      <p class="tag"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M14 30V14m0 0c0 0 3-2 7-2s6 2 6 5-3 4-6 4h-7m9 0 6 9" fill="none" stroke="#0b0d1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Paid Right <span class="note">check your payslip</span></p>
       <div class="bars-wrap">
         <div class="bars" aria-hidden="true">
           <div class="bar"></div>
@@ -373,7 +382,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="set-aside" data-scene="tax" aria-labelledby="sa-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>02</b> Set Aside</p>
+      <p class="tag"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M13 15h18v16H13zM13 21h18M18 15v-3m8 3v-3M17 26h3m4 0h3" fill="none" stroke="#0b0d1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Set Aside <span class="note">get to know your taxes</span></p>
       <div class="ledger" aria-hidden="true">
         <div class="lg-row"><span>Job A</span><div class="lg-track"><i class="lg-bar" style="--w:16.5%"></i></div><b>$21</b></div>
         <div class="lg-row"><span>Job B</span><div class="lg-track"><i class="lg-bar" style="--w:16.5%"></i></div><b>$21</b></div>
@@ -421,7 +430,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="second-look" data-scene="scam" aria-labelledby="sl-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>03</b> Second Look</p>
+      <p class="tag"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M11 20c3-6 19-6 22 0-3 6-19 6-22 0zM22 20m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M14 31l16-20" fill="none" stroke="#0b0d1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Second Look <span class="note">for Mum and Dad too</span></p>
       <p class="stat"><span id="scam-num">$2.18</span>b</p>
       <p class="stat-cap">reported lost to scams by Australians in 2025, according to the ACCC's National Anti-Scam Centre.</p>
     </div>
@@ -449,7 +458,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="csv" data-scene="csv" aria-labelledby="csv-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>04</b> Bank CSV checker</p>
+      <p class="tag"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M12 13h20v18H12zM12 19h20M12 25h20M19 13v18M17 34l5 3 7-8" fill="none" stroke="#0b0d1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Bank CSV checker <span class="note">before you start budgeting!!</span></p>
       <div class="csvnum">
         <p class="wrong" id="wrong"><span class="sr-only">Read as </span>&minus;18,818,689,242,668</p>
         <p class="stat right" id="right"><span class="sr-only">Should be </span>&minus;18.82</p>
@@ -475,7 +484,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
 <section class="scene" id="careers" data-scene="uni" aria-labelledby="cf-h">
   <div class="wrap scene-grid">
     <div class="stage">
-      <p class="tag"><b>05</b> Career finders</p>
+      <p class="tag"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M9 18l13-6 13 6-13 6zM15 21v6c4 3 10 3 14 0v-6M33 19v7" fill="none" stroke="#0b0d1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Career finders <span class="note">what to do next</span></p>
       <p class="stat">173</p>
       <p class="stat-cap">NSW and ACT uni courses checked against your ATAR, using UAC's 2026 offer profiles and 2027 minimum ranks.</p>
     </div>
@@ -504,7 +513,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;paddin
       <div><h3>Tutoring</h3><p>I tutor high school students with Art of Smart.</p></div>
       <div><h3>How I pick what to build</h3><p>I start from a problem people are already talking about in public, like a news report or a bug report, and build with AI coding tools. Code is at <a href="https://github.com/benjibeeptan">github.com/benjibeeptan</a>.</p></div>
     </div>
-    <footer><span>Benjamin Tan, Sydney</span><span>Everything here runs in your browser</span></footer>
+    <footer><span class="note">thanks for scrolling this far, Ben</span><span>Benjamin Tan, Sydney</span><span>Everything here runs in your browser</span></footer>
   </div>
 </section>
 
