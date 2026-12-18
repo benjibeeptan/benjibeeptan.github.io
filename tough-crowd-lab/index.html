@@ -132,7 +132,7 @@ aside{display:grid;gap:12px;align-content:start}
     <div class="m"><h2>Volume</h2><div class="v" id="vol">–<small>dB</small></div><div class="bar"><i id="volBar"></i><b id="volBase" style="left:0"></b></div><div class="n" id="volN">The yellow line is your normal level, set as you start.</div></div>
     <div class="m"><h2>Pitch range, last 10 seconds</h2><div class="v" id="pr">–<small>semitones</small></div><div class="n" id="prN">Under 3 sounds flat. Moving your voice raises it.</div></div>
     <div class="m"><h2>Pauses</h2><div class="v" id="pz">0<small>good</small> <span id="pzMid">0</span><small>mid-sentence</small></div><div class="n">Green: after a thought. Amber: in the middle of one.</div></div>
-    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard as words</small> <span id="flS">0</span><small>by sound</small></div><div class="n" id="flN">"By sound" is experimental: a held, flat noise with no word attached.</div></div>
+    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard as words</small> <span id="flS">0</span><small>by sound</small></div><div class="n" id="flN">"By sound" uses a small model trained on 18,000 real podcast clips, then skips anything the transcript turned into words.</div></div>
   </aside>
 
   <section id="report" hidden aria-label="Results">
@@ -149,6 +149,7 @@ aside{display:grid;gap:12px;align-content:start}
   <p class="note">Works best in Chrome or Safari, including on iPhone. Firefox can measure volume, pitch and pauses but can't show words. Chrome may send audio to Google to turn it into words; the measurements run on your device.</p>
 </main>
 
+<script src="detector.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -180,7 +181,7 @@ function fresh(){
     goodPauses:0, midPauses:0,
     dbNow:-90, wpmNow:0,
     lang:'en-AU', srStarts:0, srResults:0, srErrors:[], srEnds:[], srLast:'off',
-    cand:[], fillerWordTimes:[],
+    cand:[], fillerWordTimes:[], candLog:[], win:683, seg:null,
     coachLog:[], f0All:[], confs:[],
     tpPos:0, tpMiss:0, tpState:SCRIPT.toks.map(()=>0), tpTemp:0
   };
@@ -436,11 +437,27 @@ function pauseKind(t0){
   return tail < med - 0.8 ? 'ok' : 'mid';
 }
 
+/* ---------- trained filler detector ----------
+   A small neural network trained on 18,000 labelled podcast clips (PodcastFillers,
+   Adobe Research). It scores each held voiced sound; the transcript then vetoes
+   anything that turned into real words, because Chrome leaves ums out. */
+let MODEL = null;
+fetch('filler-model.json').then(r=>r.json()).then(m=>{ MODEL=m; }).catch(()=>{});
+function onSegment(seg){
+  if(!MODEL) return;
+  const p = TC.classify(MODEL, TC.segmentFeatures(seg, {}));
+  if(p >= MODEL.threshold){
+    const a=seg[0], b=seg[seg.length-1];
+    S.cand.push({t:a.t, end:b.t, dur:b.t-a.t, p, idx:a.wc, w0:a.wc});
+  }
+}
+
 /* ---------- analysis loop ---------- */
 function loop(){
   if(!S.running) return;
   S.an.getFloatTimeDomainData(S.buf);
-  const t=now(), db=rmsDb(S.buf);
+  const fb = S.buf.subarray(S.buf.length - S.win);   // ~43 ms, same as training
+  const t=now(), db=rmsDb(fb);
   S.dbNow = db;
 
   // first second: measure the room
@@ -450,9 +467,11 @@ function loop(){
   const thr = Math.max(S.noise + 8, -58);
   const voice = db > thr;
   S.fc=(S.fc||0)+1;
-  const f0 = voice && (S.fc&1) ? pitch(S.buf, S.ctx.sampleRate) : (voice ? (S.lastF0||0) : 0);
-  if(voice && (S.fc&1)) S.lastF0=f0;
+  const f0 = voice ? TC.pitch(fb, S.ctx.sampleRate) : 0;
   S.frames.push({t, db: voice?db:null, f0});
+  // feed the trained filler detector (same maths as the offline tests)
+  const ff = TC.frameFeatures(fb, S.ctx.sampleRate);
+  S.seg.push(Object.assign({t, db, voice, f0, wc:S.words.length+S.interimCount}, ff));
   if(S.frames.length>4000) S.frames.splice(0,1000);
 
   // baseline speaking level: median of voiced frames from first 5 s of speech
@@ -475,24 +494,12 @@ function loop(){
     S.silStart=null; S.lastVoice=t;
   } else if(S.silStart===null) S.silStart=t;
 
-  // sound-based filler: a held, voiced stretch with steady pitch.
-  // Short pitch dropouts (<120 ms) don't split a stretch.
-  if(voice && f0){
-    if(S.segStart===null){ S.segStart=t; S.segF0=[]; }
-    S.segF0.push(semi(f0)); S.segLast=t;
-  } else if(S.segStart!==null && t - S.segLast > 0.12){
-    const dur = S.segLast - S.segStart;
-    if(dur>=0.22 && dur<=2.0 && S.segF0.length>=5){
-      const spread = pct(S.segF0,0.8)-pct(S.segF0,0.2);
-      if(spread<2.5) S.cand.push({t:S.segStart, end:S.segLast, dur, idx:S.words.length+S.interimCount, w0:S.words.length+S.interimCount});
-    }
-    S.segStart=null;
-  }
   // confirm candidates 1 s later: if speech-to-text turned that stretch into
   // two or more real words, it was speech, not an um
   while(S.cand.length && t - S.cand[0].end > 1.0){
     const c=S.cand.shift();
     const added=(S.words.length+S.interimCount)-c.w0;
+    S.candLog.push(c.t.toFixed(1)+'s p='+c.p.toFixed(2)+' +'+added+'w');
     const asWord=S.fillerWordTimes.some(x=>x>c.t-0.5 && x<c.end+1.2);
     if(added<2 && !asWord){ S.soundFillers.push(c); updateFillers(); render(); }
   }
@@ -550,9 +557,12 @@ async function start(){
   try{
     S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
   }catch(e){ showWarn('Microphone access was refused. Allow it in the address bar and try again.'); return; }
-  S.ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const AC = window.AudioContext||window.webkitAudioContext;
+  try{ S.ctx = new AC({sampleRate:16000}); }catch(e){ S.ctx = new AC(); }
+  S.win = Math.round(S.ctx.sampleRate*0.0427);
+  S.seg = new TC.Segmenter(onSegment);
   const src = S.ctx.createMediaStreamSource(S.stream);
-  S.an = S.ctx.createAnalyser(); S.an.fftSize = 2048; src.connect(S.an);
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = S.ctx.sampleRate>20000 ? 4096 : 1024; src.connect(S.an);
   S.buf = new Float32Array(S.an.fftSize);
   try{
     S.rec = new MediaRecorder(S.stream); S.rec.ondataavailable = e => e.data.size && S.chunks.push(e.data); S.rec.start(1000);
@@ -613,6 +623,7 @@ function report(){
     'Fillers as words: '+(hard.join(', ')||'none'),
     'Clarity (speech engine confidence): '+(S.confs.length? Math.round(100*S.confs.reduce((a,[c,n])=>a+c*n,0)/S.confs.reduce((a,[c,n])=>a+n,0))+'%':'n/a'),
     'Teleprompter: '+(showTp && SCRIPT.toks.length ? S.tpState.filter(v=>v===1).length+' of '+SCRIPT.toks.length+' script words said, '+S.tpState.filter(v=>v===2).length+' skipped' : 'off'),
+    'Filler model: '+(MODEL?'loaded':'not loaded')+', sample rate '+(S.ctx?S.ctx.sampleRate:'?')+', candidates: '+(S.candLog.join(' | ')||'none'),
     'Coach said: '+(S.coachLog.join(' | ')||'nothing'),
     'Soft fillers (like, so, you know…): '+soft.length,
     'Pause lengths (s): '+S.pauses.map(p=>p.dur.toFixed(1)+(p.kind==='ok'?'':'*')).join(' ')+'  (* = mid-sentence)',
