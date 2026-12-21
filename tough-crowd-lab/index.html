@@ -553,9 +553,12 @@ function meters(t){
   S.sig.wpm = (S.srResults>0 && t>8) ? wpm : null;
   $('wpm').firstChild.nodeValue = wpm;
   $('wpmBar').style.width = Math.min(100, wpm/3) + '%';
-  if(t>12 && S.srOK && SR){
-    if(wpm>185) coach('Slow down a bit.', 'fix');
-    else if(wpm>0 && wpm<95 && n>4) coach('Pick up the pace a little.', 'fix');
+  // coach on a steadier 20-second pace, and only after it has stayed off for 8 s
+  const n20 = S.wordTimes.filter(x=>x>t-20).length, w20 = t>21 ? n20*3 : 0;
+  if(S.srOK && SR && w20){
+    if(w20>180){ S.paceHi = S.paceHi ?? t; S.paceLo = null; } else if(w20<100 && n20>8){ S.paceLo = S.paceLo ?? t; S.paceHi = null; } else { S.paceHi = S.paceLo = null; }
+    if(S.paceHi!=null && t-S.paceHi>8 && t-(S.paceMsg||-99)>30){ coach('Slow down a bit.', 'fix'); S.paceMsg=t; }
+    if(S.paceLo!=null && t-S.paceLo>8 && t-(S.paceMsg||-99)>30){ coach('Pick up the pace a little.', 'fix'); S.paceMsg=t; }
   }
 
   // volume
