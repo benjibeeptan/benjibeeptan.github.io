@@ -29,8 +29,10 @@
     const list = $('startList'); list.textContent = '';
     STARTS.forEach(st => {
       list.append(el('li', {}, el('button', { onclick: () => newGame(st.id) },
-        el('h2', { text: st.title }), el('p', { class: 'tag', text: st.tagline }), el('span', { class: 'play', text: 'Play' }))));
+        el('h2', { text: st.title }), el('p', { text: st.tagline }))));
     });
+    $('startView').append($('street'));
+    Street.setMood({ gap: 1, unemployment: 4.6, approval: 58, realWageGrowth: 1, inflation: 2.5, unrest: 10, housing: 0.1, emissions: 95, growth: 2.5 });
     const saved = loadSave();
     $('continue').hidden = !saved || saved.gameOver;
     if (saved && !saved.gameOver) {
@@ -50,8 +52,10 @@
     draft = {}; lastApproval = null;
     $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true;
     document.title = 'Hindsight: ' + g.name;
+    $('pane').append($('street'));
     render();
     window.scrollTo(0, 0);
+    if (!tourDone() && g.quarter === 0) startTour();
   }
   $('btnHome').addEventListener('click', showStart);
 
@@ -74,6 +78,9 @@
     if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
     $('score').textContent = Math.round(last.score);
+    $('memoDate').textContent = qName(g.year, g.q);
+    Street.setMood(moodOf(g));
+    $('streetCaption').textContent = Street.describe();
 
     renderBrief(last);
     renderCharts(st);
@@ -91,6 +98,7 @@
     $('event').hidden = !ev;
     if (ev && wasHidden && window.innerWidth <= 1080) $('event').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (ev) {
+      $('eventWhen').textContent = qName(g.year, g.q);
       $('eventTitle').textContent = ev.title;
       $('eventText').textContent = ev.text;
       const box = $('eventChoices'); box.textContent = '';
@@ -284,9 +292,25 @@
     for (const k in draft) H.setDial(g, k, draft[k]);
     draft = {};
     lastApproval = g.approval;
+    const wins = g.termsWon || 0, wasBoom = moodOf(g).gap > 1.5;
     for (let i = 0; i < quarters && !g.gameOver; i++) { H.step(g); if (g.pending) break; }
+    stamp();
     save();
     render();
+    // the street celebrates with you
+    if ((g.termsWon || 0) > wins) Street.celebrate('fireworks');
+    else if (!wasBoom && g.gap > 1.5 && g.approval > 55) Street.celebrate('confetti');
+  }
+  function stamp() {
+    const s = $('stampfx'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
+  }
+  // what the street needs to know
+  function moodOf(s) {
+    const h = s.history, last = h[h.length - 1];
+    const w = h.slice(-4);
+    return { gap: s.gap, unemployment: s.unemployment, approval: s.approval, realWageGrowth: s.realWageGrowth || 0,
+      inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, s.housePrice / s.realWage - 1.1),
+      emissions: s.emissions, growth: w.reduce((a, x) => a + x.gdpGrowth, 0) / w.length };
   }
   $('btnNext').addEventListener('click', () => advance(1));
   $('btnYear').addEventListener('click', () => advance(4));
@@ -298,8 +322,8 @@
     const o = g.gameOver, h = g.history.slice(1);
     const st = STARTS.find(x => x.id === g.startId);
     $('ending').hidden = false;
-    $('endScrib').textContent = o.title === 'Made it' ? 'you made it' : 'game over';
-    $('endTitle').textContent = o.title;
+    $('endDate').textContent = `${g.name} · ${qName(g.year, g.q)} · price one dollar`;
+    $('endTitle').textContent = headline(o);
     const years = (g.history[g.history.length - 1].t - g.history[0].t);
     $('endText').textContent = `${o.text} You ran ${g.name} for ${years.toFixed(years % 1 ? 1 : 0)} years.`;
     const avg = k => h.reduce((a, x) => a + x[k], 0) / Math.max(1, h.length);
@@ -329,10 +353,18 @@
         ];
         const tb = el('tbody');
         rows.forEach(r => tb.append(el('tr', {}, ...r.map(c => el('td', { text: c })))));
-        hist.append(el('h3', { class: 'subh', text: `You vs history, ${qName(mine[0].year, mine[0].q)} to ${qName(mine[n - 1].year, mine[n - 1].q)}` }),
+        hist.append(el('h3', { class: 'vsh', text: `You vs history, ${qName(mine[0].year, mine[0].q)} to ${qName(mine[n - 1].year, mine[n - 1].q)}` }),
           el('table', { class: 'vs' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'You' }), el('th', { text: 'Real life' }))), tb));
       }
     }
+  }
+  function headline(o) {
+    if (o.title === 'Made it') return o.score >= 60 ? 'Treasurer bows out a hero' : o.score >= 50 ? 'Treasurer makes it to the finish line' : 'Treasurer limps over the line';
+    if (o.title === 'Lost the election') return 'Voters throw out the Treasurer';
+    if (o.title === 'Default') return 'Nation defaults on its debts';
+    if (o.title === 'Hyperinflation') return 'Prices spiral, government falls';
+    if (o.title === 'Uprising') return 'Mass protests topple government';
+    return o.title;
   }
   $('btnAgain').addEventListener('click', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} showStart(); });
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
@@ -342,6 +374,88 @@
     try { await navigator.clipboard.writeText(text); $('shareNote').textContent = 'Copied. Paste it anywhere.'; }
     catch (e) { $('shareNote').textContent = text; }
   });
+
+  // ---------- the walkthrough: Harriet shows you around ----------
+  const TOUR_KEY = 'hindsight-tour-done';
+  function tourDone() { try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; } }
+  function tourLines() {
+    const st = STARTS.find(x => x.id === g.startId);
+    const ghost = st && st.ghost;
+    return [
+      [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
+      [null, "Here's where things stand. " + (st ? st.brief : '')],
+      ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
+      ['ledger', "These are the eight numbers that matter: jobs, prices, interest rates, growth, debt, homes, inequality and emissions. Fixing one usually hurts another." + (ghost ? " The dashed red pencil is what really happened, so you can see how you compare." : '')],
+      ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
+      ['orders', "These are your levers: tax, spending, welfare and tariffs. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
+      ['tagCapital', "Every unpopular move costs political capital. You get some back each quarter, and more when people like you."],
+      ['reforms', "Reforms are the big moves, like a carbon price or zoning reform. They take years to pay off, so don't leave them too late."],
+      ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
+      ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. Good luck, Treasurer."]
+    ];
+  }
+  let tourI = 0, typing = 0, lines = [], dim = null;
+  function startTour() {
+    lines = tourLines(); tourI = 0;
+    $('tour').hidden = false;
+    if (!dim) { dim = el('div', { class: 'tourdim' }); }
+    document.body.append(dim);
+    drawPortrait();
+    showLine();
+    $('tourNext').focus();
+  }
+  function clearSpot() { document.querySelectorAll('.spot').forEach(n => n.classList.remove('spot')); }
+  function showLine() {
+    clearSpot();
+    const [target, text] = lines[tourI];
+    const t = target && $(target);
+    if (t) { t.classList.add('spot'); t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    // keep the box out of the way of what it points at
+    const box = document.querySelector('.tourbox');
+    box.classList.toggle('top', !!t && t.getBoundingClientRect().bottom > window.innerHeight - 220 && t.getBoundingClientRect().top > 260);
+    $('tourStep').textContent = `${tourI + 1} of ${lines.length}`;
+    $('tourNext').textContent = tourI === lines.length - 1 ? 'Get to work' : 'Next';
+    const out = $('tourLine');
+    clearInterval(typing);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = text; return; }
+    let n = 0; out.textContent = '';
+    typing = setInterval(() => { n += 2; out.textContent = text.slice(0, n); if (n >= text.length) clearInterval(typing); }, 16);
+  }
+  function endTour() {
+    clearInterval(typing); clearSpot(); $('tour').hidden = true; if (dim) dim.remove();
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+    $('btnNext').focus();
+  }
+  $('tourNext').addEventListener('click', () => {
+    const text = lines[tourI][1];
+    if ($('tourLine').textContent.length < text.length) { clearInterval(typing); $('tourLine').textContent = text; return; }
+    if (++tourI >= lines.length) endTour(); else showLine();
+  });
+  $('tourSkip').addEventListener('click', endTour);
+  $('btnTour').addEventListener('click', startTour);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tour').hidden) endTour(); });
+
+  // Harriet, 32 x 32, drawn in code
+  function drawPortrait() {
+    const c = $('portrait').getContext('2d');
+    const P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    P('#7d8c99', 0, 0, 32, 32); P('#6f7e8b', 0, 22, 32, 10);
+    // cardigan and blouse
+    P('#2f3d55', 6, 23, 20, 9); P('#3b4c69', 7, 23, 6, 9); P('#e9e0c9', 13, 23, 6, 9);
+    P('#f3eee0', 13, 24, 1, 1); P('#f3eee0', 15, 25, 1, 1); P('#f3eee0', 17, 24, 1, 1); // pearls
+    // neck and face
+    P('#d9a882', 14, 20, 4, 3); P('#e8bd96', 10, 9, 12, 12); P('#d9a882', 10, 18, 12, 3); P('#d9a882', 20, 10, 2, 10);
+    // hair: grey, swept up into a bun
+    P('#b9b6ae', 9, 6, 14, 4); P('#b9b6ae', 9, 9, 2, 7); P('#b9b6ae', 21, 9, 2, 6); P('#d4d1c9', 13, 2, 6, 5); P('#a19e96', 11, 7, 10, 1);
+    // glasses
+    P('#231f1c', 11, 13, 4, 1); P('#231f1c', 17, 13, 4, 1); P('#231f1c', 11, 13, 1, 3); P('#231f1c', 14, 13, 1, 3); P('#231f1c', 17, 13, 1, 3); P('#231f1c', 20, 13, 1, 3);
+    P('#231f1c', 11, 15, 4, 1); P('#231f1c', 17, 15, 4, 1); P('#231f1c', 15, 13, 2, 1);
+    P('#3a2a1d', 12, 14, 2, 1); P('#3a2a1d', 18, 14, 2, 1);
+    // mouth: a thin, knowing smile
+    P('#a8624f', 14, 18, 4, 1); P('#a8624f', 18, 17, 1, 1);
+  }
+
+  Street.mount($('street'));
 
   showStart();
 })();

@@ -5,107 +5,139 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hindsight: run a country's economy to 2040</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="A strategy game about running an economy. Start in 2020 or today, set the levers, ride out the shocks and see how you compare with what really happened.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232232d6'/%3E%3Cpath d='M6 22 L12 15 L17 19 L26 9' stroke='%23ff7a5c' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="A strategy game about running an economy. Start in 2020 or today, pull the levers, ride out the shocks and see how you compare with what really happened.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e9e0c9'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23b23a2a' stroke-width='3'/%3E%3Cpath d='M8 21 L13 15 L17 18 L24 10' stroke='%23231f1c' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- start screen -->
+<!-- the street lives in one canvas that moves between screens -->
+<canvas id="street" class="street" aria-hidden="true"></canvas>
+
+<!-- start: your appointment letter -->
 <main id="start" class="start">
-  <header class="band">
-    <div class="wrap bandrow">
-      <a class="brand" href="/">Benji Tan</a>
-      <span class="bandnote">v1 preview</span>
-    </div>
-  </header>
-  <div class="wrap starthero">
-    <p class="scrib" aria-hidden="true">you're in charge now</p>
+  <div class="startview" id="startView"></div>
+  <div class="dossier">
+    <p class="stampmark">Confidential</p>
+    <p class="fileno">Department of the Treasury · Appointment file</p>
     <h1>Hindsight</h1>
-    <p class="lede">Run a country's economy, one quarter at a time, out to <span class="hl">2040</span>. Set interest rates, taxes and welfare, push through reforms, and deal with whatever the world throws at you. Win elections or get thrown out.</p>
+    <p class="lede">You have just been made Treasurer. From your office window you can see one ordinary street. Everything you decide shows up there, one quarter at a time, out to 2040.</p>
     <div id="continue" class="continue" hidden>
-      <button class="btn" id="btnContinue">Continue your game</button>
-      <span id="continueInfo" class="soft"></span>
+      <button class="stampbtn" id="btnContinue">Continue</button>
+      <span id="continueInfo"></span>
     </div>
-    <ol class="starts" id="startList"></ol>
-    <p class="soft small">Coming next: China in 1978, the US in 1979, and building your own nation from scratch.</p>
+    <p class="pick">Choose your file:</p>
+    <ul class="folders" id="startList"></ul>
+    <p class="fine">Coming next: China in 1978, the United States in 1979, and a nation you build yourself. A game by <a href="/">Benji Tan</a>. Street effects use pixelfx (MIT).</p>
   </div>
 </main>
 
-<!-- game screen -->
+<!-- the office -->
 <div id="game" class="game" hidden>
-  <header class="band gameband">
-    <div class="bandrow">
-      <button class="brand linkish" id="btnHome" title="Back to the start screen">Hindsight</button>
-      <div class="when"><span id="country"></span><b id="date"></b></div>
-      <div class="stat"><span>Approval</span><b id="approval"></b></div>
-      <div class="stat"><span>Political capital</span><b id="pc" class="pips"></b></div>
-      <div class="stat"><span id="electionLabel">Next election</span><b id="election"></b></div>
-      <div class="stat"><span>Living standards</span><b id="score"></b></div>
-    </div>
+  <header class="topbar">
+    <button class="brandbtn" id="btnHome" title="Back to your files">Hindsight</button>
+    <div class="when"><span id="country"></span><b id="date"></b></div>
+    <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
+    <div class="tag" id="tagCapital"><span>Political capital</span><b id="pc" class="pips"></b></div>
+    <div class="tag" id="tagElection"><span id="electionLabel">Next election</span><b id="election"></b></div>
+    <div class="tag" id="tagScore"><span>Living standards</span><b id="score"></b></div>
+    <button class="helpbtn" id="btnTour" title="Walk me through it again">?</button>
   </header>
 
-  <div class="board">
-    <!-- left: briefing -->
-    <section class="col brief" aria-label="Briefing">
-      <div id="event" class="event" hidden>
-        <p class="scrib">breaking</p>
-        <h2 id="eventTitle"></h2>
-        <p id="eventText"></p>
-        <div id="eventChoices" class="choices"></div>
-      </div>
-      <div id="briefBody">
-        <h2 class="colh">This quarter</h2>
-        <p id="summary" class="summary"></p>
-        <h3 class="subh">Your advisers</h3>
-        <ul id="advisers" class="advisers"></ul>
-        <h3 class="subh">News</h3>
-        <ul id="news" class="news"></ul>
-      </div>
+  <div class="office">
+    <!-- left: cabinet papers -->
+    <section class="papers" id="papers" aria-label="Cabinet papers">
+      <article class="sheet memo">
+        <p class="memohead">Memo · <span id="memoDate"></span></p>
+        <h2>The quarter in brief</h2>
+        <p id="summary"></p>
+      </article>
+      <article class="sheet advice">
+        <h2>Your advisers</h2>
+        <ul id="advisers"></ul>
+      </article>
+      <article class="clippings">
+        <h2>From the papers</h2>
+        <ul id="news"></ul>
+      </article>
     </section>
 
-    <!-- middle: charts -->
-    <section class="col charts" aria-label="The economy">
-      <div class="chartsgrid" id="charts"></div>
-      <p class="legend soft small" id="legend"></p>
+    <!-- middle: the window and the ledger -->
+    <section class="middle">
+      <figure class="window" id="window">
+        <div class="pane" id="pane"></div>
+        <figcaption id="streetCaption"></figcaption>
+        <div id="event" class="telegram" hidden role="dialog" aria-labelledby="eventTitle">
+          <p class="tghead">Telegram · <span id="eventWhen"></span> · urgent</p>
+          <h2 id="eventTitle"></h2>
+          <p id="eventText"></p>
+          <div id="eventChoices" class="choices"></div>
+        </div>
+      </figure>
+      <section class="ledger" id="ledger" aria-label="The numbers">
+        <div class="chartsgrid" id="charts"></div>
+        <p class="legend" id="legend"></p>
+      </section>
     </section>
 
-    <!-- right: levers -->
-    <section class="col levers" aria-label="Your moves">
-      <h2 class="colh">Your moves</h2>
+    <!-- right: orders -->
+    <section class="orders sheet" id="orders" aria-label="Your orders">
+      <p class="memohead">Treasurer's orders</p>
       <div id="dials" class="dials"></div>
-      <h3 class="subh">Reforms <span class="soft small">(take effect over time)</span></h3>
+      <h3 class="formh">Reforms <span>(take effect over time)</span></h3>
       <ul id="reforms" class="reforms"></ul>
       <div class="go">
-        <p id="costNote" class="costnote soft small"></p>
+        <p id="costNote" class="costnote"></p>
         <div class="gobtns">
-          <button class="btn" id="btnNext">Next quarter</button>
-          <button class="btn ghost" id="btnYear">Skip a year</button>
+          <button class="stampbtn" id="btnNext">Approve · next quarter</button>
+          <button class="plainbtn" id="btnYear">Skip a year</button>
         </div>
       </div>
     </section>
   </div>
 
+  <div class="stampfx" id="stampfx" aria-hidden="true">Approved</div>
+
+  <!-- the walkthrough -->
+  <div class="tour" id="tour" hidden role="dialog" aria-labelledby="tourWho">
+    <div class="tourbox">
+      <canvas id="portrait" width="32" height="32" aria-hidden="true"></canvas>
+      <div class="tourtext">
+        <p class="tourwho" id="tourWho">Harriet Vance, Permanent Secretary</p>
+        <p id="tourLine" aria-live="polite"></p>
+        <div class="tourbtns">
+          <button class="plainbtn" id="tourSkip">Skip the tour</button>
+          <span id="tourStep"></span>
+          <button class="stampbtn small" id="tourNext">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- the end: tomorrow's front page -->
   <div id="ending" class="ending" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
-    <div class="endcard">
-      <p class="scrib" id="endScrib"></p>
+    <div class="paper">
+      <p class="masthead">The Daily Ledger</p>
+      <p class="dateline" id="endDate"></p>
       <h2 id="endTitle"></h2>
-      <p id="endText" class="lede"></p>
+      <p id="endText" class="standfirst"></p>
       <div id="endStats" class="endstats"></div>
       <div id="endHistory"></div>
       <div class="gobtns">
-        <button class="btn" id="btnShare">Copy my result</button>
-        <button class="btn ghost" id="btnAgain">Play again</button>
-        <button class="btn ghost" id="btnLook">Look at the charts</button>
+        <button class="stampbtn" id="btnShare">Copy my result</button>
+        <button class="plainbtn" id="btnAgain">New file</button>
+        <button class="plainbtn" id="btnLook">Look at the street</button>
       </div>
-      <p id="shareNote" class="soft small" aria-live="polite"></p>
+      <p id="shareNote" class="fine" aria-live="polite"></p>
     </div>
   </div>
 </div>
 
+<script src="pfx.js"></script>
+<script src="street.js"></script>
 <script src="engine.js"></script>
 <script src="starts.js"></script>
 <script src="ui.js"></script>
