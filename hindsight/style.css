@@ -256,3 +256,4 @@ h1,h2,h3{margin:0;font-weight:400}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 @media (max-width:1180px){.chartsgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:700px){.chartsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.topbtn{padding:6px 7px;font-size:12px}.topbar .soundbtn{margin-left:0}}
+.tag b.warn{color:#e0a46f}

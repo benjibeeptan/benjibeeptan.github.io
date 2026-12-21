@@ -130,8 +130,8 @@ console.log('\n7. Elections: a do-nothing leader usually loses, a sensible one c
     while (!s.gameOver) {
       // a sensible player: housing reform, accord, infrastructure, ease spending before elections
       for (const id of ['housing', 'wages-accord', 'infra', 'renewables', 'education'])
-        if (s.politicalCapital >= 4 && H.availableReforms(s).some(r => r.id === id)) H.enact(s, id);
-      if (s.debt > 55 && s.politicalCapital > 6) H.setDial(s, 'taxRate', s.taxRate + 0.5);
+        if (s.approval > 52 && H.availableReforms(s).some(r => r.id === id)) H.enact(s, id);
+      if (s.debt > 55 && s.approval > 55) H.setDial(s, 'taxRate', s.taxRate + 0.5);
       H.step(s); if (s.pending) H.choose(s, 0);
     }
     if (s.gameOver.title === 'Made it') smartSurvive++;
@@ -142,7 +142,17 @@ console.log('\n7. Elections: a do-nothing leader usually loses, a sensible one c
   ok(smartSurvive > 0 && smartSurvive < 40, 'surviving to 2040 is possible but not guaranteed');
 }
 
-console.log('\n8. Saves round-trip exactly');
+console.log('\n8. Parliament: big reforms need approval, small moves are free');
+{
+  const s = noElections(H.newGame(STARTS.find(x => x.id === 'today'), { seed: 2 }));
+  s.approval = 35;
+  ok(!H.enact(s, 'carbon').ok, 'a big reform fails below 45% approval');
+  ok(H.setDial(s, 'govSpend', s.govSpend + 2).ok, 'dials can always be moved');
+  s.approval = 60; const before = s.approval;
+  ok(H.enact(s, 'carbon').ok && s.approval < before, 'it passes with enough support, and costs some approval');
+}
+
+console.log('\n9. Saves round-trip exactly');
 {
   const g = STARTS.find(x => x.id === 'today');
   const a = H.newGame(g, { seed: 11 }); H.fastForward(a, 10, () => 0);

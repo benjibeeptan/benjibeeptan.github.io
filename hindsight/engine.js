@@ -88,9 +88,10 @@
     tariff:    { label: 'Average tariff', min: 0, max: 40, step: 1, unit: '%' }
   };
 
+  // Moves are free to make. Unpopular ones cost approval points straight away.
   function dialCost(s, key, from, to) {
     const d = to - from;
-    if (key === 'cash') return s.cbIndependent ? 2 + Math.abs(d) : Math.abs(d) > 1 ? 1 : 0;
+    if (key === 'cash') return d > 0.5 && !s.cbIndependent ? 1 : 0;   // you hiked rates yourself: voters blame you
     if (key === 'taxRate') return d > 0 ? Math.ceil(d) : 0;          // raising tax hurts
     if (key === 'govSpend' || key === 'transfers') return d < 0 ? Math.ceil(-d) : 0; // cuts hurt
     if (key === 'tariff') return Math.abs(d) >= 5 ? 1 : 0;
@@ -102,14 +103,13 @@
     if (!d) throw new Error('No dial ' + key);
     value = clamp(Math.round(value / d.step) * d.step, d.min, d.max);
     const cost = dialCost(s, key, s[key], value);
-    if (cost > s.politicalCapital) return { ok: false, reason: 'Not enough political capital', cost };
     if (key === 'cash' && s.cbIndependent && value !== s[key]) {
       // leaning on an independent central bank: it moves, but trust falls
       s.credibility = clamp(s.credibility - 0.15, 0, 1);
       s.override = true;
       s.log.push(note(s, 'You overrode the central bank. Markets noticed.'));
     }
-    s.politicalCapital -= cost;
+    s.approval = clamp(s.approval - cost, 5, 90);
     s[key] = value;
     return { ok: true, cost };
   }
@@ -239,6 +239,10 @@
       now: s => { s.flags.fund = true; } }
   ];
 
+  // Big reforms need enough approval to get through parliament.
+  const NEEDS = { 1: 30, 2: 38, 3: 45 };
+  function needs(r) { return NEEDS[r.cost] || 40; }
+
   function availableReforms(s) {
     return REFORMS.filter(r => (r.repeat || !s.flags['done_' + r.id]) && (!r.when || r.when(s)));
   }
@@ -247,8 +251,8 @@
     const r = REFORMS.find(x => x.id === id);
     if (!r) throw new Error('No reform ' + id);
     if (r.when && !r.when(s)) return { ok: false, reason: 'Not available now' };
-    if (r.cost > s.politicalCapital) return { ok: false, reason: 'Not enough political capital', cost: r.cost };
-    s.politicalCapital -= r.cost;
+    if (s.approval < needs(r)) return { ok: false, reason: `Needs ${needs(r)}% approval to get through parliament`, needs: needs(r) };
+    s.approval = clamp(s.approval - r.cost * 1.5, 5, 90);   // every big change upsets someone
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
     if (!r.repeat) s.flags['done_' + id] = s.year + ' Q' + s.q;
@@ -482,7 +486,7 @@
     if (e.set) for (const k in e.set) s[k] = e.set[k];
     if (e.flags) Object.assign(s.flags, e.flags);
     if (e.mods) e.mods.forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
-    if (e.pc) s.politicalCapital = clamp(s.politicalCapital + e.pc, 0, 10);
+    if (e.pc) s.approval = clamp(s.approval + e.pc * 1.5, 5, 90);
   }
 
   function drawEvent(s) {
@@ -739,6 +743,6 @@
     let c = 0; for (const k in changes) c += dialCost(s, k, s[k], changes[k]); return c;
   }
 
-  return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy,
+  return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
            save, load, score, DIALS, REFORMS, EVENTS, rng, taylor };
 });

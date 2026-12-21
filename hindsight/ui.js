@@ -122,9 +122,7 @@
     const a = $('approval');
     countUp(a, v => Math.round(v) + '%', shownVal._appr, g.approval); shownVal._appr = g.approval;
     a.className = lastApproval == null ? '' : g.approval > lastApproval + 0.5 ? 'up' : g.approval < lastApproval - 0.5 ? 'down' : '';
-    const pcLeft = Math.floor(g.politicalCapital - H.costOf(g, draft));
-    $('pc').textContent = '●'.repeat(Math.max(0, pcLeft)) + '○'.repeat(Math.max(0, 10 - Math.max(0, pcLeft)));
-    $('pc').setAttribute('aria-label', Math.max(0, pcLeft) + ' of 10');
+    renderPips();
     if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
     countUp($('score'), v => String(Math.round(v)), shownVal._score, last.score); shownVal._score = last.score;
@@ -344,10 +342,10 @@
 
   // ---------- levers ----------
   const DIAL_HELP = {
-    cash: s => s.cbIndependent ? 'The independent Reserve Bank sets this. Overriding it costs capital and trust.' : 'You set this yourself. Markets know it.',
-    taxRate: () => 'Raising it costs political capital.',
-    govSpend: () => 'Cutting it costs political capital.',
-    transfers: () => 'JobSeeker, pensions and family payments. Cuts cost capital.',
+    cash: s => s.cbIndependent ? 'The independent Reserve Bank sets this. Overriding it costs the bank\'s credibility with markets.' : 'You set this yourself. Markets know it.',
+    taxRate: () => 'Raising it costs approval.',
+    govSpend: () => 'Cutting it costs approval.',
+    transfers: () => 'JobSeeker, pensions and family payments. Cuts cost approval.',
     tariff: () => 'Taxes on imports.'
   };
   function renderDials() {
@@ -372,16 +370,20 @@
     });
   }
   function fmtDial(key, v) { return key === 'cash' ? pct(v, 2) : key === 'tariff' ? Math.round(v) + '%' : pct(v); }
+  // what parliament will let through at your approval (after the moves you've lined up)
+  const support = () => g.approval - H.costOf(g, draft);
   function renderPips() {
-    const pcLeft = Math.floor(g.politicalCapital - H.costOf(g, draft));
-    $('pc').textContent = '●'.repeat(Math.max(0, pcLeft)) + '○'.repeat(Math.max(0, 10 - Math.max(0, pcLeft)));
+    const a = support();
+    $('pc').textContent = a >= 45 ? 'Big reforms pass' : a >= 38 ? 'Medium reforms only' : a >= 30 ? 'Small reforms only' : 'Nothing gets through';
+    $('pc').className = a >= 45 ? '' : 'warn';
   }
   function renderCost() {
     const cost = H.costOf(g, draft);
     const n = Object.keys(draft).length;
-    const short = cost > g.politicalCapital;
-    $('costNote').textContent = g.gameOver ? '' : short ? `Those moves need ${cost} political capital and you have ${Math.floor(g.politicalCapital)}.` :
-      n ? `${n} change${n > 1 ? 's' : ''} ready, costing ${cost} political capital.` : 'Capital refills each quarter, faster when you\'re popular.';
+    const short = false;
+    $('costNote').textContent = g.gameOver ? '' :
+      n ? `${n} change${n > 1 ? 's' : ''} ready.` + (cost ? ` Voters won't like it: about ${cost} point${cost > 1 ? 's' : ''} off your approval.` : ' Nobody will march over this.') :
+      'Move any lever you like. Tax rises and cuts cost approval; big reforms need enough support to pass.';
     $('btnNext').disabled = short || !!g.pending || !!g.gameOver;
     $('btnYear').disabled = short || !!g.pending || !!g.gameOver;
   }
@@ -392,12 +394,12 @@
     H.REFORMS.forEach(r => {
       const done = g.flags['done_' + r.id];
       if (!done && !avail.includes(r.id)) return;
-      const spare = g.politicalCapital - H.costOf(g, draft);
+      const need = H.needs(r), short = support() < need;
       const li = el('li', {}, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }));
       if (done) li.append(el('span', { class: 'done', text: 'Done ' + done }));
       else {
-        const b = el('button', { text: `Do it · ${r.cost}●`, onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); } });
-        b.disabled = r.cost > spare || !!g.gameOver || !!g.pending;
+        const b = el('button', { text: `Do it · ${need}%`, title: short ? `Needs ${need}% approval to get through parliament` : `Needs ${need}% approval. Costs about ${Math.round(r.cost * 1.5)} points of approval.`, onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); } });
+        b.disabled = short || !!g.gameOver || !!g.pending;
         li.append(b);
       }
       box.append(li);
@@ -507,7 +509,7 @@
       ['ledger', "These are the ten numbers that matter: jobs, prices, interest rates, growth, the dollar, the current account, debt, homes, inequality and emissions. Fixing one usually hurts another. Hover any sheet to read an exact quarter, and press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened, so you can see how you compare." : '')],
       ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
       ['orders', "These are your levers: tax, spending, welfare and tariffs. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
-      ['tagCapital', "Every unpopular move costs political capital. You get some back each quarter, and more when people like you."],
+      ['tagCapital', "You can pull any lever whenever you like, but tax rises and cuts cost approval. Big reforms need enough support to get through parliament, so this shows what you can pass right now. You can be unpopular and still run a good economy. That trade-off is yours."],
       ['reforms', "Reforms are the big moves, like a carbon price or zoning reform. They take years to pay off, so don't leave them too late."],
       ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
       ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. Good luck, Treasurer."]
