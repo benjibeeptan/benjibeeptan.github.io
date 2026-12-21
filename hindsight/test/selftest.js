@@ -1,0 +1,150 @@
+// Self-tests for the Hindsight engine. Run: node selftest.js
+const H = require('../engine.js');
+const { STARTS } = require('../starts.js');
+let fails = 0;
+const ok = (cond, msg) => { console.log((cond ? '  pass ' : '  FAIL ') + msg); if (!cond) fails++; };
+const max = (a, k) => Math.max(...a.map(h => h[k]));
+const min = (a, k) => Math.min(...a.map(h => h[k]));
+const at = (s, y, q) => s.history.find(h => h.year === y && h.q === q);
+const noElections = s => { s.regime = 'test'; return s; };
+
+// A plain lab country with no random events, for clean experiments.
+const LAB = { id: 'lab', decks: [], state: { name: 'Lab', year: 2000, q: 1, endYear: 2012 } };
+function lab(patch = {}, seed = 3) {
+  const s = noElections(H.newGame(LAB, { seed }));
+  Object.assign(s, patch);
+  return s;
+}
+function run(s, n, each) { for (let i = 0; i < n && !s.gameOver; i++) { if (each) each(s, i); H.step(s); if (s.pending) H.choose(s, 0); } return s; }
+function avg(nSeeds, make) { // average a path over seeds to wash out noise
+  const runs = Array.from({ length: nSeeds }, (_, i) => make(i + 1).history);
+  return runs[0].map((_, j) => {
+    const o = {}; for (const k in runs[0][j]) o[k] = runs.reduce((a, r) => a + r[j][k], 0) / nSeeds; return o;
+  });
+}
+
+console.log('\n1. Quiet world: a lab country left alone stays near balance');
+{
+  const h = avg(20, seed => run(lab({}, seed), 48));
+  const last = h.slice(-8);
+  ok(Math.abs(last.reduce((a, x) => a + x.inflation, 0) / 8 - 2.5) < 0.8, 'inflation settles near the 2.5% target');
+  ok(Math.abs(last.reduce((a, x) => a + x.unemployment, 0) / 8 - 4.8) < 0.8, 'unemployment settles near the natural rate');
+  ok(Math.abs(last.reduce((a, x) => a + x.gap, 0) / 8) < 1, 'output gap averages near zero');
+}
+
+console.log('\n2. Levers move things the right way (20-seed averages, 8 quarters on)');
+{
+  const base = avg(20, s => run(lab({}, s), 12));
+  const tight = avg(20, s => { const g = lab({ cbIndependent: false }, s); g.cash = 6; return run(g, 12, x => { x.cash = 6; }); });
+  const loose = avg(20, s => run(lab({ govSpend: 23 }, s), 12));
+  const taxUp = avg(20, s => run(lab({ taxRate: 31 }, s), 12));
+  const q = 8;
+  ok(tight[q].inflation < base[q].inflation - 0.3, `higher cash rate lowers inflation (${tight[q].inflation.toFixed(2)} vs ${base[q].inflation.toFixed(2)})`);
+  ok(tight[q].unemployment > base[q].unemployment + 0.2, 'higher cash rate raises unemployment');
+  ok(tight[q].fx > base[q].fx + 3, 'higher cash rate lifts the currency');
+  ok(loose[q].gap > base[q].gap + 0.5, 'more spending lifts output');
+  ok(loose[q].debt > base[q].debt + 2, 'more spending adds to debt');
+  ok(taxUp[q].gap < base[q].gap && taxUp[q].debt < base[q].debt, 'higher taxes cool output and cut debt');
+}
+
+console.log('\n3. 1973 oil shock: stagflation, worse when nobody trusts the central bank');
+{
+  const shock = (cred, independent) => avg(20, seed => {
+    const s = lab({ credibility: cred, cbIndependent: independent, cash: 5, inflation: 4, expInflation: 4 }, seed);
+    s.scripted = [{ id: 'oil73', year: 2000, q: 2 }]; s.decks = [];
+    return run(s, 20, x => { if (!independent) x.cash = 5; });
+  });
+  const lowTrust = shock(0.15, false), highTrust = shock(0.8, true);
+  ok(max(lowTrust, 'inflationYoY') > 7, `inflation jumps (peak ${max(lowTrust, 'inflationYoY').toFixed(1)}%)`);
+  ok(max(lowTrust, 'unemployment') > 5.3, `unemployment rises too (peak ${max(lowTrust, 'unemployment').toFixed(1)}%)`);
+  ok(lowTrust[16].inflation > highTrust[16].inflation + 1, `inflation sticks with low trust (${lowTrust[16].inflation.toFixed(1)} vs ${highTrust[16].inflation.toFixed(1)} after 4 years)`);
+}
+
+console.log('\n4. 2008 global financial crisis: rate cuts and stimulus soften the blow');
+{
+  const gfc = (stim) => avg(20, seed => {
+    const s = lab({ cash: 7, commodityShare: 0.35 }, seed);
+    s.scripted = [{ id: 'gfc', year: 2000, q: 3 }];
+    return run(s, 16, (x, i) => { if (stim && i === 3) { x.mods.push({ key: 'govSpend', add: 2.5, quarters: 6, delay: 0 }); } });
+  });
+  const none = gfc(false), stim = gfc(true);
+  ok(max(none, 'unemployment') - none[0].unemployment > 0.8, `unemployment rises (+${(max(none, 'unemployment') - none[0].unemployment).toFixed(1)} pts)`);
+  ok(min(none, 'cash') < 4.5, `central bank cuts hard (low ${min(none, 'cash').toFixed(2)}%)`);
+  ok(min(none, 'fx') < 93, `currency falls (low ${min(none, 'fx').toFixed(0)})`);
+  ok(max(stim, 'unemployment') < max(none, 'unemployment'), `stimulus lowers the unemployment peak (${max(stim, 'unemployment').toFixed(1)} vs ${max(none, 'unemployment').toFixed(1)})`);
+}
+
+console.log('\n5. COVID replay (Australia 2020) against what really happened');
+{
+  const g = STARTS.find(x => x.id === 'aus2020');
+  const play = (choice) => avg(20, seed => {
+    const s = noElections(H.newGame(g, { seed }));
+    s.decks = ['history']; s.endYear = 2025;
+    return H.fastForward(s, 30, (st, p) => p.id === 'covid' ? choice : 0);
+  });
+  const full = play(0), tight = play(2);
+  const q2 = full.findIndex(h => h.year === 2020 && h.q === 2);
+  ok(full[q2].gdpGrowth < -15, `output collapses in mid 2020 (${full[q2].gdpGrowth.toFixed(0)}% annualised; real: about -25%)`);
+  ok(max(full, 'unemployment') > 6 && max(full, 'unemployment') < 8.5, `unemployment peaks near the real 7% (${max(full, 'unemployment').toFixed(1)}%)`);
+  ok(max(tight, 'unemployment') > max(full, 'unemployment'), `no JobKeeper means more unemployment (${max(tight, 'unemployment').toFixed(1)}%)`);
+  const y22 = full.filter(h => h.year === 2022);
+  ok(max(y22, 'inflationYoY') > 4, `inflation surge in 2022 (peak ${max(y22, 'inflationYoY').toFixed(1)}%; real 7.8%)`);
+  ok(min(y22, 'unemployment') < 4.8, `jobs boom by 2022 (low ${min(y22, 'unemployment').toFixed(1)}%; real 3.5%)`);
+  ok(full.find(h => h.year === 2021).debt > 35, 'debt jumps after COVID spending');
+  ok(min(full.filter(h => h.year === 2020), 'cash') < 0.3, 'cash rate cut to the floor in 2020');
+}
+
+console.log('\n6. Long runs to 2040 stay sane (40 seeds, both starts, no elections)');
+for (const id of ['aus2020', 'today']) {
+  const g = STARTS.find(x => x.id === id);
+  let bad = 0, crashes = 0, scores = [], debts = [], events = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = noElections(H.newGame(g, { seed }));
+    try { H.fastForward(s, 120, () => 0); } catch (e) { crashes++; console.log(e); continue; }
+    const h = s.history;
+    if (h.some(x => Object.values(x).some(v => typeof v === 'number' && !isFinite(v)))) bad++;
+    if (max(h, 'unemployment') > 20 || max(h, 'inflationYoY') > 25 || min(h, 'inflationYoY') < -5) bad++;
+    scores.push(s.gameOver ? s.gameOver.score : 0); debts.push(h[h.length - 1].debt);
+    events += s.log.filter(l => l.event).length;
+  }
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  ok(crashes === 0, `${id}: no crashes`);
+  ok(bad === 0, `${id}: no runaway numbers (${bad} bad runs)`);
+  ok(scores.every(x => x > 0), `${id}: every run reaches 2040`);
+  console.log(`       score avg ${mean(scores).toFixed(1)} (min ${Math.min(...scores).toFixed(0)}, max ${Math.max(...scores).toFixed(0)}), end debt avg ${mean(debts).toFixed(0)}% of GDP, ${(events / 40).toFixed(1)} events a game`);
+}
+
+console.log('\n7. Elections: a do-nothing leader usually loses, a sensible one can last');
+{
+  const g = STARTS.find(x => x.id === 'today');
+  let passiveSurvive = 0, smartSurvive = 0, smartTerms = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const p = H.newGame(g, { seed }); H.fastForward(p, 120, () => 0);
+    if (p.gameOver.title === 'Made it') passiveSurvive++;
+    const s = H.newGame(g, { seed });
+    while (!s.gameOver) {
+      // a sensible player: housing reform, accord, infrastructure, ease spending before elections
+      for (const id of ['housing', 'wages-accord', 'infra', 'renewables', 'education'])
+        if (s.politicalCapital >= 4 && H.availableReforms(s).some(r => r.id === id)) H.enact(s, id);
+      if (s.debt > 55 && s.politicalCapital > 6) H.setDial(s, 'taxRate', s.taxRate + 0.5);
+      H.step(s); if (s.pending) H.choose(s, 0);
+    }
+    if (s.gameOver.title === 'Made it') smartSurvive++;
+    smartTerms += s.log.filter(l => /Re-elected/.test(l.text)).length;
+  }
+  console.log(`       do-nothing reaches 2040: ${passiveSurvive}/40, sensible player: ${smartSurvive}/40 (avg ${(smartTerms / 40).toFixed(1)} wins)`);
+  ok(smartSurvive >= passiveSurvive, 'a sensible player does at least as well');
+  ok(smartSurvive > 0 && smartSurvive < 40, 'surviving to 2040 is possible but not guaranteed');
+}
+
+console.log('\n8. Saves round-trip exactly');
+{
+  const g = STARTS.find(x => x.id === 'today');
+  const a = H.newGame(g, { seed: 11 }); H.fastForward(a, 10, () => 0);
+  const b = H.load(H.save(a));
+  H.fastForward(a, 20, () => 1); H.fastForward(b, 20, () => 1);
+  ok(JSON.stringify(a.history) === JSON.stringify(b.history), 'a loaded save replays the same future');
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
+process.exit(fails ? 1 : 0);

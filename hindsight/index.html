@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hindsight: run a country's economy to 2040</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A strategy game about running an economy. Start in 2020 or today, set the levers, ride out the shocks and see how you compare with what really happened.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232232d6'/%3E%3Cpath d='M6 22 L12 15 L17 19 L26 9' stroke='%23ff7a5c' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- start screen -->
+<main id="start" class="start">
+  <header class="band">
+    <div class="wrap bandrow">
+      <a class="brand" href="/">Benji Tan</a>
+      <span class="bandnote">v1 preview</span>
+    </div>
+  </header>
+  <div class="wrap starthero">
+    <p class="scrib" aria-hidden="true">you're in charge now</p>
+    <h1>Hindsight</h1>
+    <p class="lede">Run a country's economy, one quarter at a time, out to <span class="hl">2040</span>. Set interest rates, taxes and welfare, push through reforms, and deal with whatever the world throws at you. Win elections or get thrown out.</p>
+    <div id="continue" class="continue" hidden>
+      <button class="btn" id="btnContinue">Continue your game</button>
+      <span id="continueInfo" class="soft"></span>
+    </div>
+    <ol class="starts" id="startList"></ol>
+    <p class="soft small">Coming next: China in 1978, the US in 1979, and building your own nation from scratch.</p>
+  </div>
+</main>
+
+<!-- game screen -->
+<div id="game" class="game" hidden>
+  <header class="band gameband">
+    <div class="bandrow">
+      <button class="brand linkish" id="btnHome" title="Back to the start screen">Hindsight</button>
+      <div class="when"><span id="country"></span><b id="date"></b></div>
+      <div class="stat"><span>Approval</span><b id="approval"></b></div>
+      <div class="stat"><span>Political capital</span><b id="pc" class="pips"></b></div>
+      <div class="stat"><span id="electionLabel">Next election</span><b id="election"></b></div>
+      <div class="stat"><span>Living standards</span><b id="score"></b></div>
+    </div>
+  </header>
+
+  <div class="board">
+    <!-- left: briefing -->
+    <section class="col brief" aria-label="Briefing">
+      <div id="event" class="event" hidden>
+        <p class="scrib">breaking</p>
+        <h2 id="eventTitle"></h2>
+        <p id="eventText"></p>
+        <div id="eventChoices" class="choices"></div>
+      </div>
+      <div id="briefBody">
+        <h2 class="colh">This quarter</h2>
+        <p id="summary" class="summary"></p>
+        <h3 class="subh">Your advisers</h3>
+        <ul id="advisers" class="advisers"></ul>
+        <h3 class="subh">News</h3>
+        <ul id="news" class="news"></ul>
+      </div>
+    </section>
+
+    <!-- middle: charts -->
+    <section class="col charts" aria-label="The economy">
+      <div class="chartsgrid" id="charts"></div>
+      <p class="legend soft small" id="legend"></p>
+    </section>
+
+    <!-- right: levers -->
+    <section class="col levers" aria-label="Your moves">
+      <h2 class="colh">Your moves</h2>
+      <div id="dials" class="dials"></div>
+      <h3 class="subh">Reforms <span class="soft small">(take effect over time)</span></h3>
+      <ul id="reforms" class="reforms"></ul>
+      <div class="go">
+        <p id="costNote" class="costnote soft small"></p>
+        <div class="gobtns">
+          <button class="btn" id="btnNext">Next quarter</button>
+          <button class="btn ghost" id="btnYear">Skip a year</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="ending" class="ending" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="endcard">
+      <p class="scrib" id="endScrib"></p>
+      <h2 id="endTitle"></h2>
+      <p id="endText" class="lede"></p>
+      <div id="endStats" class="endstats"></div>
+      <div id="endHistory"></div>
+      <div class="gobtns">
+        <button class="btn" id="btnShare">Copy my result</button>
+        <button class="btn ghost" id="btnAgain">Play again</button>
+        <button class="btn ghost" id="btnLook">Look at the charts</button>
+      </div>
+      <p id="shareNote" class="soft small" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script src="starts.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
