@@ -113,64 +113,115 @@ aside{display:grid;gap:12px;align-content:start}
 #report textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border:2px solid #14211b33;border-radius:4px;padding:8px}
 .note{font-size:14px;color:var(--dust);grid-column:1/-1;max-width:80ch}
 .warn{background:var(--coral);color:#1b0d08;padding:10px 14px;border-radius:4px;font-weight:600;margin-bottom:12px}
+
+/* ---- one-screen dashboard layout (22 Dec) ---- */
+header{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px clamp(12px,2vw,28px)}
+header h1{font-size:clamp(26px,3vw,38px)}
+header .controls{margin:0;flex:1 1 auto}
+.hstat{display:flex;flex-direction:column;gap:2px;color:var(--dust);font-size:13px;text-align:right;margin-left:auto;min-width:min(100%,300px)}
+.note{font-size:12px!important;max-width:none!important}
+.big{padding:10px 22px;min-height:46px;font-size:17px}
+.tog{padding:6px 12px;min-height:40px;font-size:15px}
+.sel{display:inline-flex;align-items:center;gap:6px}
+.sel select{font:inherit;background:transparent;color:inherit;border:0}
+.sel option{color:#111}
+main.dash{max-width:none;padding:0 clamp(12px,2vw,28px) 24px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.warn{grid-column:1/-1;margin:0}
+.left,.right{display:flex;flex-direction:column;gap:10px;min-height:0}
+.roomwrap{position:relative}
+#room{margin:0}
+#coach{position:absolute;left:12px;right:12px;bottom:10px;margin:0;min-height:0;font-size:clamp(17px,1.6vw,22px);text-align:center;pointer-events:none}
+#coach:not(:empty){background:#152820e6;border-radius:6px;padding:6px 12px}
+.roombar{margin:0}
+.meters{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.meters .m{padding:8px 10px}
+.meters .m h2{font-size:13px}
+.meters .m .v{font-size:26px}
+.meters .m .v small{font-size:12px}
+.meters .m .n{font-size:12px;line-height:1.3}
+.right #tx,.right #tp{flex:1 1 auto;max-height:none;min-height:200px;margin:0}
+.right .row{margin:0}
+#report{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+#report[hidden]{display:none}
+#report .grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 10px}
+#report .grid b{font-size:22px}
+#report .row{display:flex;flex-wrap:wrap;gap:6px}
+#report .small{font-size:14px;margin:0 0 6px}
+#report details{margin-top:8px}
+#notes{grid-template-columns:minmax(0,1fr);margin:0}
+@media(min-width:1000px){
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  main.dash{flex:1 1 auto;min-height:0;width:100%;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .left{grid-column:1;grid-row:2;overflow:hidden}
+  .right{grid-column:2;grid-row:2;overflow:hidden}
+  .note{grid-row:3;grid-column:1/-1;margin:0}
+  .roomwrap{flex:1 1 auto;min-height:0;display:flex;justify-content:center}
+  #room{height:100%;width:auto;max-width:100%}
+  #report{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:auto;align-content:start}
+  .dash:has(#report:not([hidden])) .left{display:none}
+  #report .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}.hstat{text-align:left}#report .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
   <h1>Tough Crowd</h1>
-  <p>Listening lab. Talk for two minutes about anything, then copy the results back to Claude so we can tune what it hears.</p>
+  <div class="controls">
+    <button id="go" class="big">Start talking</button>
+    <button id="tTx" class="tog" aria-pressed="true" title="Shortcut: T">Transcript</button>
+    <button id="tTp" class="tog" aria-pressed="false" title="Shortcut: P">Teleprompter</button>
+    <button id="tCrowd" class="tog" aria-pressed="true" title="Shortcut: R">Crowd</button>
+    <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
+    <label class="tog sel">Target <select id="target"><option value="0">none</option><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label>
+  </div>
+  <div class="hstat"><span id="status">Uses your microphone. Nothing is uploaded or saved.</span><span id="srs">Speech-to-text: off</span></div>
 </header>
 
-<main>
-  <section class="stage" aria-label="Practice">
-    <div id="warn" class="warn" hidden></div>
-    <div class="controls">
-      <button id="go" class="big">Start talking</button>
-      <button id="tTx" class="tog" aria-pressed="true" title="Shortcut: T">Transcript</button>
-      <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
-      <button id="tTp" class="tog" aria-pressed="false" title="Shortcut: P">Teleprompter</button>
-      <button id="tCrowd" class="tog" aria-pressed="true" title="Shortcut: R">Crowd</button>
-      <label class="tog" style="display:inline-flex;align-items:center;gap:6px">Target <select id="target" style="font:inherit;background:transparent;color:inherit;border:0"><option value="0">none</option><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label>
-      <span id="status" class="status">Uses your microphone. Nothing is uploaded or saved.</span>
+<main class="dash">
+  <div id="warn" class="warn" hidden></div>
+  <section class="left" aria-label="The room">
+    <div class="roomwrap">
+      <svg id="room" role="img" aria-label="A classroom of eight people reacting to your speech"></svg>
+      <div id="coach" aria-live="polite"></div>
     </div>
-    <div id="srs" class="status" style="margin:-4px 0 6px">Speech-to-text: off</div>
+    <div id="roomBar" class="roombar"><span>Room</span><div class="bar"><i id="roomFill" style="width:80%"></i></div><span id="roomPct">80%</span></div>
+    <aside class="meters" aria-label="Live measurements">
+      <div class="m"><h2>Pace</h2><div class="v" id="wpm">0<small>wpm</small></div><div class="bar"><span class="zone" style="left:43%;width:14%"></span><i id="wpmBar"></i></div><div class="n" id="wpmN">Aim for 130 to 170</div></div>
+      <div class="m"><h2>Volume</h2><div class="v" id="vol">–<small>dB</small></div><div class="bar"><i id="volBar"></i><b id="volBase" style="left:0"></b></div><div class="n" id="volN">Yellow line: your normal</div></div>
+      <div class="m"><h2>Pitch range</h2><div class="v" id="pr">–<small>st</small></div><div class="n" id="prN">Under 3 sounds flat</div></div>
+      <div class="m"><h2>Pauses</h2><div class="v" id="pz">0<small>good</small> <span id="pzMid">0</span><small>mid</small></div><div class="n">After a thought vs mid-sentence</div></div>
+      <div class="m"><h2>Fillers</h2><div class="v" id="fl">0<small>heard</small> <span id="flS" hidden>0</span></div><div class="n" id="flN">"like", "basically", "you know"</div></div>
+    </aside>
+  </section>
+
+  <section class="right" aria-label="Your words">
     <div id="scriptBox" hidden>
       <label for="script">Paste your script</label>
       <textarea id="script" placeholder="Paste or type your speech here. Line breaks are kept."></textarea>
-      <div class="row"><button id="scriptDone" class="tog">Use this script</button><span class="status">The highlight follows your voice. Going off script is fine; it picks you up again when you come back to it.</span></div>
+      <div class="row"><button id="scriptDone" class="tog">Use this script</button><span class="status">The highlight follows your voice. Go off script any time; it picks you up when you come back.</span></div>
     </div>
-    <svg id="room" role="img" aria-label="A classroom of eight people reacting to your speech"></svg>
-    <div id="roomBar" class="roombar"><span>Room</span><div class="bar"><i id="roomFill" style="width:80%"></i></div><span id="roomPct">80%</span></div>
-    <div id="coach" aria-live="polite"></div>
-    <div id="tpWrap" hidden><div id="tp" aria-label="Teleprompter"></div><div class="row" style="margin:-4px 0 12px"><button id="editScript" class="tog">Edit script</button><span id="tpInfo" class="status"></span></div></div>
-    <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here. Try a few deliberate "um"s so we can see if it catches them.</p></div>
+    <div id="tpWrap" hidden><div id="tp" aria-label="Teleprompter"></div><div class="row"><button id="editScript" class="tog">Edit script</button><span id="tpInfo" class="status"></span></div></div>
+    <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here.</p></div>
     <div id="txoff" class="txoff" hidden>Transcript hidden. Press T to show it.</div>
   </section>
 
-  <aside aria-label="Live measurements">
-    <div class="m"><h2>Pace</h2><div class="v" id="wpm">0<small>words / min</small></div><div class="bar"><span class="zone" style="left:43%;width:14%"></span><i id="wpmBar"></i></div><div class="n" id="wpmN">Coaching range is roughly 130 to 170 for a room.</div></div>
-    <div class="m"><h2>Volume</h2><div class="v" id="vol">–<small>dB</small></div><div class="bar"><i id="volBar"></i><b id="volBase" style="left:0"></b></div><div class="n" id="volN">The yellow line is your normal level, set as you start.</div></div>
-    <div class="m"><h2>Pitch range, last 10 seconds</h2><div class="v" id="pr">–<small>semitones</small></div><div class="n" id="prN">Under 3 sounds flat. Moving your voice raises it.</div></div>
-    <div class="m"><h2>Pauses</h2><div class="v" id="pz">0<small>good</small> <span id="pzMid">0</span><small>mid-sentence</small></div><div class="n">Green: after a thought. Amber: in the middle of one.</div></div>
-    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard</small> <span id="flS" hidden>0</span></div><div class="n" id="flN">Counts fillers the transcript catches, like "like", "basically" and "you know". Ums and uhs aren't counted yet.</div></div>
-  </aside>
-
   <section id="report" hidden aria-label="Results">
-    <h2>Run finished</h2>
-    <div class="grid" id="sum"></div>
-    <div id="notes"></div>
-    <div id="tl" aria-label="How engaged the room was, second by second"></div>
-    <p class="tlcap" id="tlcap"></p>
-    <audio id="play" controls></audio>
-    <p style="margin:0 0 6px">Click any word in the transcript to hear that moment.</p>
-    <button id="copy">Copy results for Claude</button>
-    <button id="copyTx">Copy transcript</button>
-    <button id="again">Go again</button>
-    <textarea id="out" readonly aria-label="Results text"></textarea>
+    <div class="rleft">
+      <h2>Run finished</h2>
+      <div class="row"><button id="again">Go again</button><button id="copyTx">Copy transcript</button><button id="copy">Copy results for Claude</button></div>
+      <div class="grid" id="sum"></div>
+      <div id="tl" aria-label="How engaged the room was, second by second"></div>
+      <p class="tlcap" id="tlcap"></p>
+      <audio id="play" controls></audio>
+      <p class="small">Click any word in the transcript to hear that moment.</p>
+      <details><summary>Full results</summary><textarea id="out" readonly aria-label="Results text"></textarea></details>
+    </div>
+    <div class="rright"><div id="notes"></div></div>
   </section>
 
-  <p class="note">Works best in Chrome or Safari, including on iPhone. Firefox can measure volume, pitch and pauses but can't show words. Chrome may send audio to Google to turn it into words; the measurements run on your device.</p>
+  <p class="note">Works best in Chrome or Safari, including on iPhone. Firefox measures volume, pitch and pauses but can't show words. Chrome may send audio to Google to turn it into words; everything else runs on your device.</p>
 </main>
 
 <script src="detector.js"></script>
@@ -651,8 +702,7 @@ function report(){
     [words,'words heard'],
     [Math.round(words*60/talk),'average words / min'],
     [S.goodPauses+' / '+S.midPauses,'pauses: good / mid-sentence'],
-    [hard.length,'fillers heard as words'],
-    [S.soundFillers.length,'possible ums by sound'],
+    [hard.length+soft.length,'filler words'],
     [range.toFixed(1),'pitch range (semitones)'],
     [vVar.toFixed(0)+' dB','volume variation']
   ];
