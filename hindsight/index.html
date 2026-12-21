@@ -25,13 +25,15 @@
     <p class="fileno">Department of the Treasury · Appointment file</p>
     <h1>Hindsight</h1>
     <p class="lede">You have just been made Treasurer. From your office window you can see one ordinary street. Everything you decide shows up there, one quarter at a time, out to 2040.</p>
-    <div id="continue" class="continue" hidden>
-      <button class="stampbtn" id="btnContinue">Continue</button>
-      <span id="continueInfo"></span>
-    </div>
+    <div id="continue" class="continue" hidden></div>
     <p class="pick">Choose your file:</p>
     <ul class="folders" id="startList"></ul>
-    <p class="fine">Coming next: China in 1978, the United States in 1979, and a nation you build yourself. A game by <a href="/">Benji Tan</a>. Street effects use pixelfx (MIT).</p>
+    <p class="loadrow">
+      <label class="plainbtn filebtn">Load a save file<input type="file" id="fileSave" accept=".json,application/json"></label>
+      <button class="plainbtn soundbtn" type="button">Sound on</button>
+    </p>
+    <p class="fine" id="loadNote" aria-live="polite"></p>
+    <p class="fine">Built around the NSW HSC Economics syllabus: every chart and lever has a ? note. Coming next: China in 1978, the United States in 1979, and a nation you build yourself. A game by <a href="/">Benji Tan</a>. Street effects use pixelfx (MIT).</p>
   </div>
 </main>
 
@@ -44,6 +46,8 @@
     <div class="tag" id="tagCapital"><span>Political capital</span><b id="pc" class="pips"></b></div>
     <div class="tag" id="tagElection"><span id="electionLabel">Next election</span><b id="election"></b></div>
     <div class="tag" id="tagScore"><span>Living standards</span><b id="score"></b></div>
+    <button class="topbtn soundbtn" type="button">Sound on</button>
+    <button class="topbtn" id="btnExport" type="button" title="Download this game as a file">Save file</button>
     <button class="helpbtn" id="btnTour" title="Walk me through it again">?</button>
   </header>
 
@@ -101,6 +105,14 @@
 
   <div class="stampfx" id="stampfx" aria-hidden="true">Approved</div>
 
+  <aside class="note" id="note" hidden role="dialog" aria-labelledby="noteTitle">
+    <p class="memohead">Study note</p>
+    <h2 id="noteTitle"></h2>
+    <p id="noteText"></p>
+    <p class="notesyl" id="noteSyl"></p>
+    <button class="plainbtn" id="noteClose" type="button">Close</button>
+  </aside>
+
   <!-- the walkthrough -->
   <div class="tour" id="tour" hidden role="dialog" aria-labelledby="tourWho">
     <div class="tourbox">
@@ -137,6 +149,8 @@
 </div>
 
 <script src="pfx.js"></script>
+<script src="sound.js"></script>
+<script src="notes.js"></script>
 <script src="street.js"></script>
 <script src="engine.js"></script>
 <script src="starts.js"></script>

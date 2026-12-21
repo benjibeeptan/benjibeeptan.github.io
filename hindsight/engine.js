@@ -47,6 +47,7 @@
     // trade and resources
     floating: true, fx: 100, worldRate: 3, worldGap: 0, tot: 100,
     commodityShare: 0.3, importShare: 0.22, tariff: 3,
+    tradeBal: 0, nfl: 40, cab: -1, usdPer100: 0.69, usd: 0.69,          // trade balance and current account (% of GDP), net foreign liabilities
     // people and planet
     housePrice: 100, realWage: 100, inequality: 33, emissions: 100,
     carbonIntensity: 1, renewables: 30,
@@ -154,7 +155,7 @@
       blurb: 'Unions hold back pay claims in return for a social wage. Inflation cools without a recession.',
       now: s => { s.flags.accord = true; s.expInflation -= 1; },
       mods: [{ key: 'transfers', per: 0.1, quarters: 8 }] },
-    { id: 'labour-dereg', area: 'Jobs', name: 'Loosen labour laws', cost: 3,
+    { id: 'labour-dereg', area: 'Jobs', name: 'Enterprise bargaining (looser labour laws)', cost: 3,
       when: s => !s.flags.labourDereg,
       blurb: 'Easier to hire and fire. More jobs over time, weaker pay for the bottom.',
       now: s => { s.flags.labourDereg = true; s.temp.approval -= 5; },
@@ -208,6 +209,30 @@
       blurb: 'Fewer arrivals. Rents ease, labour shortages bite.',
       now: s => { s.popGrowth -= 0.5; s.temp.approval += 1; },
       mods: [{ key: 'housePriceDrift', per: -0.2, quarters: 4 }, { key: 'nairu', per: -0.03, quarters: 4 }] },
+    { id: 'gst', area: 'Tax', name: 'Introduce a GST', cost: 3,
+      when: s => !s.flags.gst,
+      blurb: 'A broad tax on spending, with income tax cuts and extra welfare to soften it. Prices jump once, and the tax system wastes less.',
+      now: s => { s.flags.gst = true; s.taxRate += 1.2; s.transfers += 0.5; s.temp.supply += 2.5; s.temp.approval -= 6; },
+      mods: [{ key: 'productivity', per: 0.02, quarters: 12, delay: 2 }] },
+    { id: 'competition', area: 'Markets', name: 'National competition policy', cost: 2,
+      when: s => !s.flags.competition,
+      blurb: 'Open protected industries (power, ports, telcos) to competition. Lower prices and faster productivity over a decade.',
+      now: s => { s.flags.competition = true; s.expInflation -= 0.2; s.temp.approval -= 1; },
+      mods: [{ key: 'productivity', per: 0.03, quarters: 16, delay: 2 }] },
+    { id: 'qe', area: 'Money', name: 'Quantitative easing', cost: 1,
+      when: s => s.cash <= 0.5 && s.gap < -1 && !s.flags.qe,
+      blurb: 'The cash rate is at the floor, so the central bank buys government bonds instead. Cheaper loans and a lower dollar, and asset prices rise.',
+      now: s => { s.flags.qe = true; s.debtRate -= 0.6; s.temp.demand += 0.9; s.temp.fxPrem -= 4; },
+      mods: [{ key: 'housePriceDrift', per: 0.12, quarters: 6 }] },
+    { id: 'defend-dollar', area: 'Money', name: 'Defend the dollar', cost: 1, repeat: true,
+      when: s => s.fx < 88,
+      blurb: 'The central bank sells its foreign reserves to buy your currency. It slows a crash, for a while.',
+      now: s => { s.temp.fxPrem += 6; s.credibility = Math.min(0.95, s.credibility + 0.02); } },
+    { id: 'firb', area: 'Markets', name: 'Tighten foreign investment rules', cost: 1,
+      when: s => !s.flags.firb,
+      blurb: 'Fewer foreign buyers for homes and farms. Less pressure on house prices, less capital coming in to build things.',
+      now: s => { s.flags.firb = true; s.temp.fxPrem -= 2; s.temp.approval += 2; },
+      mods: [{ key: 'housePriceDrift', per: -0.1, quarters: 8 }, { key: 'productivity', per: -0.01, quarters: 8 }] },
     { id: 'sovereign-fund', area: 'Trade', name: 'Sovereign wealth fund', cost: 2,
       when: s => s.commodityShare > 0.2 && !s.flags.fund,
       blurb: 'Bank part of resource revenue. Steadier currency, a nest egg for later.',
@@ -215,7 +240,7 @@
   ];
 
   function availableReforms(s) {
-    return REFORMS.filter(r => !s.flags['done_' + r.id] && (!r.when || r.when(s)));
+    return REFORMS.filter(r => (r.repeat || !s.flags['done_' + r.id]) && (!r.when || r.when(s)));
   }
 
   function enact(s, id) {
@@ -226,7 +251,7 @@
     s.politicalCapital -= r.cost;
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
-    s.flags['done_' + id] = s.year + ' Q' + s.q;
+    if (!r.repeat) s.flags['done_' + id] = s.year + ' Q' + s.q;
     s.log.push(note(s, r.name + '.'));
     return { ok: true, cost: r.cost };
   }
@@ -287,6 +312,7 @@
       const fund = s.flags.fund ? 0.5 : 1;
       const target = 100 + 4 * (s.cash - s.worldRate) + 0.6 * fund * s.commodityShare * (s.tot - 100)
                    - 0.15 * Math.max(0, s.debt - 90) - 25 * (0.7 - s.credibility) * (s.credibility < 0.4 ? 1 : 0)
+                   + 0.25 * s.cab - 0.08 * Math.max(0, s.nfl - 60)   // big deficits and foreign debt weigh on the dollar
                    + s.temp.fxPrem;
       s.fx = s.fx + 0.35 * (target - s.fx) + 1.5 * gauss(R);
     }
@@ -350,6 +376,19 @@
     const nomGrowth = s.gdpGrowth + s.inflation;
     s.debt = Math.max(0, s.debt + s.deficit / 4 - s.debt * nomGrowth / 400);
 
+    // trade and the balance of payments
+    const tradeTarget = s.home.tradeBal + 0.25 * s.commodityShare * (s.tot - 100) + 0.3 * s.worldGap
+                      - 0.35 * s.gap - 0.05 * (s.fx - 100) + 0.05 * (s.tariff - s.home.tariff)
+                      + 0.06 * (s.nfl - s.home.nfl);              // owing more abroad pushes the country to export more
+    s.home.tradeBal += 0.03 * (0.3 - s.home.tradeBal);  // commodity windfalls do not last forever
+    s.tradeBal = 0.7 * s.tradeBal + 0.3 * tradeTarget
+               + 0.06 * (s.fx - fxPrev);   // J-curve: a fall in the dollar makes imports dearer before exports pick up
+    s.netIncome = s.nfl * (s.worldRate + 1.5) / 100;     // interest and dividends paid to foreign owners
+    s.cab = s.tradeBal - s.netIncome;
+    s.usd = s.usdPer100 * s.fx / 100;                    // what one local dollar buys in US dollars
+    s.finAccount = -s.cab;                               // the money that flows in to pay for it
+    s.nfl = Math.max(-50, s.nfl - s.cab / 4 - s.nfl * nomGrowth / 400);
+
     // people: wages, homes, fairness
     const wageGrowth = s.expInflation + s.productivity * 0.9 - 0.35 * (s.unemployment - s.nairu)
                      + (s.flags.accord ? -0.3 : 0);
@@ -401,7 +440,9 @@
   };
 
   function record(s) {
-    if (!s.home) s.home = { govSpend: s.govSpend, transfers: s.transfers, taxRate: s.taxRate, nairu: s.nairu };
+    if (!s.home) s.home = { govSpend: s.govSpend, transfers: s.transfers, taxRate: s.taxRate, nairu: s.nairu, tariff: s.tariff,
+      tradeBal: s.cab + s.nfl * (s.worldRate + 1.5) / 100, nfl: s.nfl };
+    if (s.quarter === 0 && !s.history.length) s.tradeBal = s.home.tradeBal;
     // before the first quarter is played, label the row as the quarter before
     let y = s.year, q = s.q;
     if (s.quarter === 0 && !s.history.length) { q--; if (q < 1) { q = 4; y--; } }
@@ -412,7 +453,9 @@
       deficit: round(s.deficit ?? 0, 2), fx: round(s.fx, 1), housePrice: round(s.housePrice, 1),
       realWage: round(s.realWage, 1), gdpPerHead: round(s.gdpPerHead, 2), emissions: round(s.emissions, 1),
       inequality: round(s.inequality, 1), approval: round(s.approval, 1), unrest: round(s.unrest, 1),
-      credibility: round(s.credibility, 2), score: round(score(s), 1)
+      credibility: round(s.credibility, 2), score: round(score(s), 1),
+      cab: round(s.cab, 2), tradeBal: round(s.tradeBal, 2), nfl: round(s.nfl, 1),
+      usd: round(s.usdPer100 * s.fx / 100, 3), tot: round(s.tot, 1)
     });
   }
 
@@ -538,6 +581,23 @@
     { id: 'world-recession', deck: 'world', title: 'Global recession',
       text: 'Your trading partners slide into recession at the same time.',
       effects: { worldGap: -3, tot: -6 } },
+    { id: 'downgrade', deck: 'world', weight: 3, title: 'Credit rating cut',
+      when: s => s.debt > 55 && s.deficit > 3.5 && !s.flags.downgraded,
+      text: 'A ratings agency strips your top credit rating. Borrowing will cost the government, and the banks, more.',
+      effects: { add: { debtRate: 0.5 }, fxPrem: -3, approval: -3, flags: { downgraded: true } } },
+    { id: 'dollar-crash', deck: 'world', weight: 3, title: 'The dollar plunges',
+      when: s => s.cab < -4.5 || s.nfl > 70,
+      text: 'Foreign investors worry about how much the country owes the rest of the world. The dollar drops ten cents in a week.',
+      effects: { fxPrem: -9 },
+      choices: [
+        { label: 'Defend it with foreign reserves', hint: 'Slows the fall for now', effects: { fxPrem: 5, pc: -1 } },
+        { label: 'Let it fall', hint: 'Exports get cheaper, imports dearer: watch the J-curve', effects: {} }] },
+    { id: 'fta', deck: 'world', once: true, title: 'Free trade agreement on the table',
+      text: 'A big Asian economy offers to drop its tariffs on your farm goods and services if you drop yours on its manufactured goods.',
+      effects: {},
+      choices: [
+        { label: 'Sign it', hint: 'Exports up, some factories close', effects: { add: { tariff: -1 }, tot: 3, approval: -1, mods: [{ key: 'productivity', per: 0.02, quarters: 8 }] } },
+        { label: 'Protect local jobs', hint: 'Popular in the regions', effects: { approval: 1 } }] },
     { id: 'tariff-war', deck: 'world', from: 2016, once: true, title: 'Trade war',
       text: 'The two largest economies slap tariffs on each other. Your exports get caught in the middle.',
       effects: { worldGap: -1.2, tot: -4 },

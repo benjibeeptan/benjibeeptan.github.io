@@ -22,7 +22,7 @@
         gap: -0.5, unemployment: 5.1, nairu: 4.6, productivity: 0.9,
         taxRate: 25.5, govSpend: 16.5, transfers: 8.5, debt: 30, debtRate: 2.2,
         floating: true, fx: 96, worldRate: 1.5, worldGap: -0.3, tot: 104,
-        commodityShare: 0.35, importShare: 0.22, tariff: 2,
+        commodityShare: 0.35, importShare: 0.22, tariff: 2, cab: 1.8, nfl: 47, usdPer100: 0.69,
         housePrice: 100, realWage: 100, inequality: 33, emissions: 100,
         carbonIntensity: 1, renewables: 24, emissionsMt: 497, giniStart: 0.33, approval: 41, unrest: 14, politicalCapital: 4
       },
@@ -38,6 +38,8 @@
         from: 2020,
         unemployment: [5.2, 7.0, 6.9, 6.6, 5.7, 4.9, 4.6, 4.2, 4.0, 3.8, 3.5, 3.5, 3.5, 3.6, 3.6, 3.9, 3.8, 4.1, 4.1, 4.0, 4.1, 4.3, 4.5, 4.3],
         inflation:    [2.2, -0.3, 0.7, 0.9, 1.1, 3.8, 3.0, 3.5, 5.1, 6.1, 7.3, 7.8, 7.0, 6.0, 5.4, 4.1, 3.6, 3.8, 2.8, 2.4, 2.4, 2.1, 3.2, 3.6],
+        cab:          [1.5, 3.4, 2.4, 2.9, 3.5, 4.2, 5.2, 1.8, 0.6, 3.4, 2.4, 0.9, 0.5, -0.4, -0.2, -0.8, -0.9, -1.6, -2.5, -1.9, -2.2, -2.2, -2.6, -2.3],
+        usd:          [0.66, 0.67, 0.72, 0.76, 0.77, 0.75, 0.73, 0.72, 0.72, 0.70, 0.66, 0.67, 0.67, 0.67, 0.64, 0.66, 0.66, 0.66, 0.67, 0.64, 0.63, 0.64, 0.66, 0.66],
         cash:         [0.25, 0.25, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.85, 2.35, 3.1, 3.6, 4.1, 4.1, 4.35, 4.35, 4.35, 4.35, 4.35, 4.1, 3.85, 3.6, 3.6]
       }
     },
@@ -55,7 +57,7 @@
         gap: 0.3, unemployment: 4.8, nairu: 4.5, productivity: 0.8,
         taxRate: 26.5, govSpend: 18, transfers: 8.5, debt: 36, debtRate: 3.6,
         floating: true, fx: 97, worldRate: 3.25, worldGap: 0, tot: 100,
-        commodityShare: 0.33, importShare: 0.22, tariff: 2,
+        commodityShare: 0.33, importShare: 0.22, tariff: 2, cab: -2.1, nfl: 38, usdPer100: 0.68,
         housePrice: 100, realWage: 100, inequality: 34, emissions: 100,
         carbonIntensity: 1, renewables: 42, emissionsMt: 430, giniStart: 0.33, approval: 46, unrest: 16, politicalCapital: 4
       },

@@ -45,6 +45,10 @@ console.log('\n2. Levers move things the right way (20-seed averages, 8 quarters
   ok(loose[q].gap > base[q].gap + 0.5, 'more spending lifts output');
   ok(loose[q].debt > base[q].debt + 2, 'more spending adds to debt');
   ok(taxUp[q].gap < base[q].gap && taxUp[q].debt < base[q].debt, 'higher taxes cool output and cut debt');
+  const boomTot = avg(20, s => { const g = lab({}, s); g.tot = 125; return run(g, 12); });
+  ok(loose[q].cab < base[q].cab, `a spending boom sucks in imports (current account ${loose[q].cab.toFixed(2)} vs ${base[q].cab.toFixed(2)})`);
+  ok(boomTot[2].cab > base[2].cab + 0.5, `high export prices lift the current account (${boomTot[2].cab.toFixed(2)} vs ${base[2].cab.toFixed(2)})`);
+  ok(tight[q].cab < base[q].cab + 0.3 || tight[q].fx > base[q].fx, 'a high cash rate lifts the dollar, which hurts exports');
 }
 
 console.log('\n3. 1973 oil shock: stagflation, worse when nobody trusts the central bank');
@@ -104,6 +108,7 @@ for (const id of ['aus2020', 'today']) {
     const h = s.history;
     if (h.some(x => Object.values(x).some(v => typeof v === 'number' && !isFinite(v)))) bad++;
     if (max(h, 'unemployment') > 20 || max(h, 'inflationYoY') > 25 || min(h, 'inflationYoY') < -5) bad++;
+    if (Math.abs(max(h, 'cab')) > 12 || min(h, 'nfl') < -20 || max(h, 'nfl') > 120) bad++;
     scores.push(s.gameOver ? s.gameOver.score : 0); debts.push(h[h.length - 1].debt);
     events += s.log.filter(l => l.event).length;
   }

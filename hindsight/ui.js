@@ -33,14 +33,15 @@
     });
     $('startView').append($('street'));
     Street.setMood({ gap: 1, unemployment: 4.6, approval: 58, realWageGrowth: 1, inflation: 2.5, unrest: 10, housing: 0.1, emissions: 95, growth: 2.5 });
-    const saved = loadSave();
-    $('continue').hidden = !saved || saved.gameOver;
-    if (saved && !saved.gameOver) {
-      const st = STARTS.find(x => x.id === saved.startId);
-      $('continueInfo').textContent = `${st ? st.title : saved.name}, up to ${qName(saved.year, saved.q)}`;
-    }
+    const saves = allSaves();
+    const box = $('continue'); box.textContent = ''; box.hidden = !saves.length;
+    saves.forEach(sv => {
+      const st = STARTS.find(x => x.id === sv.game.startId);
+      box.append(el('div', { class: 'saverow' },
+        el('button', { class: 'stampbtn small', onclick: () => { g = sv.game; openGame(); } }, 'Continue'),
+        el('span', { text: `${st ? st.title : sv.game.name}, up to ${qName(sv.game.year, sv.game.q)}` })));
+    });
   }
-  $('btnContinue').addEventListener('click', () => { g = loadSave(); if (g) openGame(); });
 
   function newGame(id) {
     const st = STARTS.find(x => x.id === id);
@@ -60,8 +61,57 @@
   $('btnHome').addEventListener('click', showStart);
 
   // ---------- saves ----------
-  function save() { try { localStorage.setItem(SAVE_KEY, H.save(g)); } catch (e) { /* private mode */ } }
-  function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ? H.load(j) : null; } catch (e) { return null; } }
+  // One save per starting file, so playing 2020 doesn't wipe your 2040 run.
+  // A save is { v, at, game }; the old v1 key held the bare game. The last good save is kept as .bak.
+  const SAVE_VERSION = 2;
+  const keyFor = id => 'hindsight-save-' + id;
+  function migrate(data) {
+    if (data && !('v' in data) && Array.isArray(data.history)) data = { v: 1, at: 0, game: data };
+    if (!data || typeof data.v !== 'number') throw new Error('it is not a Hindsight save');
+    if (data.v > SAVE_VERSION) throw new Error('it is from a newer version of Hindsight');
+    const s = data.game;
+    if (!s || !Array.isArray(s.history) || !s.history.length || !s.startId || typeof s.year !== 'number') throw new Error('the save is missing its history');
+    if (!STARTS.some(x => x.id === s.startId)) throw new Error('it is for a starting file this version does not have');
+    return { v: SAVE_VERSION, at: data.at || Date.now(), game: s };
+  }
+  function save() {
+    try {
+      const k = keyFor(g.startId), prev = localStorage.getItem(k);
+      if (prev) localStorage.setItem(k + '.bak', prev);
+      localStorage.setItem(k, JSON.stringify({ v: SAVE_VERSION, at: Date.now(), game: JSON.parse(H.save(g)) }));
+    } catch (e) { /* private browsing or full storage: play on without saving */ }
+  }
+  function loadSaveFor(id) {
+    for (const k of [keyFor(id), keyFor(id) + '.bak']) {
+      try { const j = localStorage.getItem(k); if (j) return migrate(JSON.parse(j)); } catch (e) { /* try the backup */ }
+    }
+    return null;
+  }
+  function allSaves() {
+    const out = STARTS.map(st => loadSaveFor(st.id)).filter(x => x && !x.game.gameOver);
+    try { const old = localStorage.getItem(SAVE_KEY); if (old) { const m = migrate(JSON.parse(old)); if (!m.game.gameOver && !out.some(x => x.game.startId === m.game.startId)) out.push(m); } } catch (e) {}
+    return out.sort((a, b) => b.at - a.at);
+  }
+  function loadSave() { const a = allSaves(); return a.length ? a[0].game : null; }
+  function clearSave(id) { [keyFor(id), keyFor(id) + '.bak'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function exportSave() {
+    const blob = new Blob([JSON.stringify({ v: SAVE_VERSION, at: Date.now(), game: JSON.parse(H.save(g)) })], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `hindsight-${g.startId}-${g.year}-q${g.q}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    Sound.play('paper');
+  }
+  $('btnExport').addEventListener('click', exportSave);
+  $('fileSave').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      if (f.size > 5e6) throw new Error('the file is too big to be a save');
+      g = migrate(JSON.parse(await f.text())).game;
+      g._endShown = false;
+      save(); openGame();
+    } catch (err) { $('loadNote').textContent = `That file didn't load: ${err.message}. Pick a .json file you saved from Hindsight.`; }
+  });
 
   // ---------- render ----------
   function render() {
@@ -70,16 +120,17 @@
     $('country').textContent = g.name;
     $('date').textContent = g.gameOver ? 'The end' : qName(g.year, g.q);
     const a = $('approval');
-    a.textContent = Math.round(g.approval) + '%';
+    countUp(a, v => Math.round(v) + '%', shownVal._appr, g.approval); shownVal._appr = g.approval;
     a.className = lastApproval == null ? '' : g.approval > lastApproval + 0.5 ? 'up' : g.approval < lastApproval - 0.5 ? 'down' : '';
     const pcLeft = Math.floor(g.politicalCapital - H.costOf(g, draft));
     $('pc').textContent = '●'.repeat(Math.max(0, pcLeft)) + '○'.repeat(Math.max(0, 10 - Math.max(0, pcLeft)));
     $('pc').setAttribute('aria-label', Math.max(0, pcLeft) + ' of 10');
     if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
-    $('score').textContent = Math.round(last.score);
+    countUp($('score'), v => String(Math.round(v)), shownVal._score, last.score); shownVal._score = last.score;
     $('memoDate').textContent = qName(g.year, g.q);
-    Street.setMood(moodOf(g));
+    const sm = Street.setMood(moodOf(g));
+    Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)));
     $('streetCaption').textContent = Street.describe();
 
     renderBrief(last);
@@ -96,6 +147,7 @@
     const ev = g.pending;
     const wasHidden = $('event').hidden;
     $('event').hidden = !ev;
+    if (ev && wasHidden) Sound.play('telegram');
     if (ev && wasHidden && window.innerWidth <= 1080) $('event').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (ev) {
       $('eventWhen').textContent = qName(g.year, g.q);
@@ -161,13 +213,16 @@
   const CHARTS = [
     { key: 'unemployment', title: 'Unemployment', ghost: 'unemployment', hint: 'share of workers without a job', fmt: v => pct(v) },
     { key: 'inflationYoY', title: 'Inflation', ghost: 'inflation', band: [2, 3], hint: 'prices vs a year ago; target 2 to 3%', fmt: v => pct(v) },
-    { key: 'cash', title: 'Cash rate', ghost: 'cash', hint: 'the central bank\'s interest rate', fmt: v => pct(v, 2) },
-    { key: 'growth4', title: 'Economic growth', zero: true, hint: 'over the past year', fmt: v => pct(v) },
-    { key: 'debt', title: 'Government debt', hint: 'share of GDP', fmt: v => Math.round(v) + '%' },
-    { key: 'housePrice', key2: 'realWage', title: 'Homes vs wages', hint: 'house prices vs pay after inflation; start = 100', fmt: v => Math.round(v), two: true },
-    { key: 'gini', title: 'Inequality', hint: 'Gini coefficient: 0 is equal, 1 is one person has it all', fmt: v => v.toFixed(3) },
-    { key: 'emissionsMt', title: 'Emissions', target: 353, hint: 'million tonnes CO2e a year; dashed line is the 2030 target', fmt: v => Math.round(v) + ' Mt' }
+    { key: 'cash', title: 'Cash rate', ghost: 'cash', hint: 'the central bank\'s rate', fmt: v => pct(v, 2) },
+    { key: 'growth4', title: 'Growth', zero: true, hint: 'real GDP, past year', fmt: v => pct(v) },
+    { key: 'usd', title: 'The dollar', ghost: 'usd', hint: 'US cents per dollar', fmt: v => 'US' + Math.round(v * 100) + 'c', extra: () => 'terms of trade ' + Math.round(g.tot) },
+    { key: 'cab', key2: 'tradeBal', title: 'Current account', zero: true, ghost: 'cab', hint: '% of GDP; blue is the trade balance', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + '%', two: true },
+    { key: 'debt', title: 'Government debt', hint: '% of GDP', fmt: v => Math.round(v) + '%', extra: () => 'foreign debt ' + Math.round(g.nfl) + '%' },
+    { key: 'housePrice', key2: 'realWage', title: 'Homes vs wages', hint: 'start = 100; blue is real wages', fmt: v => Math.round(v), two: true },
+    { key: 'gini', title: 'Inequality', hint: 'Gini: 0 equal, 1 one person has it all', fmt: v => v.toFixed(3) },
+    { key: 'emissionsMt', title: 'Emissions', target: 353, hint: 'Mt CO2e a year; dashed is the 2030 target', fmt: v => Math.round(v) + ' Mt' }
   ];
+  const shownVal = {};   // last value shown on each sheet, so numbers can count up
 
   function series(key) {
     const h = g.history;
@@ -177,11 +232,23 @@
     });
     if (key === 'gini') return h.map(x => ({ t: x.t, v: x.inequality / 100 }));
     if (key === 'emissionsMt') return h.map(x => ({ t: x.t, v: x.emissions / 100 * (g.emissionsMt || 500) }));
-    return h.map(x => ({ t: x.t, v: x[key] }));
+    if (key === 'usd') return h.map(x => ({ t: x.t, v: x.usd != null ? x.usd : (g.usdPer100 || 0.69) * x.fx / 100 }));
+    return h.map(x => ({ t: x.t, v: x[key] != null ? x[key] : 0 }));
   }
   function ghostSeries(st, key) {
-    if (!st || !st.ghost || !st.ghost[key]) return null;
+    if (!st || !st.ghost || !key || !st.ghost[key]) return null;
     return st.ghost[key].map((v, i) => ({ t: st.ghost.from + i / 4, v }));
+  }
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp(node, fmt, from, to) {
+    if (from == null || calm() || Math.abs(from - to) < 1e-9) { node.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 600;
+    const tick = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = fmt(from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   function renderCharts(st) {
@@ -195,10 +262,10 @@
       const ghVis = gh ? gh.filter(p => p.t >= t0 && p.t <= tNow + 1e-6) : [];   // no peeking at the future
       const vals = a.map(p => p.v).concat(b ? b.map(p => p.v) : [], ghVis.map(p => p.v), c.band || [], c.zero ? [0] : [], c.target ? [c.target] : []);
       let lo = Math.min(...vals), hi = Math.max(...vals);
-      const minSpan = c.key === 'gini' ? 0.04 : 2;
+      const minSpan = c.key === 'gini' ? 0.04 : c.key === 'usd' ? 0.1 : 2;
       if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
       const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-      if (c.key !== 'growth4' && c.key !== 'inflationYoY' && lo < 0 && Math.min(...a.map(p => p.v)) >= 0) lo = 0;
+      if (!c.zero && c.key !== 'inflationYoY' && lo < 0 && Math.min(...a.map(p => p.v)) >= 0) lo = 0;
       const X = t => ((t - t0) / (t1 - t0)) * 100, Y = v => 60 - ((v - lo) / (hi - lo)) * 60;
       const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' ');
       const ns = 'http://www.w3.org/2000/svg';
@@ -212,19 +279,68 @@
       if (ghVis.length > 1) add('path', { class: 'ghost', d: path(ghVis) });
       if (b) add('path', { class: 'line2', d: path(b) });
       add('path', { class: 'line', d: path(a) });
+      const cursor = add('line', { class: 'cursor', x1: 0, x2: 0, y1: 0, y2: 60, visibility: 'hidden' });
       const now = a[a.length - 1].v;
       svg.setAttribute('aria-label', `${c.title}: ${c.fmt(now)} now`);
-      const valEl = el('span', { class: 'val', text: c.fmt(now) });
-      if (b) valEl.append(el('small', { text: ' / ' + c.fmt(b[b.length - 1].v) }));
+      const num = el('span', {});
+      const valEl = el('span', { class: 'val' }, num);
+      countUp(num, c.fmt, shownVal[c.key], now); shownVal[c.key] = now;
+      if (b && c.key !== 'cab') valEl.append(el('small', { text: ' / ' + c.fmt(b[b.length - 1].v) }));
+      const readout = el('p', { class: 'readout', 'aria-hidden': 'true' });
+      const hint = el('p', { class: 'hint', text: c.extra ? c.hint + ' · ' + c.extra() : c.hint });
+      // hover or touch: read the value at any quarter
+      const wrap = el('div', { class: 'plot' }, svg, readout);
+      const show = ev => {
+        const r = svg.getBoundingClientRect();
+        const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width;
+        const t = t0 + cx * (t1 - t0);
+        let i = Math.round((t - a[0].t) * 4); i = Math.max(0, Math.min(a.length - 1, i));
+        const p = a[i], y = Math.floor(p.t + 1e-6), q = Math.round((p.t - y) * 4) + 1;
+        cursor.setAttribute('x1', X(p.t)); cursor.setAttribute('x2', X(p.t)); cursor.setAttribute('visibility', 'visible');
+        const real = gh && gh.find(x => Math.abs(x.t - p.t) < 0.01);
+        readout.textContent = `${qName(y, q)}: ${c.fmt(p.v)}` + (b ? ` · ${c.key === 'cab' ? 'trade ' : 'wages '}${c.fmt(b[i].v)}` : '') + (real ? ` · real ${c.fmt(real.v)}` : '');
+        readout.style.left = Math.min(70, Math.max(0, cx * 100 - 15)) + '%';
+        readout.classList.add('on');
+      };
+      const hide = () => { cursor.setAttribute('visibility', 'hidden'); readout.classList.remove('on'); };
+      wrap.addEventListener('mousemove', show); wrap.addEventListener('touchmove', show, { passive: true });
+      wrap.addEventListener('mouseleave', hide); wrap.addEventListener('touchend', hide);
+      const noteBtn = noteButton(c.key);
       box.append(el('div', { class: 'chart' },
-        el('header', {}, el('h3', { text: c.title }), valEl),
-        el('p', { class: 'hint', text: c.hint }), svg));
+        el('header', {}, el('h3', {}, c.title, noteBtn), valEl), hint, wrap));
     });
     const lg = $('legend'); lg.textContent = '';
-    lg.append(el('i'), 'you', el('i', { class: 'm' }), 'wages (homes chart)');
+    lg.append(el('i'), 'you', el('i', { class: 'm' }), 'second line');
     if (st && st.ghost) lg.append(el('i', { class: 'g' }), 'what really happened');
-    lg.append(`  ·  ${Math.round(g.history[0].t)} to ${g.endYear}`);
+    lg.append(`  ·  hover a sheet to read any quarter`);
   }
+
+  // ---------- syllabus notes ----------
+  function noteButton(key) {
+    const n = window.HindsightNotes && HindsightNotes.get(key);
+    if (!n) return null;
+    return el('button', { class: 'notebtn', type: 'button', 'aria-label': 'Syllabus note: ' + n.t, title: 'Syllabus note', onclick: e => { e.stopPropagation(); openNote(key, e.currentTarget); } }, '?');
+  }
+  function openNote(key, from) {
+    const n = HindsightNotes.get(key), box = $('note');
+    $('noteTitle').textContent = n.t;
+    $('noteText').textContent = n.x;
+    $('noteSyl').textContent = `HSC syllabus (2009): ${n.s[0]}. New syllabus (2025): ${n.s[1]}.`;
+    box.hidden = false;
+    const r = from.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 20);
+    box.style.width = w + 'px';
+    box.style.left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left - w / 2)) + 'px';
+    const below = r.bottom + 8, h = box.offsetHeight;
+    box.style.top = (below + h < window.innerHeight - 10 ? below : Math.max(10, r.top - h - 8)) + 'px';
+    Sound.play('paper');
+    $('noteClose').focus();
+    noteFrom = from;
+  }
+  let noteFrom = null;
+  function closeNote() { if ($('note').hidden) return; $('note').hidden = true; if (noteFrom) noteFrom.focus(); }
+  $('noteClose').addEventListener('click', closeNote);
+  document.addEventListener('click', e => { if (!$('note').hidden && !$('note').contains(e.target)) closeNote(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNote(); });
 
   // ---------- levers ----------
   const DIAL_HELP = {
@@ -248,9 +364,10 @@
         out.textContent = fmtDial(key, v);
         out.classList.toggle('changed', key in draft);
         renderCost(); renderPips();
+        Sound.play('tick');
       });
       box.append(el('div', { class: 'dial' },
-        el('label', { for: 'dial-' + key, title: DIAL_HELP[key](g) }, el('span', { text: d.label }), out),
+        el('div', { class: 'dialrow' }, el('label', { for: 'dial-' + key, title: DIAL_HELP[key](g) }, el('span', { text: d.label }), out), noteButton(key)),
         input, key === 'cash' ? el('p', { class: 'why', id: 'why-' + key, text: DIAL_HELP[key](g) }) : el('span', { class: 'sr', id: 'why-' + key, text: DIAL_HELP[key](g) })));
     });
   }
@@ -276,10 +393,10 @@
       const done = g.flags['done_' + r.id];
       if (!done && !avail.includes(r.id)) return;
       const spare = g.politicalCapital - H.costOf(g, draft);
-      const li = el('li', {}, el('b', { text: r.name }), el('p', { text: r.blurb }));
+      const li = el('li', {}, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }));
       if (done) li.append(el('span', { class: 'done', text: 'Done ' + done }));
       else {
-        const b = el('button', { text: `Do it · ${r.cost}●`, onclick: () => { H.enact(g, r.id); save(); render(); } });
+        const b = el('button', { text: `Do it · ${r.cost}●`, onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); } });
         b.disabled = r.cost > spare || !!g.gameOver || !!g.pending;
         li.append(b);
       }
@@ -295,11 +412,13 @@
     const wins = g.termsWon || 0, wasBoom = moodOf(g).gap > 1.5;
     for (let i = 0; i < quarters && !g.gameOver; i++) { H.step(g); if (g.pending) break; }
     stamp();
+    Sound.play('stamp');
     save();
     render();
     // the street celebrates with you
-    if ((g.termsWon || 0) > wins) Street.celebrate('fireworks');
-    else if (!wasBoom && g.gap > 1.5 && g.approval > 55) Street.celebrate('confetti');
+    if (g.gameOver) Sound.play(g.gameOver.title === 'Made it' ? 'good' : 'bad');
+    else if ((g.termsWon || 0) > wins) { Street.celebrate('fireworks'); Sound.play('cheer'); Sound.play('pops'); }
+    else if (!wasBoom && g.gap > 1.5 && g.approval > 55) { Street.celebrate('confetti'); Sound.play('cheer'); }
   }
   function stamp() {
     const s = $('stampfx'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
@@ -366,7 +485,7 @@
     if (o.title === 'Uprising') return 'Mass protests topple government';
     return o.title;
   }
-  $('btnAgain').addEventListener('click', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} showStart(); });
+  $('btnAgain').addEventListener('click', () => { clearSave(g.startId); showStart(); });
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
   $('btnShare').addEventListener('click', async () => {
     const o = g.gameOver;
@@ -385,7 +504,7 @@
       [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
-      ['ledger', "These are the eight numbers that matter: jobs, prices, interest rates, growth, debt, homes, inequality and emissions. Fixing one usually hurts another." + (ghost ? " The dashed red pencil is what really happened, so you can see how you compare." : '')],
+      ['ledger', "These are the ten numbers that matter: jobs, prices, interest rates, growth, the dollar, the current account, debt, homes, inequality and emissions. Fixing one usually hurts another. Hover any sheet to read an exact quarter, and press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened, so you can see how you compare." : '')],
       ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
       ['orders', "These are your levers: tax, spending, welfare and tariffs. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
       ['tagCapital', "Every unpopular move costs political capital. You get some back each quarter, and more when people like you."],
@@ -419,7 +538,11 @@
     clearInterval(typing);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = text; return; }
     let n = 0; out.textContent = '';
-    typing = setInterval(() => { n += 2; out.textContent = text.slice(0, n); if (n >= text.length) clearInterval(typing); }, 16);
+    typing = setInterval(() => {
+      n += 2; out.textContent = text.slice(0, n);
+      if (n % 6 === 0) Sound.play('key');
+      if (n >= text.length) { clearInterval(typing); Sound.play('ding'); }
+    }, 16);
   }
   function endTour() {
     clearInterval(typing); clearSpot(); $('tour').hidden = true; if (dim) dim.remove();
@@ -456,6 +579,19 @@
   }
 
   Street.mount($('street'));
+
+  // ---------- sound switch and keys ----------
+  function soundLabel() { document.querySelectorAll('.soundbtn').forEach(b => { b.textContent = Sound.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(Sound.on)); }); }
+  document.querySelectorAll('.soundbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sound.toggle(); soundLabel(); }));
+  soundLabel();
+  // browsers only allow sound after a click or key press
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => Sound.wake(), { passive: true }));
+  document.addEventListener('keydown', e => {
+    if ($('game').hidden || e.target.closest('input, textarea') || e.metaKey || e.ctrlKey || e.altKey || !$('tour').hidden) return;
+    if (g && g.pending && /^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('#eventChoices button')[+e.key - 1]; if (b) b.click(); }
+    else if ((e.key === 'n' || e.key === 'N') && !$('btnNext').disabled) $('btnNext').click();
+    else if ((e.key === 'y' || e.key === 'Y') && !$('btnYear').disabled) $('btnYear').click();
+  });
 
   showStart();
 })();
