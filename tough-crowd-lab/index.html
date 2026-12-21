@@ -153,7 +153,7 @@ aside{display:grid;gap:12px;align-content:start}
     <div class="m"><h2>Volume</h2><div class="v" id="vol">–<small>dB</small></div><div class="bar"><i id="volBar"></i><b id="volBase" style="left:0"></b></div><div class="n" id="volN">The yellow line is your normal level, set as you start.</div></div>
     <div class="m"><h2>Pitch range, last 10 seconds</h2><div class="v" id="pr">–<small>semitones</small></div><div class="n" id="prN">Under 3 sounds flat. Moving your voice raises it.</div></div>
     <div class="m"><h2>Pauses</h2><div class="v" id="pz">0<small>good</small> <span id="pzMid">0</span><small>mid-sentence</small></div><div class="n">Green: after a thought. Amber: in the middle of one.</div></div>
-    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard as words</small> <span id="flS">0</span><small>by sound</small></div><div class="n" id="flN">"By sound" uses a small model trained on 18,000 real podcast clips, then skips anything the transcript turned into words.</div></div>
+    <div class="m"><h2>Filler words</h2><div class="v" id="fl">0<small>heard</small> <span id="flS" hidden>0</span></div><div class="n" id="flN">Counts fillers the transcript catches, like "like", "basically" and "you know". Ums and uhs aren't counted yet.</div></div>
   </aside>
 
   <section id="report" hidden aria-label="Results">
@@ -182,8 +182,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 /* ---------- word lists ---------- */
 const HARD = new Set(['um','umm','uh','uhh','er','erm','ah','ahh','hmm','mm','mhm','eh']);
-const SOFT1 = new Set(['like','basically','literally','actually','honestly','so','right','okay','ok']);
-const SOFT2 = ['you know','i mean','sort of','kind of','you see'];
+const SOFT1 = new Set(['like','basically','literally','honestly','realistically']);
+const SOFT2 = ['you know','i mean','sort of','kind of','you see','pretty much','or rather'];
 
 /* ---------- state ---------- */
 let S = null;          // per-run state
@@ -467,8 +467,9 @@ function pauseKind(t0){
    A small neural network trained on 18,000 labelled podcast clips (PodcastFillers,
    Adobe Research). It scores each held voiced sound; the transcript then vetoes
    anything that turned into real words, because Chrome leaves ums out. */
+const SOUND_UMS = false;   // parked 22 Dec 2026: not accurate enough on real voices
 let MODEL = null;
-fetch('filler-model.json').then(r=>r.json()).then(m=>{ MODEL=m; }).catch(()=>{});
+if(SOUND_UMS) fetch('filler-model.json').then(r=>r.json()).then(m=>{ MODEL=m; }).catch(()=>{});
 function onSegment(seg){
   if(!MODEL) return;
   const p = TC.classify(MODEL, TC.segmentFeatures(seg, {}));
@@ -585,7 +586,7 @@ function meters(t){
 
 function updatePauses(){ $('pz').firstChild.nodeValue=S.goodPauses; $('pzMid').textContent=S.midPauses; }
 function updateFillers(){
-  const hard=S.words.filter(w=>w.hard).length;
+  const hard=S.words.filter(w=>w.hard||w.soft).length;
   $('fl').firstChild.nodeValue=hard; $('flS').textContent=S.soundFillers.length;
   const recentHard = S.words.filter(w=>w.hard && w.t>now()-60).length;
   if(recentHard>=3) coach(recentHard+' ums in the last minute. Try a pause instead.', 'fix');
@@ -680,7 +681,7 @@ function report(){
     plainTx()
   ];
   $('out').value = lines.join('\n');
-  coachNotes({dur, talk, words, hard: hard.length, sound: S.soundFillers.length, range, vVar});
+  coachNotes({dur, talk, words, hard: hard.length + soft.length, sound: 0, range, vVar});
   if(S.notesText) $('out').value += '\n'+S.notesText;
   $('report').hidden=false;
   $('report').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'start'});
@@ -713,7 +714,7 @@ function coachNotes(m){
   // fillers
   const fpm = (m.hard+m.sound)/mins;
   if(fpm<=2) add(good,'filler','Few filler words',`About ${fpm.toFixed(1)} a minute.`);
-  else add(fix,'filler','Cut the ums',`About ${fpm.toFixed(1)} filler words a minute. Each one makes you sound less sure.`,'Talk for 60 seconds on a random topic. Every time you feel an um coming, close your mouth and pause instead.');
+  else add(fix,'filler','Cut the filler words',`About ${fpm.toFixed(1)} filler words a minute, like "like" and "basically". Each one makes you sound less sure.`,'Talk for 60 seconds on a random topic. Every time you feel a filler coming, close your mouth and pause instead.');
   // pitch
   if(m.range>=6) add(good,'mono','Your voice moved',`A pitch range of ${m.range.toFixed(1)} semitones. A wider range sounds more engaging.`);
   else if(m.range>0 && m.range<3.5) add(fix,'mono','Your voice sounded flat',`A pitch range of only ${m.range.toFixed(1)} semitones.`,'Sirens: glide your voice from low to high and back down for 2 minutes. Then lift or drop your pitch on the key word of each sentence.');
