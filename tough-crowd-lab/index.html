@@ -86,6 +86,23 @@ aside{display:grid;gap:12px;align-content:start}
 
 #report{grid-column:1/-1;background:var(--chalk);color:#14211b;border-radius:6px;padding:20px clamp(16px,3vw,28px)}
 #report[hidden]{display:none}
+#room{display:block;width:100%;height:auto;border-radius:4px;margin:0 0 12px;background:#dfe6dc}
+#room[hidden]{display:none}
+.roombar{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-weight:700}
+.roombar .bar{flex:1;margin:0}
+.roombar[hidden]{display:none}
+#notes{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:6px 0 18px}
+#notes h3{margin:0 0 8px;font-size:20px;font-variation-settings:"wdth" 110}
+#notes ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+#notes li{border-left:4px solid #14211b;padding:2px 0 2px 12px}
+#notes li b{display:block}
+#notes .why{font-size:14px;color:#3d4c44}
+#notes .drill{font-size:14px;margin-top:3px}
+#notes .drill::before{content:"Drill: ";font-weight:700}
+#tl{display:flex;align-items:flex-end;gap:1px;height:70px;margin:6px 0 4px;border-bottom:2px solid #14211b}
+#tl i{flex:1;background:#2bb5a0;min-width:1px}
+#tl i.low{background:#ff7a59}
+.tlcap{font-size:14px;margin:0 0 14px}
 #report h2{margin:0 0 10px;font-size:28px;line-height:1.1;font-variation-settings:"wdth" 115}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:10px 0 16px}
 .grid div{border-top:3px solid #14211b;padding-top:6px}
@@ -113,6 +130,8 @@ aside{display:grid;gap:12px;align-content:start}
       <button id="tTx" class="tog" aria-pressed="true" title="Shortcut: T">Transcript</button>
       <button id="tCoach" class="tog" aria-pressed="true" title="Shortcut: C">Coach</button>
       <button id="tTp" class="tog" aria-pressed="false" title="Shortcut: P">Teleprompter</button>
+      <button id="tCrowd" class="tog" aria-pressed="true" title="Shortcut: R">Crowd</button>
+      <label class="tog" style="display:inline-flex;align-items:center;gap:6px">Target <select id="target" style="font:inherit;background:transparent;color:inherit;border:0"><option value="0">none</option><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label>
       <span id="status" class="status">Uses your microphone. Nothing is uploaded or saved.</span>
     </div>
     <div id="srs" class="status" style="margin:-4px 0 6px">Speech-to-text: off</div>
@@ -121,6 +140,8 @@ aside{display:grid;gap:12px;align-content:start}
       <textarea id="script" placeholder="Paste or type your speech here. Line breaks are kept."></textarea>
       <div class="row"><button id="scriptDone" class="tog">Use this script</button><span class="status">The highlight follows your voice. Going off script is fine; it picks you up again when you come back to it.</span></div>
     </div>
+    <svg id="room" role="img" aria-label="A classroom of eight people reacting to your speech"></svg>
+    <div id="roomBar" class="roombar"><span>Room</span><div class="bar"><i id="roomFill" style="width:80%"></i></div><span id="roomPct">80%</span></div>
     <div id="coach" aria-live="polite"></div>
     <div id="tpWrap" hidden><div id="tp" aria-label="Teleprompter"></div><div class="row" style="margin:-4px 0 12px"><button id="editScript" class="tog">Edit script</button><span id="tpInfo" class="status"></span></div></div>
     <div id="tx" aria-live="off"><p class="hint">Press Start, stay quiet for one second while it measures the room, then talk. Your words show up here. Try a few deliberate "um"s so we can see if it catches them.</p></div>
@@ -138,6 +159,9 @@ aside{display:grid;gap:12px;align-content:start}
   <section id="report" hidden aria-label="Results">
     <h2>Run finished</h2>
     <div class="grid" id="sum"></div>
+    <div id="notes"></div>
+    <div id="tl" aria-label="How engaged the room was, second by second"></div>
+    <p class="tlcap" id="tlcap"></p>
     <audio id="play" controls></audio>
     <p style="margin:0 0 6px">Click any word in the transcript to hear that moment.</p>
     <button id="copy">Copy results for Claude</button>
@@ -150,6 +174,7 @@ aside{display:grid;gap:12px;align-content:start}
 </main>
 
 <script src="detector.js"></script>
+<script src="crowd.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -182,6 +207,7 @@ function fresh(){
     dbNow:-90, wpmNow:0,
     lang:'en-AU', srStarts:0, srResults:0, srErrors:[], srEnds:[], srLast:'off',
     cand:[], fillerWordTimes:[], candLog:[], win:683, seg:null,
+    crowd:null, sig:{speaking:false,silence:0}, lastT:0, questions:0, target:0,
     coachLog:[], f0All:[], confs:[],
     tpPos:0, tpMiss:0, tpState:SCRIPT.toks.map(()=>0), tpTemp:0
   };
@@ -357,7 +383,7 @@ function addFinal(text, conf){
   tpFinal(text);
   const before = S.fillerWordTimes.length;
   classify(S.words);
-  S.words.forEach(w=>{ if(w.hard && !w.logged){ w.logged=true; S.fillerWordTimes.push(t); } });
+  S.words.forEach(w=>{ if(w.hard && !w.logged){ w.logged=true; S.fillerWordTimes.push(t); if(S.crowd) S.crowd.event('filler'); } });
   S.lastFinal = t;
   updateFillers();
 }
@@ -433,7 +459,7 @@ function pauseKind(t0){
   if(endF.length<3 || S.f0All.length<60) return 'mid';
   const med = pct(S.f0All,0.5);
   const tail = pct(endF.slice(-Math.ceil(endF.length/2)),0.5);
-  if(tail > med + 2.5) coach('That sounded like a question. Bring the end down.', 'fix');
+  if(tail > med + 2.5){ coach('That sounded like a question. Bring the end down.', 'fix'); S.questions++; if(S.crowd) S.crowd.event('question'); }
   return tail < med - 0.8 ? 'ok' : 'mid';
 }
 
@@ -485,6 +511,7 @@ function loop(){
       if(dur>=0.45){
         const kind = pauseKind(S.silStart);
         S.pauses.push({idx:S.words.length + S.interimCount, dur, kind, t:S.silStart});
+        if(S.crowd) S.crowd.event(kind==='ok' ? 'goodPause' : 'midPause');
         if(kind==='ok'){ S.goodPauses++; if(dur>=0.9 && dur<=3) coach('Great pause.', 'good'); }
         else { S.midPauses++; if(dur>1.2) coach('Pause after the point, not halfway through it.', 'fix'); }
         render(); updatePauses();
@@ -501,10 +528,19 @@ function loop(){
     const added=(S.words.length+S.interimCount)-c.w0;
     S.candLog.push(c.t.toFixed(1)+'s p='+c.p.toFixed(2)+' +'+added+'w');
     const asWord=S.fillerWordTimes.some(x=>x>c.t-0.5 && x<c.end+1.2);
-    if(added<2 && !asWord){ S.soundFillers.push(c); updateFillers(); render(); }
+    if(added<2 && !asWord){ S.soundFillers.push(c); if(S.crowd) S.crowd.event('filler'); updateFillers(); render(); }
   }
 
   if((S.fc&3)===0) meters(t);
+  const dt = Math.min(0.1, t - (S.lastT||t)); S.lastT = t;
+  if(S.crowd && t>1){
+    S.sig.speaking = voice || (S.silStart!==null && t-S.silStart<0.6);
+    S.sig.silence = S.silStart===null ? 0 : t - S.silStart;
+    S.sig.overTime = S.target>0 && t > S.target;
+    S.crowd.update(dt, S.sig);
+    if(showCrowd && (S.fc&1)===0) VIEW.render(t);
+    if((S.fc&7)===0){ const r=Math.round(S.crowd.room()*100); $('roomFill').style.width=r+'%'; $('roomPct').textContent=r+'%'; }
+  }
   S.raf=requestAnimationFrame(loop);
 }
 
@@ -514,6 +550,7 @@ function meters(t){
   const n = S.wordTimes.filter(x=>x>t-10).length;
   const wpm = win>2 ? Math.round(n*60/win) : 0;
   S.wpmNow = wpm;
+  S.sig.wpm = (S.srResults>0 && t>8) ? wpm : null;
   $('wpm').firstChild.nodeValue = wpm;
   $('wpmBar').style.width = Math.min(100, wpm/3) + '%';
   if(t>12 && S.srOK && SR){
@@ -530,6 +567,7 @@ function meters(t){
   if(S.base!==null){ $('volBase').style.left = toPct(S.base)+'%';
     const r3 = S.frames.filter(f=>f.t>t-3 && f.db!==null).map(f=>f.db);
     if(r3.length>60 && pct(r3,0.5) < S.base-9 && pct(r3,0.5) < -40) coach('Speak louder.', 'fix');
+    S.sig.loudRel = r3.length>30 && S.calib.length>=150 ? pct(r3,0.5) - S.base : null;
   }
 
   // pitch range last 10 s
@@ -537,6 +575,7 @@ function meters(t){
   if(p.length>30){
     const range = pct(p,0.9)-pct(p,0.1);
     $('pr').firstChild.nodeValue = range.toFixed(1);
+    S.sig.pitchRange = t>8 ? range : null;
     if(t>20 && range<2.5) coach('Your voice is flat. Move it up and down.', 'fix');
   }
 }
@@ -567,6 +606,8 @@ async function start(){
   try{
     S.rec = new MediaRecorder(S.stream); S.rec.ondataavailable = e => e.data.size && S.chunks.push(e.data); S.rec.start(1000);
   }catch(e){ S.rec=null; }
+  S.crowd = new TCrowd.Crowd(); VIEW = new TCrowd.CrowdView($('room'), S.crowd); VIEW.render(0);
+  S.target = +$('target').value || 0;
   S.running=true; S.t0=performance.now();
   $('go').textContent='Stop'; $('go').classList.add('on');
   render();
@@ -578,6 +619,7 @@ function stop(){
   if(!S || !S.running) return;
   S.running=false; cancelAnimationFrame(S.raf);
   try{ S.sr && S.sr.stop(); }catch(e){}
+  try{ S.seg && S.seg.flush(); }catch(e){}
   const finish = () => {
     S.stream.getTracks().forEach(t=>t.stop()); S.ctx.close();
     if(S.interim){ addFinal(S.interim); S.interim=''; S.interimCount=0; }
@@ -624,6 +666,7 @@ function report(){
     'Clarity (speech engine confidence): '+(S.confs.length? Math.round(100*S.confs.reduce((a,[c,n])=>a+c*n,0)/S.confs.reduce((a,[c,n])=>a+n,0))+'%':'n/a'),
     'Teleprompter: '+(showTp && SCRIPT.toks.length ? S.tpState.filter(v=>v===1).length+' of '+SCRIPT.toks.length+' script words said, '+S.tpState.filter(v=>v===2).length+' skipped' : 'off'),
     'Filler model: '+(MODEL?'loaded':'not loaded')+', sample rate '+(S.ctx?S.ctx.sampleRate:'?')+', candidates: '+(S.candLog.join(' | ')||'none'),
+    'Room: '+(S.crowd? 'avg '+Math.round(S.crowd.summary().avg*100)+'%, causes '+S.crowd.summary().causes.map(([k,v])=>k+' '+v.toFixed(1)).join(', ') : 'off'),
     'Coach said: '+(S.coachLog.join(' | ')||'nothing'),
     'Soft fillers (like, so, you know…): '+soft.length,
     'Pause lengths (s): '+S.pauses.map(p=>p.dur.toFixed(1)+(p.kind==='ok'?'':'*')).join(' ')+'  (* = mid-sentence)',
@@ -634,8 +677,65 @@ function report(){
     plainTx()
   ];
   $('out').value = lines.join('\n');
+  coachNotes({dur, talk, words, hard: hard.length, sound: S.soundFillers.length, range, vVar});
+  if(S.notesText) $('out').value += '\n'+S.notesText;
   $('report').hidden=false;
   $('report').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'start'});
+}
+
+/* ---------- coach notes after a run ----------
+   Each rule is a habit voice coaches teach (see the plan doc's coaching table).
+   Fixes are ordered by how much attention that habit cost the room. */
+const CAUSE_LABEL = {drag:'a slow, dragging pace', rush:'rushing', mono:'a flat voice', quiet:'speaking too softly', filler:'filler words', silence:'long silences', hesitation:'pauses mid-sentence', uptalk:'ending sentences like questions'};
+function coachNotes(m){
+  const mins = Math.max(0.25, m.talk/60), good=[], fix=[];
+  const add = (list, cause, title, why, drill) => list.push({cause, title, why, drill});
+  // pace, only if speech-to-text heard enough words
+  const wins=[]; for(let a=1;a+10<=m.dur;a+=5){ const n=S.wordTimes.filter(x=>x>=a&&x<a+10).length; if(n>3) wins.push(n*6); }
+  const avg = m.words*60/m.talk, spread = wins.length>2 ? Math.sqrt(wins.reduce((s,x)=>s+(x-avg)**2,0)/wins.length) : null;
+  if(m.words>=25){
+    if(avg>175) add(fix,'rush','Slow down',`You averaged ${Math.round(avg)} words a minute. Faster speech sounds confident until it gets too fast, then people stop following.`,'Say one energetic line quickly, then the next slowly and calmly. Alternate for a minute.');
+    else if(avg<110) add(fix,'drag','Pick up the pace',`You averaged ${Math.round(avg)} words a minute, which feels slow to a room.`,'Read a paragraph aloud against a 30-second timer, then try to fit it into 25.');
+    else add(good,'pace','Comfortable pace',`${Math.round(avg)} words a minute sits in the range rooms follow easily.`);
+    if(spread!==null){
+      if(spread>=15) add(good,'pace','You changed speed',`Your pace moved by about ${Math.round(spread)} words a minute, which keeps people listening.`);
+      else if(wins.length>=5 && spread<8) add(fix,'drag','Vary your speed',`You stayed at nearly one speed the whole time. Slow down for what matters and move quicker through the rest.`,'Mark the two most important lines in your script. Slow right down on those only.');
+    }
+  }
+  // pauses
+  const gpm = S.goodPauses/mins;
+  if(gpm>=2) add(good,'pause','Good pauses',`${S.goodPauses} pauses after a point. Pauses give people time to take in what you said.`);
+  else add(fix,'hesitation','Pause after your key points',`${S.goodPauses? "Only "+S.goodPauses : "No"} pauses after a finished thought. Stop for 1 to 2 seconds after each key point.`,'Read your script and take one slow breath at every full stop before going on.');
+  if(S.midPauses > Math.max(3, S.goodPauses*2)) add(fix,'hesitation','Fewer pauses mid-sentence',`${S.midPauses} pauses came in the middle of a thought, which sounds like hesitating.`,'Know where each sentence ends before you start it. Pause at the end, not halfway.');
+  // fillers
+  const fpm = (m.hard+m.sound)/mins;
+  if(fpm<=2) add(good,'filler','Few filler words',`About ${fpm.toFixed(1)} a minute.`);
+  else add(fix,'filler','Cut the ums',`About ${fpm.toFixed(1)} filler words a minute. Each one makes you sound less sure.`,'Talk for 60 seconds on a random topic. Every time you feel an um coming, close your mouth and pause instead.');
+  // pitch
+  if(m.range>=6) add(good,'mono','Your voice moved',`A pitch range of ${m.range.toFixed(1)} semitones. A wider range sounds more engaging.`);
+  else if(m.range>0 && m.range<3.5) add(fix,'mono','Your voice sounded flat',`A pitch range of only ${m.range.toFixed(1)} semitones.`,'Sirens: glide your voice from low to high and back down for 2 minutes. Then lift or drop your pitch on the key word of each sentence.');
+  // volume
+  const louder = S.coachLog.filter(x=>/louder/.test(x)).length;
+  if(louder>=2) add(fix,'quiet','Project more',`The coach asked you to speak up ${louder} times. Aim for about 6 or 7 out of 10.`,'Stand at one end of a room and talk to someone at the other end without shouting.');
+  if(m.vVar>=14) add(good,'quiet','Varied volume','You got louder and softer, which helps key lines land.');
+  else if(m.vVar>0 && m.vVar<8) add(fix,'quiet','Same volume throughout','Your volume barely changed.','Say one sentence soft, louder on the key idea, then soft again.');
+  if(S.questions>=3) add(fix,'uptalk','End statements lower',`${S.questions} sentences rose at the end like questions.`,'Read five statements and push the last word of each down in pitch.');
+  // order fixes by what cost the room most
+  const cost = S.crowd ? Object.fromEntries(S.crowd.summary().causes) : {};
+  fix.sort((a,b)=>(cost[b.cause]||0)-(cost[a.cause]||0));
+  const li = n => `<li><b>${esc(n.title)}</b><div class="why">${esc(n.why)}</div>${n.drill?`<div class="drill">${esc(n.drill)}</div>`:''}</li>`;
+  $('notes').innerHTML = `<div><h3>Work on</h3><ul>${fix.slice(0,3).map(li).join('')||'<li><b>Nothing major</b><div class="why">Try Tough mode or a longer speech.</div></li>'}</ul></div><div><h3>Keep doing</h3><ul>${good.slice(0,3).map(li).join('')||'<li><b>Keep practising</b></li>'}</ul></div>`;
+  // engagement timeline
+  if(S.crowd){
+    const sm=S.crowd.summary(), tl=S.crowd.timeline;
+    $('tl').innerHTML = tl.map(x=>`<i style="height:${Math.round(x.room*100)}%"${x.t===sm.low.t?' class="low"':''} title="${x.t}s: ${Math.round(x.room*100)}%"></i>`).join('');
+    const mm = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    const top = sm.causes[0];
+    $('tlcap').textContent = `The room averaged ${Math.round(sm.avg*100)}% attention and ended at ${Math.round(sm.end*100)}%. `
+      + (sm.low.room<0.6 ? `Lowest point: ${Math.round(sm.low.room*100)}% at ${mm(sm.low.t)}` + (top? `, mostly from ${CAUSE_LABEL[top[0]]||top[0]}.`:'.') : 'You kept them with you the whole way.')
+      + (sm.gone.length? ' Checked out by the end: '+sm.gone.join(', ')+'.' : '');
+    S.notesText = 'Coach notes: WORK ON: '+fix.slice(0,3).map(n=>n.title).join('; ')+' | KEEP: '+good.slice(0,3).map(n=>n.title).join('; ')+' | '+$('tlcap').textContent;
+  }
 }
 
 function plainTx(){
@@ -661,6 +761,10 @@ $('tTp').addEventListener('click', ()=> setTp(!showTp));
 $('scriptDone').addEventListener('click', ()=>{ loadScript($('script').value); setTp(true); if(S){ S.tpState=SCRIPT.toks.map(()=>0); S.tpPos=0; S.tpTemp=0; painted=[]; } });
 $('editScript').addEventListener('click', ()=>{ if(S && S.running) return; $('script').value=SCRIPT.raw; $('tpWrap').hidden=true; $('scriptBox').hidden=false; $('script').focus(); });
 try{ const saved=localStorage.getItem('tc-script'); if(saved){ $('script').value=saved; loadScript(saved); } }catch(e){}
+let showCrowd = true, VIEW = null;
+function setCrowd(on){ showCrowd=on; $('tCrowd').setAttribute('aria-pressed',on); $('room').hidden=!on; $('roomBar').hidden=!on; }
+$('tCrowd').addEventListener('click', ()=> setCrowd(!showCrowd));
+VIEW = new TCrowd.CrowdView($('room'), new TCrowd.Crowd()); VIEW.render(0);
 function setCoach(on){ showCoach=on; $('tCoach').setAttribute('aria-pressed',on); $('coach').hidden=!on; }
 
 $('go').addEventListener('click', ()=> (S && S.running) ? stop() : start());
@@ -678,6 +782,7 @@ addEventListener('keydown', e=>{
   if(e.key==='t'||e.key==='T') setTx(!showTx);
   if(e.key==='c'||e.key==='C') setCoach(!showCoach);
   if(e.key==='p'||e.key==='P') setTp(!showTp);
+  if(e.key==='r'||e.key==='R') setCrowd(!showCrowd);
 });
 }
 </script>
