@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
     <h1>Hindsight</h1>
     <p class="lede">The last Treasurer resigned at breakfast. The unions are in the street, the bank is boarded up and the job is yours. Run the economy to 2040.</p>
     <div id="continue" class="continue" hidden></div>
-    <p class="pick">Choose your file</p>
+    <p class="pick" id="pickWord">Choose your file</p>
     <ul class="folders" id="startList"></ul>
     <p class="loadrow">
       <label class="plainbtn filebtn">Load a save file<input type="file" id="fileSave" accept=".json,application/json"></label>
@@ -98,10 +98,40 @@
   </div>
 </main>
 
+<!-- your appointment: a name, a face and a suit -->
+<form id="creator" class="creator" hidden role="dialog" aria-modal="true" aria-labelledby="cvTitle" autocomplete="off">
+  <div class="cvpaper">
+    <header class="cvhead">
+      <p class="fileno">Department of the Treasury · <span id="cvFor"></span></p>
+      <h2 id="cvTitle">Instrument of appointment</h2>
+    </header>
+    <div class="cvleft">
+      <div class="cvphoto"><canvas id="cvPic" width="36" height="42"></canvas></div>
+      <button class="plainbtn" id="cvRandom" type="button">Surprise me</button>
+      <label class="cvname"><span>Your name</span><input id="cvName" type="text" maxlength="28" spellcheck="false" enterkeyhint="done"></label>
+      <p class="cvoath">I, <b id="cvEcho"></b>, accept the office of Treasurer and promise to read the numbers before I speak.</p>
+    </div>
+    <div class="cvparts" id="cvParts"></div>
+    <div class="gobtns cvgo"><button class="stampbtn" id="cvSign" type="submit">Sign and start</button><button class="plainbtn" id="cvBack" type="button">Back</button></div>
+  </div>
+</form>
+
+<!-- a career on one page -->
+<div id="career" class="ending" hidden role="dialog" aria-modal="true" aria-labelledby="crName">
+  <div class="paper career">
+    <span class="crstamp" id="crStamp"></span>
+    <div class="crtop"><canvas id="crPic" width="36" height="42"></canvas>
+      <div><h2 id="crName"></h2><p id="crRole"></p><p class="crrank" id="crRank"></p><p id="crNext"></p></div></div>
+    <div class="crstats" id="crStats"></div>
+    <div class="gobtns"><button class="stampbtn small" id="crClose" type="button">Close file</button><button class="plainbtn" id="crEdit" type="button">Change your look</button></div>
+  </div>
+</div>
+
 <!-- the office -->
 <div id="game" class="game" hidden>
   <header class="topbar">
     <button class="brandbtn" id="btnHome" title="Back to your files">Hindsight</button>
+    <button class="mefile" id="youBtn" type="button" title="Your career so far"><canvas id="youPic" width="36" height="42"></canvas><span id="youName"></span></button>
     <div class="when"><span id="country"></span><b id="date"></b></div>
     <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
     <div class="tag" id="tagCapital"><span>Your job</span><b id="pc"></b></div>
@@ -184,6 +214,7 @@
     </section>
   </div>
 
+  <div class="feed" id="feed" aria-live="polite"></div>
   <div class="slips" id="slips" aria-live="polite"></div>
 
   <!-- December: the financial paper marks your year -->
@@ -201,7 +232,7 @@
           <h3 class="vsh">Human development, world table</h3>
           <ol class="table" id="rvTable"></ol>
           <div class="payslip">
-            <p class="memohead">Payslip · the Treasurer</p>
+            <p class="memohead">Payslip · <span id="rvWho">the Treasurer</span></p>
             <dl id="rvPay"></dl>
             <span class="grade" id="rvGrade"></span>
           </div>
@@ -253,6 +284,7 @@
       <p class="masthead">The Daily Ledger</p>
       <p class="dateline" id="endDate"></p>
       <h2 id="endTitle"></h2>
+      <figure class="endphoto"><canvas id="endPic" width="36" height="42"></canvas><figcaption id="endWho"></figcaption></figure>
       <p id="endText" class="standfirst"></p>
       <div class="press" id="endPress"></div>
       <div id="endStats" class="endstats"></div>
@@ -267,13 +299,14 @@
   </div>
 </div>
 
-<script src="pfx.js?v=14"></script>
-<script src="sound.js?v=14"></script>
-<script src="notes.js?v=14"></script>
-<script src="street.js?v=14"></script>
-<script src="news.js?v=14"></script>
-<script src="engine.js?v=14"></script>
-<script src="starts.js?v=14"></script>
-<script src="ui.js?v=14"></script>
+<script src="pfx.js?v=15"></script>
+<script src="sound.js?v=15"></script>
+<script src="notes.js?v=15"></script>
+<script src="street.js?v=15"></script>
+<script src="face.js?v=15"></script>
+<script src="news.js?v=15"></script>
+<script src="engine.js?v=15"></script>
+<script src="starts.js?v=15"></script>
+<script src="ui.js?v=15"></script>
 </body>
 </html>

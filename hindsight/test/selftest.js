@@ -233,7 +233,7 @@ console.log('\n13. The three camps, and the road to ruin');
 {
   const pick = (s, k) => { let b = 0, bv = -1e9; s.pending.choices.forEach((c, i) => { const v = (c.camps || {})[k] || 0; if (v > bv) { bv = v; b = i; } }); return b; };
   const balance = s => { let b = 0, bv = -1e9; s.pending.choices.forEach((c, i) => { let v = 0; for (const k in c.camps || {}) v += c.camps[k] * (s.camps[k] < 40 ? 2.5 : s.camps[k] < 55 ? 1.2 : 0.6); if (v > bv) { bv = v; b = i; } }); return b; };
-  const ruined = how => { let n = 0; for (let k = 1; k <= 30; k++) { const s = H.newGame(STARTS[k % 2], { seed: k }); let hit = 0; while (!s.gameOver) { H.step(s); if (s.unrest > 65) hit = 1; if (s.pending) H.choose(s, how(s)); } n += hit; } return n; };
+  const ruined = how => { let n = 0; for (let k = 1; k <= 30; k++) { const s = H.newGame(STARTS[k % 2], { seed: k }); let hit = 0, on = 0; while (!s.gameOver) { H.step(s); on = s.unrest > 65 ? on + 1 : 0; if (on >= 2) hit = 1; /* one bad night is news, two quarters is ruin */ if (s.pending) H.choose(s, how(s)); } n += hit; } return n; };
   const t = ruined(s => pick(s, 'treasury')), b = ruined(balance);
   ok(t >= 15, `always siding with the Treasury usually ends in ruin (${t}/30)`);
   ok(b <= 5, `keeping all three on side usually avoids it (${b}/30)`);
@@ -298,7 +298,7 @@ console.log('\n17. The economists, the news, and staying in the job');
   const N = require('../news.js');
   const ids = H.EVENTS.map(e => e.id); ok(new Set(ids).size === ids.length, 'every event id is unique');
   ok(N.EVENTS.every(e => e.title && e.text && e.choices.length > 1 && e.choices.every(c => c.label && c.hint && c.effects)), `${N.EVENTS.length} news stories, each with real choices`);
-  const known = new Set(Object.keys(H.newGame(STARTS[1], { seed: 1 })).concat('tradeShift', 'techBoost')), keys = [];
+  const known = new Set(Object.keys(H.newGame(STARTS[1], { seed: 1 })).concat('tradeShift', 'techBoost', 'breaks')), keys = [];
   H.EVENTS.concat(N.WIRE.map(w => ({ effects: w.effects }))).forEach(e => [e.effects].concat((e.choices || []).map(c => c.effects)).filter(Boolean).forEach(f => { (f.mods || []).forEach(m => keys.push(m.key)); Object.keys(f.add || {}).forEach(k => keys.push(k)); }));
   ok(keys.every(k => known.has(k)), 'every effect lands on a number that exists: ' + (keys.filter(k => !known.has(k)).join(', ') || 'yes'));
   // every choice of every event, played once, leaves a sane country
@@ -319,6 +319,33 @@ console.log('\n17. The economists, the news, and staying in the job');
   ok(bad.gameOver.title === 'Dismissed' && warned >= 2, `a reckless Treasurer is warned (${warned}), then dismissed in ${bad.year}`);
   const u = H.newGame(STARTS[1], { seed: 5 }); H.step(u); u.pending = null; u.unrest = 100; u.camps.unions = 0; u.approval = 10; H.step(u); ok(!u.gameOver && u.strikes >= 1 && u.pending && u.pending.id === 'uprising', 'an uprising is a warning you live through');
   const good = H.newGame(STARTS[1], { seed: 5 }); good.strikes = 0; ok(H.jobSafety(good).word === 'Safe' && (good.strikes = 3, H.jobSafety(good).word === 'Last warning'), 'the job tag counts warnings');
+}
+
+console.log('\n18. What the playtest bots found, fixed');
+{
+  const go = (tweak, n, seeds = 16) => avg(seeds, k => { const s = H.newGame(STARTS[1], { seed: k }); s.dry = true; H.step(s); if (tweak) tweak(s); for (let i = 0; i < n; i++) H.step(s); return s; });
+  const base = go(null, 40), end = h => h[h.length - 1];
+  const tar = go(s => H.setDial(s, 'tariff', 17), 40), yr = tar[6].inflationYoY - base[6].inflationYoY, late = end(tar).inflationYoY - end(base).inflationYoY;
+  ok(yr > 0.4 && late < 0.2, `a tariff lifts prices once (${yr.toFixed(1)} points in year one, ${late.toFixed(1)} ten years on)`);
+  ok(end(tar).supply < end(base).supply - 1 && Math.abs(end(tar).cab - end(base).cab) < 0.6, 'it makes the country poorer and barely moves the current account');
+  ok(end(tar).debt < end(base).debt, 'but it does raise money');
+  const boom = go(s => { s.tot += 20; }, 3); ok(end(boom).usd / base[4].usd > 1.04, `dearer exports lift the dollar (${((end(boom).usd / base[4].usd - 1) * 100).toFixed(0)}%)`);
+  const rich = go(s => H.setDial(s, 'govSpend', s.govSpend + 3), 40); ok(rich[9].gap > base[9].gap + 1 && end(rich).gap < base[40].gap + 0.75, 'spending fires up demand at first, then higher rates crowd most of it out');
+  ok(base[40].trend > 1.5 && base[40].trend < 2.4, `trend growth is near the RBA's 2% (${base[40].trend.toFixed(1)}%)`);
+  ok(end(base).emissionsMt < base[0].emissionsMt * 0.95, 'emissions drift down on their own, too slowly for the target');
+  const y = []; const g = H.newGame(STARTS[1], { seed: 4 }); while (!g.gameOver) { H.step(g); while (g.pending) H.choose(g, 0); y.push(g.unemployment); } ok(Math.min(...y) > 2, 'someone is always between jobs');
+}
+console.log('\n19. Decisions report back, and a Treasurer is someone');
+{
+  const g = H.newGame(STARTS[1], { seed: 12 }); H.step(g); if (g.pending) H.choose(g, 0); g.approval = 70;
+  const twin = JSON.parse(JSON.stringify(g)), did = H.decide(g, s => H.enact(s, 'infra')); H.enact(twin, 'infra');
+  ok(JSON.stringify(twin) === JSON.stringify(g), 'looking ahead changes nothing in the real game');
+  ok(did.some(x => x.kind === 'camp') && did.some(x => x.key === 'deficit' && !x.good), 'infrastructure reports who liked it and what it costs');
+  let bad = 0, empty = 0, n = 0; for (const e of H.EVENTS) (e.choices || []).forEach((c, i) => { const s = H.newGame(STARTS[1], { seed: 3 }); H.step(s); s.pending = { id: e.id, title: '', choices: e.choices }; const r = H.decide(s, x => H.choose(x, i)); n++; if (r.some(x => !isFinite(x.d))) bad++; if (!r.length) empty++; });
+  ok(!bad && empty <= 6, `${n} choices report real changes (${empty} change nothing measurable)`);
+  const F = require('../face.js'); let odd = 0; for (let i = 0; i < 300; i++) { const l = F.random(); if (JSON.stringify(F.fix(l)) !== JSON.stringify(l)) odd++; }
+  ok(!odd && F.fix({ hair: 999, skin: 'x' }).hair === 0 && F.fix(null).suit === 0, 'every random face is valid, and a damaged one falls back');
+  const old = JSON.parse(H.save(g)); delete old.you; delete old.riots; delete old.lean; delete old.wageTrend; delete old.tariffSlow; const b = H.load(JSON.stringify(old), STARTS[1].state); H.step(b); ok(b.you === null && isFinite(b.realWage) && isFinite(b.gap) && isFinite(b.inflation), 'a save from before all this still plays');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');

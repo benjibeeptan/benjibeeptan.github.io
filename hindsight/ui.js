@@ -1,7 +1,7 @@
 /* Hindsight: the screen. All economics lives in engine.js. */
 (function () {
   'use strict';
-  const H = window.Hindsight, STARTS = window.HindsightStarts.STARTS;
+  const H = window.Hindsight, Face = window.HindsightFace, STARTS = window.HindsightStarts.STARTS;
   const SAVE_KEY = 'hindsight-v1';
   const $ = id => document.getElementById(id);
   const el = (tag, attrs = {}, ...kids) => {
@@ -28,7 +28,7 @@
     document.title = 'Hindsight: run a country\'s economy to 2040';
     const list = $('startList'); list.textContent = '';
     STARTS.forEach(st => {
-      list.append(el('li', {}, el('button', { onclick: () => newGame(st.id) },
+      list.append(el('li', {}, el('button', { onclick: () => signUp({ start: st.id }) },
         el('h2', { text: st.title }), el('p', { text: st.tagline }))));
     });
     $('startView').append($('street'));
@@ -37,21 +37,23 @@
     const best = readBest();
     $('best').hidden = !best;
     if (best) $('best').textContent = `Best legacy so far: ${best.legacy}, ${H.rank(best.legacy).title}`;
-    const saves = allSaves(), gone = readClosed().find(c => !c.hidden);
-    const box = $('continue'); box.textContent = ''; box.hidden = !saves.length && !gone;
-    saves.forEach(sv => {
-      const st = STARTS.find(x => x.id === sv.game.startId);
-      box.append(el('div', { class: 'saverow' },
-        el('button', { class: 'stampbtn small', onclick: () => { g = sv.game; openGame(); } }, 'Continue'),
-        el('span', { text: `${st ? st.title : sv.game.name}: ${qName(sv.game.year, sv.game.q)}` }),
-        binButton('Delete', `Delete the ${st ? st.title : sv.game.name} save`, () => clearSave(sv.game.startId))));
-    });
-    if (gone) {
-      const st = STARTS.find(x => x.id === gone.start);
-      box.append(el('div', { class: 'saverow closed' }, el('b', { text: 'Closed' }),
-        el('span', { text: `${st ? st.title : 'Last file'}: ${HOW[gone.how] || 'gone'} in ${qName(gone.year, gone.q)}, legacy ${gone.legacy}` }),
-        binButton('Clear', 'Clear closed files from this list', hideClosed)));
-    }
+    const saves = allSaves(), gone = readClosed().filter(c => !c.hidden);
+    const box = $('continue'); box.textContent = ''; box.hidden = !saves.length && !gone.length;
+    $('pickWord').textContent = box.hidden ? 'Choose your file' : 'Start a new career';
+    $('startView').parentNode.classList.toggle('busy', !box.hidden);
+    saves.forEach(sv => box.append(fileCard(recordOf(sv.game), 'Continue', () => { g = sv.game; if (g.you) openGame(); else signUp({ game: g }); }, () => clearSave(sv.game))));
+    gone.forEach(c => box.append(fileCard(c, 'Look back', () => showCareer(c), () => hideClosed(c.run))));
+    if (!box.hidden) $('best').hidden = true;
+  }
+  // One Treasurer, one card: the face, the name, what they are remembered for, and whether they are still in the job.
+  function fileCard(r, word, open, bin) {
+    const st = STARTS.find(x => x.id === r.start), who = nameOf(r), pic = el('canvas', { class: 'mug-shot' }); Face.draw(pic, r.you && r.you.look);
+    return el('div', { class: 'filecard' + (r.how ? ' closed' : '') },
+      el('button', { class: 'fileopen', type: 'button', title: word, 'aria-label': `${word}: ${who}`, onclick: () => { Sound.play('paper'); open(); } }, pic,
+        el('span', { class: 'fileinfo' }, el('b', { text: who }), el('span', { text: `${H.rank(r.legacy).title} · ${r.legacy}` }),
+          el('small', { text: `${st ? st.title : 'Old file'} · ${r.how ? (HOW[r.how] || 'gone') + ' in' : 'now in'} ${qName(r.year, r.q)}` })),
+        el('em', { class: 'filestamp', text: r.how ? 'Closed' : 'Ongoing' })),
+      binButton('Delete', `Delete ${who}'s file`, bin));
   }
   // Deleting can't be undone, so the first click only asks.
   function binButton(word, label, run) {
@@ -64,18 +66,90 @@
     return b;
   }
 
-  function newGame(id) {
+  function newGame(id, you) {
     const st = STARTS.find(x => x.id === id);
-    g = H.newGame(st); g.run = newRun();
-    g.log.push({ year: g.year, q: g.q, text: st.brief });
+    g = H.newGame(st); g.run = newRun(); g.you = you;
+    g.log.push({ year: g.year, q: g.q, text: st.brief }); save();
     openGame();
   }
+
+  // ---------- your Treasurer ----------
+  const nameOf = r => (r.you && r.you.name) || 'A Treasurer with no name';
+  const surname = () => { const n = g && g.you && g.you.name && g.you.name.trim().split(/\s+/).pop(); return n && n.length <= 14 ? n : null; };
+  const named = t => surname() ? t.replace(/\b([Tt]he )?Treasurer\b(?!\s+(in the world|of the))/, surname()) : t;      // the papers use your name, once a headline
+  const drawYou = () => { Face.draw($('youPic'), g.you && g.you.look); $('youName').textContent = g.you ? g.you.name : 'You'; };
+  const SUGGEST = ['Penny Surplus', 'Cash Ledgerwood', 'Wilma Banks', 'Bill Passmore', 'Iris Levy', 'Grant Funding', 'Rhoda Budget', 'Max Bonds', 'Dolly Float', 'Frank Audit', 'Anita Loan', 'Norm Deviation'];
+  let form = null;      // { start | game | edit, look, idea }
+  function signUp(o) {
+    const had = o.game && o.game.you, st = STARTS.find(x => x.id === (o.start || o.game.startId));
+    form = { ...o, look: Face.fix(had ? had.look : Face.random()), idea: SUGGEST[Math.floor(Math.random() * SUGGEST.length)] };
+    $('cvName').value = had ? had.name : ''; $('cvName').placeholder = form.idea; $('cvFor').textContent = st ? st.title : '';
+    $('cvSign').textContent = o.edit ? 'Save changes' : 'Sign and start'; $('creator').hidden = false; $('start').inert = true;
+    buildForm(); Sound.play('paper'); $('creator').scrollTop = 0; if (matchMedia('(hover: hover)').matches) $('cvName').focus({ preventScroll: true });
+  }
+  function buildForm() {
+    const box = $('cvParts'); box.textContent = '';
+    for (const k in Face.PARTS) {
+      const part = Face.PARTS[k], n = Face.count(k), row = el('div', { class: 'cvrow', role: 'group', 'aria-label': part.label }, el('span', { class: 'cvlabel', text: part.label }));
+      if (part.names) {
+        const say = el('b', { 'aria-live': 'polite', text: part.names[form.look[k]] }), go = d => { form.look[k] = (form.look[k] + d + n) % n; say.textContent = part.names[form.look[k]]; Sound.play('key'); drawForm(); };
+        row.append(el('span', { class: 'cvstep' }, el('button', { type: 'button', 'aria-label': `Previous ${part.label.toLowerCase()}`, onclick: () => go(-1) }, '◀'), say, el('button', { type: 'button', 'aria-label': `Next ${part.label.toLowerCase()}`, onclick: () => go(1) }, '▶')));
+      } else {
+        const set = el('span', { class: 'cvswatches' });
+        part.colours.forEach((c, i) => set.append(el('button', { type: 'button', style: `--c:${c}`, 'aria-label': `${part.label} ${i + 1} of ${n}`, 'aria-pressed': String(form.look[k] === i), onclick: e => {
+          form.look[k] = i; set.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); Sound.play('key'); drawForm(); } })));
+        row.append(set);
+      }
+      box.append(row);
+    }
+    drawForm();
+  }
+  function drawForm() { Face.draw($('cvPic'), form.look); $('cvEcho').textContent = $('cvName').value.trim() || form.idea; }
+  function closeForm() { $('creator').hidden = true; $('start').inert = false; form = null; }
+  $('cvName').addEventListener('input', drawForm);
+  $('cvRandom').addEventListener('click', () => { form.look = Face.random(); Sound.play('small'); buildForm(); });
+  $('cvBack').addEventListener('click', closeForm);
+  $('creator').addEventListener('submit', e => {
+    e.preventDefault(); if (!form) return;
+    const f = form, you = { name: $('cvName').value.trim().replace(/\s+/g, ' ').slice(0, 28) || f.idea, look: f.look };
+    closeForm(); Sound.play('stamp');
+    if (f.edit) { g.you = you; save(); drawYou(); showCareer(recordOf(g)); } else if (f.game) { g = f.game; g.you = you; save(); openGame(); } else newGame(f.start, you);
+  });
+
+  // everything worth remembering about a career, small enough to keep after the file closes
+  function recordOf(s) {
+    const h = s.history, a = h[0], z = h[h.length - 1];
+    return { run: s.run, start: s.startId, how: s.gameOver ? s.gameOver.title : null, year: s.year, q: s.q, legacy: Math.round(s.legacy), you: s.you || null, country: s.name, years: Math.round((z.t - a.t) * 4) / 4, from: a.year + (a.q === 4 ? 1 : 0),
+      won: s.log.filter(l => /Re-elected/.test(l.text)).length, lost: s.govsLost || 0, riots: s.riots || 0, bills: Object.keys(s.flags).filter(k => k.startsWith('done_')).length, awards: Object.keys(s.awards || {}).length, purse: s.purse,
+      rank0: H.rankOf(s, a), rank1: H.rankOf(s, z), best: (s.reviews || []).reduce((m, r) => !m || r.months > m.months ? { grade: r.grade, year: r.year, months: r.months } : m, null), pay: Math.round((s.realWage / (s.startRealWage || 100) - 1) * 100), jobs: z.unemployment };
+  }
+  function showCareer(r) {
+    const k = H.rank(r.legacy), box = $('crStats'); box.textContent = '';
+    Face.draw($('crPic'), r.you && r.you.look); $('crName').textContent = nameOf(r);
+    $('crRole').textContent = `Treasurer of ${r.country || 'Australia'}${r.from ? ', ' + r.from + (r.how ? ' to ' + r.year : ' to now') : ''}`;
+    $('crStamp').textContent = r.how ? 'Closed' : 'Ongoing'; $('crStamp').classList.toggle('closed', !!r.how);
+    $('crRank').textContent = k.title; $('crNext').textContent = r.how ? `Final legacy ${r.legacy}. ${(HOW[r.how] || 'Gone')[0].toUpperCase()}${(HOW[r.how] || 'gone').slice(1)}.` : `Legacy ${r.legacy}.${k.next ? ` ${k.next.at - r.legacy} more to become "${k.next.title}".` : ''}`;
+    const add = (n, t) => n == null || Number.isNaN(n) ? null : box.append(el('div', {}, el('b', { text: String(n) }), el('span', { text: t })));
+    if (r.years != null) {
+      add(r.years, r.years === 1 ? 'year in the job' : 'years in the job'); add(r.bills, r.bills === 1 ? 'bill passed' : 'bills passed'); add(r.riots, r.riots === 1 ? 'riot survived' : 'riots survived');
+      add(r.won, r.won === 1 ? 'election won' : 'elections won'); add(r.lost, r.lost === 1 ? 'government outlasted' : 'governments outlasted'); add(r.awards, r.awards === 1 ? 'record broken' : 'records broken');
+      add(place(r.rank1), `in the world, from ${place(r.rank0)}`); add((r.pay > 0 ? '+' : r.pay < 0 ? '−' : '') + Math.abs(r.pay) + '%', 'on real wages'); if (r.best) add(r.best.grade, `best report card, ${r.best.year}`);
+    }
+    $('crEdit').hidden = !!r.how || !g || g.run !== r.run || $('game').hidden;
+    $('career').hidden = false; $('crClose').focus({ preventScroll: true }); Sound.play('paper');
+  }
+  $('youBtn').addEventListener('click', () => showCareer(recordOf(g)));
+  $('crClose').addEventListener('click', () => { $('career').hidden = true; });
+  $('career').addEventListener('click', e => { if (e.target === $('career')) $('career').hidden = true; });
+  $('crEdit').addEventListener('click', () => { $('career').hidden = true; signUp({ game: g, edit: true }); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('creator').hidden) closeForm(); else if (!$('career').hidden) $('career').hidden = true; });
+
   function openGame() {
     draft = {}; glassBroken = false; lastApproval = null; campsWas = {}; closeGuide();
     $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true; $('review').hidden = true; $('slips').textContent = '';
     Object.keys(shownVal).forEach(k => delete shownVal[k]);
     document.title = 'Hindsight: ' + g.name;
-    $('pane').append($('street'));
+    $('pane').append($('street')); drawYou(); $('feed').textContent = '';
     render();
     window.scrollTo(0, 0);
     if (!tourDone() && g.quarter === 0) startTour();
@@ -83,7 +157,7 @@
   $('btnHome').addEventListener('click', showStart);
 
   // ---------- saves ----------
-  // One save per starting file, so playing 2020 doesn't wipe your 2040 run.
+  // One save per Treasurer. (Before v15 it was one per starting file; those still load and move across.)
   // A save is { v, at, game }; the old v1 key held the bare game. The last good save is kept as .bak.
   const SAVE_VERSION = 2;
   const keyFor = id => 'hindsight-save-' + id;
@@ -103,41 +177,47 @@
   const CLOSED_KEY = 'hindsight-closed';
   function readClosed() { try { const c = JSON.parse(localStorage.getItem(CLOSED_KEY)); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
   function closeFile(s) {
-    clearSave(s.startId);
+    clearSave(s);
     const list = readClosed().filter(c => c.run !== s.run);
-    list.unshift({ run: s.run, start: s.startId, how: s.gameOver.title, year: s.year, q: s.q, legacy: s.legacy });
+    list.unshift(recordOf(s));
     try { localStorage.setItem(CLOSED_KEY, JSON.stringify(list.slice(0, 40))); } catch (e) {}
   }
   // the run ids stay on record, so a downloaded copy of a closed file still won't open
-  function hideClosed() { try { localStorage.setItem(CLOSED_KEY, JSON.stringify(readClosed().map(c => ({ ...c, hidden: true })))); } catch (e) {} }
+  function hideClosed(run) { try { localStorage.setItem(CLOSED_KEY, JSON.stringify(readClosed().map(c => c.run === run ? { ...c, hidden: true } : c))); } catch (e) {} }
   const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests', 'Sacked': 'sacked', 'Dismissed': 'dismissed by the economists' };
   function save() {
     keepBest();
     if (g.gameOver) return closeFile(g);
     try {
-      const k = keyFor(g.startId), prev = localStorage.getItem(k);
+      const k = keyFor(g.run), prev = localStorage.getItem(k);
       if (prev) localStorage.setItem(k + '.bak', prev);
       localStorage.setItem(k, JSON.stringify({ v: SAVE_VERSION, at: Date.now(), game: JSON.parse(H.save(g)) }));
+      dropOld(g);
     } catch (e) { /* private browsing or full storage: play on without saving */ }
   }
-  function loadSaveFor(id) {
-    for (const k of [keyFor(id), keyFor(id) + '.bak']) {
+  function read(key) {
+    for (const k of [key, key + '.bak']) {
       try { const j = localStorage.getItem(k); if (j) return migrate(JSON.parse(j)); } catch (e) { /* try the backup */ }
     }
     return null;
   }
   function allSaves() {
-    // a finished file from an earlier version is closed here too, so an old copy can't bring it back
-    const out = STARTS.map(st => loadSaveFor(st.id)).filter(x => { if (x && x.game.gameOver) { closeFile(x.game); return false; } return x; });
-    try { const old = localStorage.getItem(SAVE_KEY); if (old) { const m = migrate(JSON.parse(old)); if (!m.game.gameOver && !out.some(x => x.game.startId === m.game.startId)) out.push(m); } } catch (e) {}
+    const keys = new Set(), out = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(keyFor(''))) keys.add(k.replace(/\.bak$/, '')); } } catch (e) {}
+    keys.add(SAVE_KEY);
+    keys.forEach(k => {
+      const x = read(k); if (!x || out.some(o => o.game.run === x.game.run)) return;
+      if (k !== keyFor(x.game.run)) { try { localStorage.setItem(keyFor(x.game.run), JSON.stringify(x)); [k, k + '.bak'].forEach(o => localStorage.removeItem(o)); } catch (e) {} }      // an older save moves to its own key
+      if (x.game.gameOver) return closeFile(x.game);      // a file finished in an earlier version is closed here too
+      out.push(x);
+    });
     return out.sort((a, b) => b.at - a.at);
   }
-  function loadSave() { const a = allSaves(); return a.length ? a[0].game : null; }
-  function clearSave(id) { [keyFor(id), keyFor(id) + '.bak'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); 
-    try { const old = JSON.parse(localStorage.getItem(SAVE_KEY)); if (old && (old.game || old).startId === id) localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function dropOld(s) { [keyFor(s.startId), SAVE_KEY].forEach(k => { try { const o = JSON.parse(localStorage.getItem(k)); if (o && (o.game || o).run === s.run) [k, k + '.bak'].forEach(x => localStorage.removeItem(x)); } catch (e) {} }); }
+  function clearSave(s) { [keyFor(s.run), keyFor(s.run) + '.bak'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); dropOld(s); }
   function exportSave() {
     const blob = new Blob([JSON.stringify({ v: SAVE_VERSION, at: Date.now(), game: JSON.parse(H.save(g)) })], { type: 'application/json' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: `hindsight-${g.startId}-${g.year}-q${g.q}.json` });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `hindsight-${(g.you ? g.you.name : g.startId).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${g.year}-q${g.q}.json` });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     Sound.play('paper');
@@ -152,7 +232,7 @@
       if (over || s.gameOver) throw new Error(`that Treasurer is ${HOW[(over || s.gameOver).how || s.gameOver.title] || 'gone'} and the file is closed`);
       g = s;
       g._endShown = false;
-      save(); openGame();
+      if (g.you) { save(); openGame(); } else signUp({ game: g });
     } catch (err) { $('loadNote').textContent = `That file didn't load: ${err.message}. Pick a .json file you saved from Hindsight.`; }
   });
 
@@ -335,6 +415,7 @@
     let text = good.length >= 5 ? `Markets have little to complain about: ${good.length} of 7 marks met.` : good.length ? `There was good news on ${list(good.slice(0, 2))}.` : 'It is hard to find a number that went right.';
     if (poor.length) text += ` The weak spot${poor.length > 1 ? 's were' : ' was'} ${list(poor.slice(0, 2))}.`;
     if (r.brave) text += ` Only ${r.approval}% of voters approve. The numbers say they are wrong, so the hard choices loading applies.`;
+    else if (r.idle) text += ' You changed nothing all year, and the economists marked you down for it.';
     else if (r.approval >= 55 && r.months < 2) text += ` Voters still like you. Economists do not.`;
     if (r.passed.length) text += ` ${list(r.passed.slice(0, 2))} moved ahead of us in the world table.`;
     return [head, text];
@@ -360,6 +441,7 @@
     countUp(line(`Performance pay, ${r.months} month${r.months === 1 ? '' : 's'}`, '', 'good'), dol, 0, r.bonus);
     countUp(line('Your savings'), dol, r.purse - r.bonus, r.purse);
     press($('rvPress'), r.marks.map(x => ({ key: x.key, mark: x.mark, got: x.got })), r.months < 2.9 ? 0.5 : 0, 2, r.months < 2 ? 3 : 2);
+    $('rvWho').textContent = g.you ? g.you.name : 'the Treasurer';
     $('rvGrade').textContent = r.grade; $('rvGrade').className = 'grade ' + (r.months >= 2.9 ? 'good' : r.months >= 2 ? '' : 'bad');
     const k = H.rank(r.legacy);
     $('rvNext').textContent = (r.months < 2 && r.strikes ? `Warning ${r.strikes} of 3. ` : '') + `Legacy ${r.legacy}: ${k.title}.` + (k.next ? ` ${k.next.at - r.legacy} points to "${k.next.title}".` : '');
@@ -378,13 +460,32 @@
   function readBest() { try { return JSON.parse(localStorage.getItem('hindsight-best')); } catch (e) { return null; } }
   function keepBest() { try { const b = readBest(); if (g.legacy > 0 && (!b || g.legacy > b.legacy)) localStorage.setItem('hindsight-best', JSON.stringify({ legacy: g.legacy, purse: g.purse, start: g.startId })); } catch (e) {} }
 
-  // who a choice pleases and who it doesn't
-  function reactions(by) {
-    if (!by) return null;
-    const names = { unions: 'Unions', business: 'Business', treasury: 'Treasury' };
-    const list = Object.keys(names).filter(k => Math.abs(by[k] || 0) >= 3).sort((a, b) => by[b] - by[a]);
-    return list.length ? el('span', { class: 'react' }, ...list.map(k => el('i', { class: by[k] > 0 ? 'good' : 'bad', text: `${names[k]} ${by[k] >= 12 ? 'delighted' : by[k] > 0 ? 'pleased' : by[k] <= -12 ? 'furious' : 'annoyed'}` }))) : null;
+  // ---------- what your decision did ----------
+  // Pops up over the street once you've chosen, one line at a time, then clears itself.
+  const FEED = {
+    unions: ['Unions'], business: ['Business'], treasury: ['Treasury'], legacy: ['Legacy'],
+    deficit: ['Budget', v => sign(-v, Math.abs(v) < 0.095 ? 2 : 1) + '% of GDP'], approval: ['Approval', v => sign(v, 0)], unrest: ['Unrest', v => sign(v, 0)], unemployment: ['Unemployment', v => sign(v, 1) + ' pts'], inflationYoY: ['Inflation', v => sign(v, 1) + ' pts'],
+    growth4: ['Growth', v => sign(v, 1) + ' pts'], realWage: ['Real wages', v => sign(v, 1) + '%'], debt: ['Government debt', v => sign(v, 1) + '% of GDP'], cab: ['Current account', v => sign(v, 1) + '% of GDP'], usd: ['The dollar', v => sign(v * 100, 1) + 'c'],
+    homes: ['Home prices', v => sign(v, 1) + '%'], inequality: ['Inequality', v => sign(v, 1) + ' pts'], emissionsMt: ['Emissions', v => sign(v, 0) + ' Mt'], supply: ['Supply', v => sign(v, 1) + '%'], hdi: ['HDI', v => sign(v, 3)]
+  };
+  const sign = (v, d) => { const t = Math.abs(v).toFixed(d); return (+t === 0 ? 'under ' + (1 / 10 ** d) : (v > 0 ? '+' : '−') + t); };
+  let feedTimer = 0;
+  function showFeed(title, note, list) {
+    const box = $('feed'); clearTimeout(feedTimer); box.textContent = ''; box.classList.remove('going');
+    box.append(el('p', { class: 'feedhead' }, el('b', { text: title }), note ? el('span', { text: note }) : null));
+    list.forEach((x, i) => {
+      const [name, say] = FEED[x.key], v = say ? say(x.d) : sign(x.d, 0);
+      box.append(el('p', { class: 'feedrow ' + (x.good == null ? '' : x.good ? 'good' : 'bad'), style: `--i:${i}` }, name + ' ', el('b', { text: v }), x.later ? el('small', { text: 'in a few years' }) : null));
+      if (i < 8) setTimeout(() => Sound.play('key'), 160 + i * 130);
+    });
+    if (!list.length) box.append(el('p', { class: 'feedrow', style: '--i:0' }, 'Nothing much changes'));
+    const w = $('window').getBoundingClientRect(), roomy = window.innerWidth > 760;      // over the street on a big screen, at the top of a phone
+    box.style.left = (roomy ? w.left + w.width / 2 : window.innerWidth / 2) + 'px'; box.style.top = (roomy ? Math.max(12, w.top + 48) : 10) + 'px';
+    const clear = () => { box.classList.add('going'); feedTimer = setTimeout(() => { box.textContent = ''; box.classList.remove('going'); }, 500); };
+    feedTimer = setTimeout(clear, 5200 + list.length * 450);
   }
+  $('feed').addEventListener('click', () => { clearTimeout(feedTimer); $('feed').textContent = ''; });
+
   let campsWas = {};
   function renderBrief(last) {
     const ev = g.pending;
@@ -394,11 +495,11 @@
     if (ev && wasHidden && window.innerWidth <= 1080) $('event').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (ev) {
       $('eventWhen').textContent = qName(g.year, g.q);
-      $('eventTitle').textContent = ev.title;
+      $('eventTitle').textContent = named(ev.title);
       $('eventText').textContent = ev.text;
       const box = $('eventChoices'); box.textContent = '';
-      ev.choices.forEach((c, i) => box.append(el('button', { onclick: () => { H.choose(g, i); save(); render(); } },
-        c.label, c.hint ? el('small', { text: c.hint }) : null, reactions(c.camps))));
+      ev.choices.forEach((c, i) => box.append(el('button', { onclick: () => { const did = H.decide(g, s => H.choose(s, i)); save(); render(); showFeed(c.label, ev.id === 'poll' ? null : c.hint, did); } },
+        c.label, ev.id === 'poll' && c.hint ? el('small', { text: c.hint }) : null)));      // only a promise to voters states its terms: everything else is a judgement call
       const burning = H.EVENTS.find(e => e.id === ev.id && e.step);
       const kin = H.EVENTS.find(e => e.id === ev.id), paper = !!kin && (kin.paper || kin.deck === 'news');
       $('event').classList.toggle('crisis', !!burning && !paper); $('event').classList.toggle('newsprint', paper);
@@ -491,7 +592,7 @@
     { key: 'realWage', words: { low: 'falling behind' }, group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
     { key: 'usd', group: 'world', kind: 'line', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `worth ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
     { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'deficit too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
-    { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => Math.round(v) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
+    { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => v < -0.5 ? Math.round(-v) + '% saved' : Math.round(Math.abs(v)) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
     { key: 'emissionsMt', group: 'planet', kind: 'area', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' },
     { key: 'gini', title: 'Inequality (Gini)', span: 0.04, fmt: v => v.toFixed(3), aim: t => `under ${t.hi.toFixed(2)}`, tip: '0 is equal, 1 is one person with it all' }
   ];
@@ -831,7 +932,7 @@
     H.REFORMS.filter(r => avail.includes(r)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
-      const b = el('button', { onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); },
+      const b = el('button', { onclick: () => { const did = H.decide(g, s => H.enact(s, r.id)); Sound.play('small'); save(); render(); showFeed(r.name, null, did); },
         title: short ? `Needs ${need}% approval to get through parliament` : H.voters(r) > 0 ? `Lifts approval by about ${H.voters(r)} points` : H.voters(r) < 0 ? `Costs about ${-H.voters(r)} points of approval` : 'Voters will not notice' },
         short ? `Needs ${need}%` : 'Pass it');
       b.disabled = short || !!g.gameOver || !!g.pending;
@@ -887,7 +988,7 @@
     const st = STARTS.find(x => x.id === g.startId);
     $('ending').hidden = false;
     $('endDate').textContent = `${g.name} · ${qName(g.year, g.q)} · price one dollar`;
-    $('endTitle').textContent = headline(o);
+    $('endTitle').textContent = named(headline(o)); Face.draw($('endPic'), g.you && g.you.look); $('endWho').textContent = g.you ? g.you.name : 'The Treasurer';
     const years = (g.history[g.history.length - 1].t - g.history[0].t);
     const rv = g.reviews || [], marksAvg = rv.length ? rv.reduce((a, r) => a + r.months, 0) / rv.length : 0;
     const lost = g.govsLost || 0, verdict = (lost ? ` You outlasted ${lost} government${lost > 1 ? 's' : ''}.` : '') + (marksAvg < 1.8 && rv.length ? ' Few economists will miss you.'
@@ -936,7 +1037,7 @@
     if (o.title === 'Uprising') return 'Mass protests topple government';
     return o.title;
   }
-  $('btnAgain').addEventListener('click', () => { clearSave(g.startId); showStart(); });
+  $('btnAgain').addEventListener('click', () => { clearSave(g); showStart(); });
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
   $('btnShare').addEventListener('click', async () => {
     const o = g.gameOver;
@@ -952,7 +1053,7 @@
     const st = STARTS.find(x => x.id === g.startId);
     const ghost = st && st.ghost;
     return [
-      [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
+      [null, `Congratulations, ${g.you ? g.you.name.split(" ")[0] : "Treasurer"}. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive.`],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
       ['tagPurse', "The job is hard, and people won't always love you for it. We understand that, so we pay for results. Every December your year is marked. Hit the targets and the bonus is three months' pay; beat them and it's six. Some choices are ugly. If they're right for the economy, they'll be worth it."],

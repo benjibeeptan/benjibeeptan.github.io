@@ -5,9 +5,83 @@
   'use strict';
   const m = (key, per, quarters, delay) => ({ key, per, quarters, delay: delay || 0 });
   const spend = (add, quarters) => ({ key: 'govSpend', per: 0, add, quarters });
+  const riot = { set: { unrest: 72 } }, cool = per => ({ key: 'unrest', per, quarters: 1, delay: 0 }), calm = s => s.unrest < 55 && s.quarter > 3;
   const E = (id, o) => Object.assign({ id, deck: 'news', once: true, effects: {} }, o);
 
   const EVENTS = [
+    // ---- nights when the street boils over. One loud quarter each, then it depends on you ----
+    E('biscuits', { weight: 1.3, when: calm, title: 'The nation runs out of chocolate biscuits',
+      text: 'A factory fault has emptied every shelf in the country. Shoppers have broken into a warehouse in the outer suburbs. It was full of oat bars, which made things worse.',
+      effects: riot,
+      choices: [
+        { label: 'Fly biscuits in with the air force', hint: 'Costs almost nothing. Generals will remember it', effects: { approval: 3, mods: [cool(-46), spend(0.05, 2)], camps: { treasury: -5 } } },
+        { label: 'Let the price rise until it settles', hint: 'Correct, and hated', effects: { supply: 0.3, approval: -4, mods: [cool(-26)], camps: { business: 4, treasury: 5 } } }] }),
+    E('grandfinal', { weight: 1.3, when: calm, title: 'Grand final ends in a draw. City on fire',
+      text: 'A hundred thousand people left the stadium with nothing to celebrate and nobody to blame. They have picked the Treasury, because it was on the way to the station.',
+      effects: riot,
+      choices: [
+        { label: 'Replay it, and make the day a public holiday', hint: 'Lost output, happy voters', effects: { demand: -0.4, approval: 4, mods: [cool(-48)], camps: { unions: 6, business: -8 } } },
+        { label: 'Send the police and the bill', hint: 'Order by morning. Grudges by lunch', effects: { approval: -2, mods: [cool(-30)], camps: { unions: -7, business: 4 } } }] }),
+    E('beer', { weight: 1.3, when: calm, title: 'Beer tax goes up. Pubs empty into the street',
+      text: 'The tax rises with inflation twice a year, and tonight a schooner passed $16. Someone has put a keg through the front window of the tax office.',
+      effects: riot,
+      choices: [
+        { label: 'Freeze the beer tax for two years', hint: 'Costs 0.05% of GDP a year', effects: { approval: 4, mods: [cool(-46), { key: 'breaks', per: 0, add: 0.05, quarters: 8 }], camps: { treasury: -6, unions: 4 } } },
+        { label: 'Explain indexation from a balcony', hint: 'Bring a helmet', effects: { approval: -3, mods: [cool(-24)], camps: { treasury: 8 } } }] }),
+    E('bins', { weight: 1.3, when: calm, title: 'Day 19 of the bin strike. The ibises have organised',
+      text: 'Rubbish is two metres deep on the main street. The birds hold the park. Residents have started burning what they can reach.',
+      effects: riot,
+      choices: [
+        { label: 'Pay the bin crews what they asked for', hint: 'Other unions take notes', effects: { supply: 0.3, approval: 2, mods: [cool(-48)], camps: { unions: 11, business: -4, treasury: -5 } } },
+        { label: 'Bring in a private contractor', hint: 'Cheaper. The crews join the crowd', effects: { approval: -2, mods: [cool(-20)], camps: { unions: -13, business: 7 } } }] }),
+    E('petrol', { weight: 1.3, when: calm, title: 'Petrol queue becomes a brawl, then a riot',
+      text: 'A tanker is stuck overseas and fuel is $4 a litre. A man in the outer suburbs filled eleven jerry cans and a paddling pool. The people behind him objected.',
+      effects: { set: { unrest: 72 }, supply: 0.7 },
+      choices: [
+        { label: 'Halve the fuel tax for six months', hint: 'Costs 0.5% of GDP a year while it lasts', effects: { supply: -0.6, approval: 4, mods: [cool(-46), { key: 'breaks', per: 0, add: 0.5, quarters: 2 }], camps: { treasury: -8 } } },
+        { label: 'Ration it by number plate', hint: 'Fair, slow and widely gamed', effects: { demand: -0.5, approval: -1, mods: [cool(-36)] } },
+        { label: 'Tell people to buy an electric car', hint: 'You will be quoted', effects: { approval: -5, mods: [cool(-18), m('renewables', 0.4, 6)] } }] }),
+    // ---- people being people ----
+    E('goldrush', { weight: 1.2, title: 'Dog digs up $2 million gold nugget. Nation quits job',
+      text: 'The dog is called Kevin. Forty thousand people have handed in their notice and bought shovels. Schools, buses and one hospital are short of staff.',
+      effects: { demand: 0.5, supply: 0.3, approval: 1 },
+      choices: [
+        { label: 'Sell digging licences', hint: 'Raises a little. The queue is long', effects: { add: { debt: -0.3 }, approval: -1, camps: { treasury: 6 } } },
+        { label: 'Let them dig', hint: 'Some gold, a lot of holes', effects: { mods: [m('tot', 0.5, 4, 1)], approval: 2, camps: { business: -4 } } },
+        { label: 'Hire the dog', hint: 'Geologists are upset', effects: { approval: 3, mods: [m('productivity', 0.004, 6, 2)] } }] }),
+    E('millionaires', { from: 2015, weight: 1.2, title: 'Everyone is a millionaire for nine minutes',
+      text: 'A bank update added six zeros to every account. In nine minutes customers bought 300 cars, a racehorse and most of a winery.',
+      effects: { demand: 0.4, supply: 0.2 },
+      choices: [
+        { label: 'Make everyone give it back', hint: 'Legally clear. The racehorse has already run', effects: { approval: -3, demand: -0.4, camps: { business: 5 } } },
+        { label: 'Make the bank wear it', hint: 'Popular. Banks lend a little less', effects: { approval: 4, demand: -0.2, camps: { business: -9, unions: 4 } } }] }),
+    E('influencer', { from: 2018, weight: 1.2, title: 'Teenager tells two million followers to dump the dollar',
+      text: 'The video is eleven seconds long and includes a dance. The dollar fell 3% before it finished.',
+      effects: { fxPrem: -5 },
+      choices: [
+        { label: 'Do the dance back', hint: 'Markets reassured. Colleagues are not', effects: { approval: 2, fxPrem: 3 } },
+        { label: 'Publish a 40-page rebuttal', hint: 'Read by nine people, all of them bankers', effects: { fxPrem: 2, camps: { treasury: 7 } } },
+        { label: 'Say nothing. Exporters like it', hint: 'A cheaper dollar for a while', effects: { camps: { business: 4 }, demand: 0.2 } }] }),
+    E('robotaxi', { from: 2026, weight: 1.2, title: 'Robotaxis arrive, and stop',
+      text: 'Six thousand driverless cabs launched at 8 am. At 8.04 one met a roundabout. They are all still there, being polite to each other.',
+      effects: { supply: 0.1 },
+      choices: [
+        { label: 'Welcome them, roundabouts and all', hint: 'Cheaper trips later. Drivers lose work', effects: { mods: [m('productivity', 0.008, 8, 2), m('nairu', 0.015, 6)], camps: { business: 7, unions: -9 } } },
+        { label: 'Ban them until they can indicate', hint: 'Drivers cheer', effects: { approval: 2, camps: { unions: 7, business: -6 } } }] }),
+    E('aircon', { weight: 1.2, title: '46 degrees. Everyone turns on the air conditioner',
+      text: 'The grid gave up at 5.12 pm. The Energy Minister asked people to stay calm, by candle, on a phone with 3% battery.',
+      effects: { demand: -0.5, supply: 0.4, approval: -2 },
+      choices: [
+        { label: 'Build batteries', hint: '0.3% of GDP a year for two years. Cheaper power later', effects: { mods: [spend(0.3, 8), m('renewables', 0.7, 10, 1), m('productivity', 0.004, 8, 3)], camps: { treasury: -5, unions: 4 } } },
+        { label: 'Keep the old coal plant open', hint: 'Quick and cheap. Emissions rise', effects: { add: { carbonIntensity: 0.02 }, supply: -0.3, camps: { business: 5 } } }] }),
+    E('fourdollar', { weight: 1.2, title: 'The $29 sandwich',
+      text: 'A cafe near parliament charges $29 for ham and cheese. A photo of the receipt has been seen by more people than your last three budgets.',
+      effects: { approval: -2 },
+      choices: [
+        { label: 'Order an inquiry into sandwiches', hint: 'Voters feel heard. Cafes feel watched', effects: { approval: 3, camps: { business: -5 } } },
+        { label: 'Eat it on live television', hint: 'It was quite good. That did not help', effects: { approval: -2, camps: { business: 5 } } },
+        { label: 'Let more cafes open', hint: 'Cut the licence rules. Prices ease slowly', effects: { mods: [m('productivity', 0.005, 6, 2)], camps: { business: 6, unions: -2 } } }] }),
+
     // ---- trade ----
     E('penguins', { from: 2025, weight: 1.6, title: 'A tariff on penguins',
       text: 'The American President holds up a cardboard chart. Your exports now face a 10% tariff. So do the exports of an island where the only residents are penguins.',
