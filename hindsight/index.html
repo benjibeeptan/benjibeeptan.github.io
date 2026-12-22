@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -104,7 +104,7 @@
     <button class="brandbtn" id="btnHome" title="Back to your files">Hindsight</button>
     <div class="when"><span id="country"></span><b id="date"></b></div>
     <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
-    <div class="tag" id="tagCapital"><span>Parliament</span><b id="pc"></b></div>
+    <div class="tag" id="tagCapital"><span>Your job</span><b id="pc"></b></div>
     <div class="tag" id="tagElection"><span id="electionLabel">Next election</span><b id="election"></b></div>
     <div class="tag" id="tagScore" title="Where your country ranks for human development"><span>World rank</span><b id="score"></b></div>
     <div class="tag" id="tagLegacy" title="Points for good years, records and reforms. Voters can't take it away"><span id="legacyRank">Legacy</span><b id="legacy"></b></div>
@@ -128,7 +128,8 @@
         <dl id="worldList"></dl>
       </article>
       <article class="sheet advice">
-        <h2>Your advisers</h2>
+        <h2>Who's on your side</h2>
+        <p id="jobline" class="jobline" hidden></p>
         <ul id="advisers"></ul>
       </article>
       <article class="clippings">
@@ -219,6 +220,15 @@
     <button class="plainbtn" id="noteClose" type="button">Close</button>
   </aside>
 
+  <!-- what moves a number -->
+  <aside class="guide" id="guide" hidden role="dialog" aria-labelledby="guideTitle">
+    <h2 id="guideTitle"></h2>
+    <p id="guideText"></p>
+    <div id="guideBody"></div>
+    <p class="guidefoot" id="guideFoot"></p>
+    <button class="plainbtn" id="guideClose" type="button">Close</button>
+  </aside>
+
   <!-- the walkthrough -->
   <div class="tour" id="tour" hidden role="dialog" aria-labelledby="tourWho">
     <div class="tourbox">
@@ -254,12 +264,12 @@
   </div>
 </div>
 
-<script src="pfx.js?v=7"></script>
-<script src="sound.js?v=7"></script>
-<script src="notes.js?v=7"></script>
-<script src="street.js?v=7"></script>
-<script src="engine.js?v=7"></script>
-<script src="starts.js?v=7"></script>
-<script src="ui.js?v=7"></script>
+<script src="pfx.js?v=8"></script>
+<script src="sound.js?v=8"></script>
+<script src="notes.js?v=8"></script>
+<script src="street.js?v=8"></script>
+<script src="engine.js?v=8"></script>
+<script src="starts.js?v=8"></script>
+<script src="ui.js?v=8"></script>
 </body>
 </html>

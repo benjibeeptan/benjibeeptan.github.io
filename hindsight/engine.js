@@ -55,6 +55,8 @@
     // engine bookkeeping
     seed: 1, flags: {}, mods: [], history: [], log: [], quarter: 0,
     eventsSeen: {}, gameOver: null, pending: null,
+    camps: { unions: 56, business: 56, treasury: 56 },   // how the three lobbies feel about you, 0 to 100
+    crisis: {}, patience: 0, snap: false,                // crises under way, the Prime Minister's patience, a snap election called
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
     rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0,
     // human development: the UN's three ingredients, and how fast voters expect the index to rise
@@ -118,6 +120,10 @@
       s.log.push(note(s, 'You overrode the central bank. Markets noticed.'));
     }
     s.approval = clamp(s.approval - cost, 5, 90);
+    const d1 = value - s[key];      // every move pleases someone and annoys someone else
+    if (key === 'govSpend' || key === 'transfers') sway(s, { unions: 3 * d1, treasury: -2.5 * d1 });
+    if (key === 'taxRate') sway(s, { business: -4 * d1, treasury: 2.5 * d1 });
+    if (key === 'tariff') sway(s, { unions: 0.5 * d1, business: -0.6 * d1 });
     s[key] = value;
     return { ok: true, cost };
   }
@@ -163,6 +169,15 @@
       blurb: 'Unions hold back pay claims in return for a social wage. Inflation cools without a recession.',
       now: s => { s.flags.accord = true; s.expInflation -= 1; },
       mods: [{ key: 'transfers', per: 0.1, quarters: 8 }] },
+    { id: 'minwage', area: 'Jobs', name: 'Raise the minimum wage', cost: 1, repeat: true,
+      when: s => s.lastMinWage == null || s.quarter - s.lastMinWage >= 4,
+      blurb: 'Lift the legal minimum by 5%. The lowest paid take home more and the gap narrows. It pushes prices up, more so when inflation is already high, and if jobs are already scarce some small firms stop hiring. Once a year.',
+      now: s => {
+        const slack = Math.max(0, s.unemployment - s.nairu);      // it bites when workers are easy to replace
+        s.lastMinWage = s.quarter; s.realWage *= 1.006; s.inequality -= 0.35; s.temp.approval += 1.2;
+        s.temp.supply += 0.35 + 0.15 * clamp(s.inflation - 3, 0, 4);     // when prices are already running, other wages chase it
+        s.nairu += 0.03 + 0.06 * Math.min(3, slack);
+      } },
     { id: 'labour-dereg', area: 'Jobs', name: 'Enterprise bargaining (looser labour laws)', cost: 3,
       when: s => !s.flags.labourDereg,
       blurb: 'Easier to hire and fire. More jobs over time, weaker pay for the bottom.',
@@ -277,10 +292,93 @@
     s.approval = clamp(s.approval - r.cost * 1.5, 5, 90);   // every big change upsets someone
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
+    sway(s, BILL_CAMPS[id]);
     if (!r.repeat) s.flags['done_' + id] = s.year + ' Q' + s.q;
     if (!r.repeat) s.legacy += r.cost * 5;   // history remembers who changed things
     s.log.push(note(s, r.name + '.'));
     return { ok: true, cost: r.cost };
+  }
+
+  // ---------- the three camps ----------
+  // Unions, business and the Treasury all want something from you, and usually not the same thing.
+  // Neglect one for long enough and it acts: strikes, capital flight, lenders walking away.
+  const BILL_CAMPS = {
+    privatise: { unions: -14, business: 10, treasury: 8 }, 'wages-accord': { unions: 16, business: -4 }, 'labour-dereg': { unions: -20, business: 14 },
+    'dereg-finance': { business: 10 }, minwage: { unions: 11, business: -9 }, 'tariff-cut': { unions: -8, business: 7 }, infra: { unions: 6, business: 6, treasury: -7 }, education: { unions: 6, treasury: -5 },
+    dental: { unions: 6, treasury: -5 }, skills: { unions: 5, business: 4 }, carbon: { business: -12, treasury: 6 }, renewables: { treasury: -6 }, housing: { unions: 4, business: 3 },
+    gst: { unions: -9, business: 5, treasury: 14 }, competition: { unions: -5, business: -5, treasury: 5 }, firb: { business: -8 }, 'sovereign-fund': { treasury: 9 },
+    politicise: { treasury: -18, business: -10 }, cbi: { treasury: 12, business: 6 }, jobguarantee: { unions: 10, business: 6, treasury: -6 },
+    'migration-up': { business: 6, unions: -3 }, 'migration-down': { business: -6, unions: 2 }
+  };
+  function sway(s, by) { if (by && s.camps) for (const k in by) s.camps[k] = clamp(s.camps[k] + by[k], 0, 100); }
+  function driftCamps(s) {
+    const c = s.camps, h = s.home || s, tired = Math.min(12, s.quarter / 4), pull = {     // the honeymoon wears off
+      unions: 60 - tired + 4 * clamp(s.realWageGrowth, -4, 3) - 3 * Math.max(0, s.unemployment - s.nairu - 0.5) + (s.flags.accord ? 5 : 0),
+      business: 60 - tired - 3 * Math.max(0, s.taxRate - h.taxRate) - 1.5 * Math.max(0, s.inflation - 4) - 2 * Math.max(0, s.cash - 5) - 0.8 * Math.max(0, s.tariff - 10) + 2 * clamp(s.gap, -3, 2),
+      treasury: 60 - tired - 4 * Math.max(0, s.deficit - 3) - 0.4 * Math.max(0, s.debt - debtLimit(s)) - 20 * Math.max(0, 0.5 - s.credibility) + 3 * clamp(-s.deficit, 0, 2)
+    };
+    for (const k in pull) c[k] = clamp(c[k] + 0.05 * (pull[k] - c[k]), 0, 100);
+  }
+  // How safe your own job is, from the things that can end it.
+  function jobSafety(s) {
+    if (s.gameOver) return { level: 3, word: 'Gone', why: s.gameOver.title };
+    const c = s.camps, low = Object.keys(c).filter(k => c[k] < 30), soon = s.regime === 'democracy' && s.nextElection - s.year <= 1;
+    const risk = Math.max(0, 40 - s.approval) * (soon ? 3 : 1.6) + Math.max(0, s.unrest - 35) * 1.2 + low.length * 12 + s.patience * 10;
+    const why = s.unrest > 65 ? 'the streets are burning' : s.patience >= 2 ? 'the Prime Minister is losing patience' : s.approval < 40 && soon ? 'an election is close and voters are unhappy'
+      : low.length ? { unions: 'the unions are furious', business: 'business is pulling its money out', treasury: 'the Treasury has lost faith in you' }[low[0]] : s.approval < 40 ? 'voters are unhappy' : 'nobody is after it today';
+    return risk >= 48 ? { level: 2, word: 'By a thread', why } : risk >= 18 ? { level: 1, word: 'Shaky', why } : { level: 0, word: 'Safe', why };
+  }
+  // Crises come in steps, and each step gives you a way out that annoys somebody else.
+  function crisis(s) {
+    const c = s.camps, x = s.crisis, since = k => x[k] == null ? 99 : s.quarter - x[k];
+    if (c.unions > 50 && s.unrest < 40) { delete x.bans; delete x.general; }
+    let id = null;
+    if (s.unrest > 65 && since('burning') > 2) id = 'burning';
+    else if (s.patience >= 2 && since('warning') > 8) id = 'warning';
+    else if (c.unions < 26 && x.bans != null && since('bans') >= 2 && since('general') > 3) id = 'general';
+    else if (c.unions < 36 && x.bans == null) id = 'bans';
+    else if (since('bankrun') > 8 && ((c.treasury < 20 && since('lenders') >= 2 && since('lenders') < 40) || (c.business < 18 && since('flight') >= 2 && since('flight') < 40))) id = 'bankrun';
+    else if (c.treasury < 27 && since('lenders') > 7) id = 'lenders';
+    else if (c.business < 27 && since('flight') > 7) id = 'flight';
+    if (!id) return false;
+    x[id] = s.quarter; raise(s, EVENTS_BY_ID[id]); return true;
+  }
+  // Now and then two camps want opposite things and you have to pick. It happens more when someone is already angry.
+  function showdown(s) {
+    if (s.quarter < 4) return false;
+    const R = rng(0); R.state = s.rngState; const c = s.camps, sore = Math.max(0, 45 - Math.min(c.unions, c.business, c.treasury)) / 100;
+    let ev = null;
+    if (R.next() < 0.36 + sore) {
+      const pool = EVENTS.filter(e => e.deck === 'pressure' && !e.step && (!e.when || e.when(s))), w = e => (e.weight || 1) / (1 + 4 * (s.eventsSeen[e.id] || 0));
+      let pick = R.next() * pool.reduce((a, e) => a + w(e), 0);
+      for (const e of pool) { pick -= w(e); if (pick <= 0) { ev = e; break; } }
+    }
+    s.rngState = R.state;
+    if (ev) raise(s, ev);
+    return !!ev;
+  }
+
+  // ---------- what moves a number ----------
+  // Runs the country forward two years with one thing changed and everything else (luck included)
+  // the same, so the answer reflects today's economy. Returns moves sorted by how much they matter.
+  function whatMoves(s, key, quarters = 8) {
+    const read = r => key === 'gini' ? r.inequality : r[key];
+    const run = tweak => {
+      const h = s.history, c = JSON.parse(JSON.stringify({ ...s, history: [], log: [], reviews: [], bulletins: [], pending: null, offer: null }));
+      c.history = h.slice(); c.dry = true; c.approval = 60;
+      if (tweak) tweak(c);
+      for (let i = 0; i < quarters; i++) step(c);
+      return read(c.history[c.history.length - 1]);
+    };
+    const base = run(null), out = [];
+    const add = (kind, id, dir, name, tweak) => { const d = run(tweak) - base; if (ok(d)) out.push({ kind, id, dir, name, d }); };
+    const size = { taxRate: 1, govSpend: 1, transfers: 1, tariff: 5, cash: 1 };
+    for (const k in DIALS) if (k !== 'cash' || !s.cbIndependent) for (const dir of [1, -1]) {
+      const v = s[k] + dir * size[k]; if (v < DIALS[k].min || v > DIALS[k].max) continue;
+      add('dial', k, dir, DIALS[k].label, c => { c[k] = v; });
+    }
+    availableReforms(s).filter(r => r.id !== 'peg' && r.id !== 'politicise').forEach(r => add('bill', r.id, 1, r.name, c => { enact(c, r.id); }));
+    return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   }
 
   // ---------- one quarter ----------
@@ -463,11 +561,15 @@
     // politics
     const misery = s.unemployment + Math.max(0, s.inflation);
     const housingPain = Math.max(0, homesVsWages(s) / 100 - 1) * 25;
-    const approvalTarget = 56.5 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
+    const approvalTarget = 58 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
                          - housingPain - 0.4 * Math.max(0, s.unrest - 30) + s.temp.approval * 4
                          - 2 * (s.termsWon || 0);   // voters tire of any government
     s.approval = clamp(s.approval + 0.3 * (approvalTarget - s.approval) + 1.2 * gauss(R), 5, 90);
-    s.unrest = clamp(s.unrest + 0.12 * ((misery - 8) * 3 + (s.inequality - 33) * 1.2 + (40 - s.approval) * 0.5 - (s.unrest - 10)), 0, 100);
+    driftCamps(s);
+    // angry unions fill the streets, and a street on fire shuts shops and scares investors
+    s.unrest = clamp(s.unrest + 0.12 * ((misery - 8) * 3 + (s.inequality - 33) * 1.2 + (40 - s.approval) * 0.5 + 1.7 * Math.max(0, 48 - s.camps.unions) - (s.unrest - 10)), 0, 100);
+    if (s.unrest > 65) { s.temp.demand -= 0.3; s.temp.fxPrem -= 1; }
+    s.patience = s.approval < 27 || Object.values(s.camps).every(v => v < 32) ? s.patience + 1 : Math.max(0, s.patience - 1);
     s.politicalCapital = clamp(s.politicalCapital + 0.5 + s.approval / 50, 0, 10);
 
     // temporary pushes fade
@@ -476,6 +578,7 @@
 
     s.rngState = R.state;
     record(s);           // this quarter's results
+    if (s.dry) { s.quarter++; if (++s.q > 4) { s.q = 1; s.year++; } return s; }     // a what-if run, not the real thing
     career(s);           // pay, records and, in December, your review
     checkEnd(s);         // elections happen in the quarter just played
 
@@ -483,7 +586,10 @@
     s.quarter++;
     s.q++; if (s.q > 4) { s.q = 1; s.year++; }
     if (!s.gameOver && s.year > s.endYear) end(s, 'Made it', 'You reached the end of ' + s.endYear + '.');
-    if (!s.gameOver) { settlePledge(s); if (!poll(s)) drawEvent(s); }
+    if (!s.gameOver) { settlePledge(s); if (!poll(s)) {
+      const due = s.scripted.some(e => !e.done && e.year === s.year && e.q === s.q), live = s.regime === 'democracy';
+      if (due || !live || !crisis(s)) { drawEvent(s); if (!s.pending && live && !due) showdown(s); }
+    } }
     return s;
   }
 
@@ -784,6 +890,7 @@
     if (e.set) for (const k in e.set) s[k] = e.set[k];
     if (e.flags) Object.assign(s.flags, e.flags);
     if (e.mods) e.mods.forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
+    sway(s, e.camps);
     if (e.pc) s.approval = clamp(s.approval + e.pc * 1.5, 5, 90);
   }
 
@@ -804,10 +911,13 @@
       for (const e of pool) { pick -= w(e); if (pick <= 0) { ev = e; break; } }
     }
     s.rngState = R.state;
-    if (!ev) return;
+    if (ev) raise(s, ev);
+  }
+  function raise(s, ev) {
+    if (ev.fire) s.unrest = Math.max(s.unrest + 12, ev.fire);      // the street goes up while you decide
     s.eventsSeen[ev.id] = (s.eventsSeen[ev.id] || 0) + 1;
     applyEffects(s, ev.effects);
-    if (ev.choices) s.pending = { id: ev.id, title: ev.title, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, hint: c.hint })) };
+    if (ev.choices) s.pending = { id: ev.id, title: ev.title, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, hint: c.hint, camps: c.effects.camps })) };
     else s.log.push({ year: s.year, q: s.q, text: ev.title + '. ' + ev.text, event: ev.id });
   }
 
@@ -822,7 +932,7 @@
     }
     const ev = EVENTS_BY_ID[s.pending.id];
     const c = ev.choices[index];
-    applyEffects(s, c.effects);
+    applyEffects(s, c.effects); if (c.run) c.run(s);
     s.log.push({ year: s.year, q: s.q, text: ev.title + '. You chose: ' + c.label + '.', event: ev.id });
     s.pending = null;
     return s;
@@ -840,8 +950,8 @@
       text: 'Geologists confirm one of the world\'s largest lithium deposits in the outback.',
       effects: { tot: 6 },
       choices: [
-        { label: 'Tax it hard (resource rent tax)', hint: 'Revenue now, miners angry', effects: { add: { taxRate: 0.8 }, approval: -1, pc: -1 } },
-        { label: 'Fast-track the mines', hint: 'Boom and a strong dollar', effects: { add: { commodityShare: 0.05 }, demand: 1.2, mods: [{ key: 'productivity', per: 0.02, quarters: 8 }] } },
+        { label: 'Tax it hard (resource rent tax)', hint: 'Revenue now, miners angry', effects: { camps: { unions: 5, business: -12, treasury: 9 }, add: { taxRate: 0.8 }, approval: -1, pc: -1 } },
+        { label: 'Fast-track the mines', hint: 'Boom and a strong dollar', effects: { camps: { business: 9 }, add: { commodityShare: 0.05 }, demand: 1.2, mods: [{ key: 'productivity', per: 0.02, quarters: 8 }] } },
         { label: 'Refine it here', hint: 'Slower, builds an industry', effects: { mods: [{ key: 'govSpend', add: 0.6, quarters: 16 }, { key: 'productivity', per: 0.015, quarters: 20, delay: 8 }] } }] },
     { id: 'climate-council', deck: 'world', from: 2000, title: 'Climate Council demands deeper cuts',
       text: 'A new report says your emissions are well off track. Students strike in every capital city.',
@@ -871,16 +981,16 @@
       text: 'Bad property loans pile up at one of the big banks. Depositors queue outside branches.',
       effects: { demand: -1.5, approval: -2 },
       choices: [
-        { label: 'Guarantee all deposits', hint: 'Calm returns, debt risk on you', effects: { add: { debt: 4 }, demand: 1.2, approval: 1 } },
-        { label: 'Let it fail', hint: 'Moral hazard avoided, recession risk', effects: { demand: -2.5, add: { unrest: 6 } } }] },
+        { label: 'Guarantee all deposits', hint: 'Calm returns, debt risk on you', effects: { camps: { business: 10, treasury: -9 }, add: { debt: 4 }, demand: 1.2, approval: 1 } },
+        { label: 'Let it fail', hint: 'Moral hazard avoided, recession risk', effects: { camps: { unions: -5, business: -14, treasury: 6 }, demand: -2.5, add: { unrest: 6 } } }] },
     { id: 'strike', deck: 'world', title: 'National strike',
       when: s => s.unrest > 40 || s.realWageGrowth < -2,
       weight: 2,
       text: 'Unions walk out over falling real pay. Ports and trains stop.',
       effects: { demand: -0.6, supply: 0.4, approval: -2 },
       choices: [
-        { label: 'Give a pay rise to public workers', hint: 'Inflation risk', effects: { add: { govSpend: 0.4, unrest: -12 }, supply: 0.3 } },
-        { label: 'Hold firm', hint: 'Could drag on', effects: { add: { unrest: 6 }, demand: -0.5 } }] },
+        { label: 'Give a pay rise to public workers', hint: 'Inflation risk', effects: { camps: { unions: 14, treasury: -10 }, add: { govSpend: 0.4, unrest: -12 }, supply: 0.3 } },
+        { label: 'Hold firm', hint: 'Could drag on', effects: { camps: { unions: -12, business: 4 }, add: { unrest: 6 }, demand: -0.5 } }] },
     { id: 'scandal', deck: 'world', title: 'Minister caught in a scandal',
       text: 'Your treasurer\'s travel expenses make the front page.',
       effects: { approval: -3, pc: -1 } },
@@ -919,23 +1029,23 @@
       text: 'Canned tomatoes from Italy are selling here for less than they cost to make. The last cannery in the valley says it has six months left.',
       effects: { supply: -0.1 },
       choices: [
-        { label: 'Put a dumping duty on canned tomatoes', hint: 'Saves the cannery; dinner costs a bit more', effects: { add: { tariff: 1 }, supply: 0.25, approval: 2 } },
-        { label: 'Let shoppers have cheap tomatoes', hint: 'Lower prices; the town loses its biggest employer', effects: { supply: -0.3, approval: -1.5, mods: [{ key: 'nairu', per: 0.02, quarters: 4 }] } },
+        { label: 'Put a dumping duty on canned tomatoes', hint: 'Saves the cannery; dinner costs a bit more', effects: { camps: { unions: 6, business: -3 }, add: { tariff: 1 }, supply: 0.25, approval: 2 } },
+        { label: 'Let shoppers have cheap tomatoes', hint: 'Lower prices; the town loses its biggest employer', effects: { camps: { unions: -8, business: 3 }, supply: -0.3, approval: -1.5, mods: [{ key: 'nairu', per: 0.02, quarters: 4 }] } },
         { label: 'Help the cannery modernise', hint: '0.1% of GDP for two years', effects: { approval: 1, mods: [{ key: 'govSpend', add: 0.1, quarters: 8 }, { key: 'productivity', per: 0.01, quarters: 6, delay: 4 }] } }] },
     { id: 'evs', deck: 'world', once: true, from: 2022, weight: 1.6, title: 'Electric cars at half price',
       text: 'Ships full of subsidised electric cars are unloading at the docks. Buyers love the price. Local parts makers say nobody can compete with it.',
       effects: {},
       choices: [
-        { label: 'Put a 30% duty on them', hint: 'Protects parts makers; cars cost more and emissions fall slower', effects: { add: { tariff: 2 }, supply: 0.4, approval: 1, mods: [{ key: 'carbonIntensity', per: 0.001, quarters: 8 }] } },
-        { label: 'Let them in', hint: 'Cheaper cars and lower emissions; some factories close', effects: { supply: -0.5, mods: [{ key: 'carbonIntensity', per: -0.004, quarters: 14 }, { key: 'nairu', per: 0.02, quarters: 5 }] } },
+        { label: 'Put a 30% duty on them', hint: 'Protects parts makers; cars cost more and emissions fall slower', effects: { camps: { unions: 8, business: -5 }, add: { tariff: 2 }, supply: 0.4, approval: 1, mods: [{ key: 'carbonIntensity', per: 0.001, quarters: 8 }] } },
+        { label: 'Let them in', hint: 'Cheaper cars and lower emissions; some factories close', effects: { camps: { unions: -8, business: 4 }, supply: -0.5, mods: [{ key: 'carbonIntensity', per: -0.004, quarters: 14 }, { key: 'nairu', per: 0.02, quarters: 5 }] } },
         { label: 'Only if they build a factory here', hint: 'Slow to arrive, brings jobs and know-how', effects: { mods: [{ key: 'productivity', per: 0.015, quarters: 10, delay: 5 }, { key: 'nairu', per: -0.02, quarters: 6, delay: 5 }] } }] },
     { id: 'steel', deck: 'world', once: true, weight: 1.4, title: 'Cheap steel lands at the docks',
       text: 'A country with too many steel mills is dumping the surplus on you. Builders are thrilled. The steelworks, with 3,000 jobs, is losing a million dollars a day.',
       effects: {},
       choices: [
-        { label: 'Dumping duty on steel', hint: 'Keeps the mill open; building costs rise', effects: { add: { tariff: 2 }, supply: 0.4, approval: 2, mods: [{ key: 'housePriceDrift', per: 0.05, quarters: 4 }] } },
-        { label: 'Buy the steelworks', hint: 'Adds 1% of GDP to debt; popular in the region', effects: { add: { debt: 1 }, approval: 3, mods: [{ key: 'productivity', per: -0.01, quarters: 6 }] } },
-        { label: 'Let it close and retrain the workers', hint: 'Unpopular now, better growth later', effects: { approval: -4, add: { unrest: 3 }, mods: [{ key: 'govSpend', add: 0.2, quarters: 6 }, { key: 'productivity', per: 0.015, quarters: 8, delay: 2 }] } }] },
+        { label: 'Dumping duty on steel', hint: 'Keeps the mill open; building costs rise', effects: { camps: { unions: 9, business: -7 }, add: { tariff: 2 }, supply: 0.4, approval: 2, mods: [{ key: 'housePriceDrift', per: 0.05, quarters: 4 }] } },
+        { label: 'Buy the steelworks', hint: 'Adds 1% of GDP to debt; popular in the region', effects: { camps: { unions: 12, business: -6, treasury: -10 }, add: { debt: 1 }, approval: 3, mods: [{ key: 'productivity', per: -0.01, quarters: 6 }] } },
+        { label: 'Let it close and retrain the workers', hint: 'Unpopular now, better growth later', effects: { camps: { unions: -12, treasury: 6 }, approval: -4, add: { unrest: 3 }, mods: [{ key: 'govSpend', add: 0.2, quarters: 6 }, { key: 'productivity', per: 0.015, quarters: 8, delay: 2 }] } }] },
     { id: 'wine', deck: 'world', once: true, from: 1990, title: 'A 200% tariff on your wine',
       text: 'Your biggest customer accuses your winemakers of dumping. Containers of shiraz are turning around at sea.',
       effects: { tot: -4, demand: -0.3 },
@@ -948,17 +1058,17 @@
       text: 'Two chains sell most of the country\'s groceries, and their profit margins are up again. The word \'gouging\' is trending.',
       effects: { approval: -1 },
       choices: [
-        { label: 'Give the competition watchdog real teeth', hint: 'Slower, brings prices down', effects: { approval: 1, supply: -0.2, mods: [{ key: 'productivity', per: 0.01, quarters: 6 }] } },
-        { label: 'Cap grocery prices', hint: 'Very popular; shelves may empty', effects: { approval: 4, supply: -0.8, demand: -0.4, mods: [{ key: 'productivity', per: -0.02, quarters: 6 }, { key: 'inflation', per: 0.4, quarters: 2, delay: 3 }] } },
+        { label: 'Give the competition watchdog real teeth', hint: 'Slower, brings prices down', effects: { camps: { unions: 3, business: -8 }, approval: 1, supply: -0.2, mods: [{ key: 'productivity', per: 0.01, quarters: 6 }] } },
+        { label: 'Cap grocery prices', hint: 'Very popular; shelves may empty', effects: { camps: { unions: 8, business: -16 }, approval: 4, supply: -0.8, demand: -0.4, mods: [{ key: 'productivity', per: -0.02, quarters: 6 }, { key: 'inflation', per: 0.4, quarters: 2, delay: 3 }] } },
         { label: 'Leave it to shoppers', hint: 'Free', effects: { approval: -2 } }] },
     { id: 'nurses', deck: 'world', weight: 1, title: 'Nurses are leaving for better pay overseas',
       when: s => s.realWage < s.startRealWage * (1 + 0.004 * (s.quarter / 4)),
       text: 'Hospitals are short 9,000 nurses. The union wants 15% over three years.',
       effects: { approval: -1 },
       choices: [
-        { label: 'Pay the 15%', hint: 'Popular; other unions will want the same', effects: { add: { govSpend: 0.3 }, supply: 0.4, approval: 3 } },
+        { label: 'Pay the 15%', hint: 'Popular; other unions will want the same', effects: { camps: { unions: 12, treasury: -10 }, add: { govSpend: 0.3 }, supply: 0.4, approval: 3 } },
         { label: 'Offer 6% and more training places', hint: 'Cheaper, some still leave', effects: { add: { govSpend: 0.1 }, approval: 0.5, mods: [{ key: 'nairu', per: -0.01, quarters: 8, delay: 4 }] } },
-        { label: 'Refuse', hint: 'Saves money, waiting lists grow', effects: { approval: -3, add: { unrest: 4 } } }] },
+        { label: 'Refuse', hint: 'Saves money, waiting lists grow', effects: { camps: { unions: -12, treasury: 6 }, approval: -3, add: { unrest: 4 } } }] },
 
     // what success brings
     { id: 'chipmaker', deck: 'world', from: 2000, once: true, weight: 5, title: 'A chip maker wants to move in',
@@ -980,9 +1090,127 @@
       text: 'The budget is in surplus and everyone has an idea for it.',
       effects: {},
       choices: [
-        { label: 'Hospitals and schools', hint: 'Lifts human development for years', effects: { approval: 1.5, add: { lifeExp: 0.15, meanSchool: 0.05 }, mods: [{ key: 'govSpend', add: 0.6, quarters: 8 }] } },
-        { label: 'Pay down debt', hint: 'Safer credit rating, nobody cheers', effects: { add: { debt: -1.5 } } },
-        { label: 'Tax cuts', hint: 'Popular; watch inflation', effects: { add: { taxRate: -0.6 }, approval: 3 } }] },
+        { label: 'Hospitals and schools', hint: 'Lifts human development for years', effects: { camps: { unions: 9, treasury: -4 }, approval: 1.5, add: { lifeExp: 0.15, meanSchool: 0.05 }, mods: [{ key: 'govSpend', add: 0.6, quarters: 8 }] } },
+        { label: 'Pay down debt', hint: 'Safer credit rating, nobody cheers', effects: { camps: { treasury: 14, unions: -5 }, add: { debt: -1.5 } } },
+        { label: 'Tax cuts', hint: 'Popular; watch inflation', effects: { camps: { business: 11, treasury: -8 }, add: { taxRate: -0.6 }, approval: 3 } }] },
+
+    // pressure: two camps want opposite things
+    { id: 'wageclaim', deck: 'pressure', weight: 1.4, title: 'The unions want 6%',
+      text: 'Dev Kaur says pay has to catch up and 400,000 public workers are ready to walk. Margaret Holt says 2.5% is all the budget can stand. Both are in your waiting room.',
+      effects: {},
+      choices: [
+        { label: 'Give them the 6%', hint: 'Costs 0.4% of GDP a year and feeds inflation', effects: { camps: { unions: 15, treasury: -15, business: -5 }, add: { govSpend: 0.4 }, supply: 0.5, approval: 1 } },
+        { label: 'Back the Treasury: 2.5%, final', hint: 'Inflation stays down', effects: { camps: { unions: -19, treasury: 12, business: 4 }, supply: -0.2 } },
+        { label: 'Meet in the middle at 4%', hint: 'Nobody thanks you', effects: { camps: { unions: -5, treasury: -5 }, add: { govSpend: 0.2 }, supply: 0.2 } }] },
+    { id: 'razor', deck: 'pressure', weight: 1.4, title: 'Treasury hands you the razor', when: s => s.deficit > 0.5,
+      text: 'Margaret Holt slides a list across the desk: hospitals, regional rail, 9,000 public service jobs. "Someone has to pay for all this," she says. "Pick who."',
+      effects: {},
+      choices: [
+        { label: 'Sign the cuts', hint: 'Saves 0.6% of GDP a year', effects: { camps: { treasury: 15, unions: -18, business: 3 }, add: { govSpend: -0.6 }, approval: -2 } },
+        { label: 'Raise company tax instead', hint: 'Brings in 0.6% of GDP a year', effects: { camps: { treasury: 11, business: -17, unions: 5 }, add: { taxRate: 0.6 } } },
+        { label: 'Hand the list back', hint: 'Lenders hear about these things', effects: { camps: { treasury: -17, unions: 4 }, add: { credibility: -0.03 } } }] },
+    { id: 'carplant', deck: 'pressure', title: 'The last car plant is closing',
+      text: 'The owners give it until Friday. 2,300 jobs in one town, and the football club, the pub and the primary school go with them.',
+      effects: {},
+      choices: [
+        { label: 'Pay to keep it open', hint: '0.2% of GDP a year for five years', effects: { camps: { unions: 13, treasury: -13, business: 2 }, mods: [{ key: 'govSpend', add: 0.2, quarters: 20 }], approval: 1 } },
+        { label: 'Let it go', hint: 'Free, and the town will never vote for you again', effects: { camps: { unions: -16, treasury: 8 }, approval: -2, mods: [{ key: 'nairu', per: 0.02, quarters: 5 }] } },
+        { label: 'Make the owners fund a proper exit', hint: 'Other investors are watching', effects: { camps: { business: -14, unions: 7 }, fxPrem: -1 } }] },
+    { id: 'wharf', deck: 'pressure', title: 'Robots for the wharf',
+      text: 'The port company wants to run its cranes from an office. Exports would move a third faster. The wharfies have already parked a truck across the gate.',
+      effects: {},
+      choices: [
+        { label: 'Back the port company', hint: 'Exports and productivity rise', effects: { camps: { business: 13, unions: -19 }, mods: [{ key: 'productivity', per: 0.015, quarters: 12, delay: 1 }] } },
+        { label: 'Back the wharfies', hint: 'Jobs saved, freight costs more', effects: { camps: { unions: 13, business: -15 }, supply: 0.4 } },
+        { label: 'Send it to an umpire', hint: 'Slow, and both sides sulk', effects: { camps: { unions: -5, business: -6 } } }] },
+    { id: 'bankprofit', deck: 'pressure', title: 'Banks post a record profit',
+      text: 'It works out at $1,400 for every person in the country, announced the same week as another round of mortgage defaults. The front pages want blood.',
+      effects: {},
+      choices: [
+        { label: 'Slap a levy on them', hint: 'Raises 0.4% of GDP a year', effects: { camps: { business: -18, unions: 10, treasury: 8 }, add: { taxRate: 0.4 }, approval: 3 } },
+        { label: 'Say profits are a sign of strength', hint: 'They remember their friends', effects: { camps: { business: 10, unions: -12 }, approval: -3 } },
+        { label: 'Order an inquiry', hint: 'Buys you a year', effects: { camps: { business: -7, unions: -2 }, approval: 1 } }] },
+    { id: 'airline', deck: 'pressure', title: 'The national airline is out of cash',
+      text: 'It has nine days of fuel money. The chief executive, who was paid $21 million last year, would like a word.',
+      effects: {},
+      choices: [
+        { label: 'Bail it out', hint: 'Adds 1% of GDP to debt', effects: { camps: { business: 11, unions: 6, treasury: -16 }, add: { debt: 1 }, approval: -1 } },
+        { label: 'Let it go under', hint: 'Planes stop on Monday', effects: { camps: { treasury: 11, unions: -14, business: -9 }, demand: -0.7, approval: -2 } },
+        { label: 'Buy it back for the public', hint: 'Adds 1.5% of GDP to debt', effects: { camps: { unions: 13, business: -14, treasury: -12 }, add: { debt: 1.5 }, approval: 3 } }] },
+    { id: 'sweetener', deck: 'pressure', weight: 3, title: 'The Prime Minister wants a sweetener', when: s => s.nextElection != null && s.nextElection - s.year <= 1 && s.year <= s.nextElection,
+      text: '"$900 in every bank account before polling day," the Prime Minister says. "You find the money. That\'s what you\'re for."',
+      effects: {},
+      choices: [
+        { label: 'Send the cheques', hint: 'Voters love it, prices follow', effects: { camps: { treasury: -18, unions: 3 }, add: { debt: 0.8 }, demand: 1.1, supply: 0.4, approval: 5 } },
+        { label: 'Refuse', hint: 'The Prime Minister will remember', effects: { camps: { treasury: 14 }, approval: -2, add: { patience: 1 } } }] },
+    { id: 'march', deck: 'pressure', weight: 3, title: 'Eighty thousand people march on Parliament', when: s => s.camps.unions < 44,
+      text: 'Nurses, teachers and wharfies fill the lawn. They can see your window from there. Somebody has made a puppet of you.',
+      effects: { add: { unrest: 5 } },
+      choices: [
+        { label: 'Go down and talk to them', hint: 'You will have to promise something', effects: { camps: { unions: 13, treasury: -8, business: -4 }, add: { transfers: 0.3, unrest: -6 }, approval: 1 } },
+        { label: 'Draw the blinds', hint: 'They go home angry', effects: { camps: { unions: -12, treasury: 3 }, add: { unrest: 5 } } },
+        { label: 'Ban marches near Parliament', hint: 'Order, for now', effects: { camps: { unions: -20, business: 6 }, add: { unrest: 11 }, approval: -2 } }] },
+    { id: 'leak', deck: 'pressure', weight: 2.5, title: 'Someone in Treasury is leaking', when: s => s.camps.treasury < 42,
+      text: 'The real deficit forecast is on the front page, and it isn\'t the one you read out in Parliament.',
+      effects: { approval: -2 },
+      choices: [
+        { label: 'Hunt down the leaker', hint: 'Good officials start updating their CVs', effects: { camps: { treasury: -15 }, add: { credibility: -0.05 } } },
+        { label: 'Admit it and publish everything', hint: 'A bad week, then trust', effects: { camps: { treasury: 13 }, approval: -3, add: { credibility: 0.04 } } }] },
+    { id: 'onhold', deck: 'pressure', weight: 2.5, title: 'Forty factories on hold', when: s => s.camps.business < 42,
+      text: 'Tom Reyes says his members have frozen every new project until they hear something they like.',
+      effects: { demand: -0.4 },
+      choices: [
+        { label: 'Cut company tax', hint: 'Costs 0.6% of GDP a year', effects: { camps: { business: 17, unions: -9, treasury: -10 }, add: { taxRate: -0.6 } } },
+        { label: 'Call their bluff', hint: 'They might not be bluffing', effects: { camps: { business: -13, unions: 5 }, demand: -0.8 } }] },
+
+    // steps of a crisis: these come when a camp has had enough
+    { id: 'bans', deck: 'pressure', step: true, title: 'Trains stop at midnight',
+      text: 'The unions have started rolling stoppages. Dev Kaur rings you at home: "This is the polite version."',
+      effects: { demand: -0.3, approval: -2, add: { unrest: 10 } },
+      choices: [
+        { label: 'Make them a real offer', hint: 'Costs 0.3% of GDP a year', effects: { camps: { unions: 18, treasury: -11, business: -5 }, add: { govSpend: 0.3, unrest: -6 }, supply: 0.3 } },
+        { label: 'Hold the line', hint: 'If they get angrier, expect a general strike', effects: { camps: { unions: -8, treasury: 6, business: 5 }, add: { unrest: 4 } } }] },
+    { id: 'general', deck: 'pressure', step: true, title: 'General strike', fire: 67,
+      text: 'No trains, no ports, no teachers, no bins. The unions say nobody goes back until you do something about it. The first windows went in on Main Street last night.',
+      effects: { demand: -1.8, supply: 0.5, approval: -4 },
+      choices: [
+        { label: 'Sit down and settle', hint: 'Costs 0.7% of GDP a year; the Treasury will be livid', effects: { camps: { unions: 28, treasury: -20, business: -10 }, add: { govSpend: 0.7, unrest: -28 }, supply: 0.6 } },
+        { label: 'Wait them out', hint: 'Someone runs out of money first', effects: { camps: { unions: -3, treasury: 6 }, demand: -1, add: { unrest: 9 } } },
+        { label: 'Send in the police', hint: 'Business cheers. The street doesn\'t', effects: { camps: { unions: -14, business: 10 }, approval: -3, add: { unrest: 20 } } }] },
+    { id: 'burning', deck: 'pressure', step: true, title: 'The streets are on fire',
+      text: 'Barricades on Main Street, a bank with no windows, and a police line that is getting shorter. The Prime Minister is on line one. The unions are on line two.',
+      effects: { demand: -0.6, approval: -3 },
+      choices: [
+        { label: 'Give the unions what they want', hint: '1% of GDP a year. Peace, and a very angry Treasury', effects: { camps: { unions: 34, treasury: -24, business: -12 }, add: { govSpend: 1, unrest: -36, credibility: -0.08 }, supply: 0.7, approval: 3 } },
+        { label: 'Curfew and soldiers', hint: 'Quiet streets for a few months', effects: { camps: { unions: -14, business: 6 }, add: { unrest: -24 }, demand: -1, approval: -7 } },
+        { label: 'Call a snap election', hint: 'Win it and the street goes home. Lose it and so do you', effects: { add: { unrest: -12 } }, run: s => { s.snap = true; } }] },
+    { id: 'lenders', deck: 'pressure', step: true, title: 'Lenders want to see a plan',
+      text: 'Three senior Treasury officials resigned this morning. By lunch nobody wanted to buy your bonds.',
+      effects: { fxPrem: -5, approval: -2, add: { debtRate: 0.7 } },
+      choices: [
+        { label: 'Emergency budget: deep cuts', hint: 'Saves 1.2% of GDP a year', effects: { camps: { treasury: 28, unions: -22 }, add: { govSpend: -1.2, debtRate: -0.4 }, approval: -5 } },
+        { label: 'Emergency budget: tax the top end', hint: 'Raises 1.2% of GDP a year', effects: { camps: { treasury: 22, business: -24, unions: 4 }, add: { taxRate: 1.2, debtRate: -0.3 }, approval: -2 } },
+        { label: 'Tell the lenders to wait', hint: 'The dollar will take it badly', effects: { camps: { treasury: -8 }, fxPrem: -8, add: { credibility: -0.12, debtRate: 0.6 }, supply: 0.5 } }] },
+    { id: 'flight', deck: 'pressure', step: true, title: 'The money is leaving',
+      text: 'Two of the ten biggest companies are moving their head offices overseas. Tom Reyes says he tried to warn you.',
+      effects: { demand: -1.3, fxPrem: -4, approval: -2, mods: [{ key: 'productivity', per: -0.01, quarters: 8 }] },
+      choices: [
+        { label: 'Offer them a tax holiday', hint: 'Costs 1% of GDP a year', effects: { camps: { business: 27, unions: -14, treasury: -14 }, add: { taxRate: -1 } } },
+        { label: 'Build it yourselves with public money', hint: 'Adds 1% of GDP a year to spending', effects: { camps: { unions: 13, treasury: -17, business: 5 }, add: { govSpend: 1 } } },
+        { label: 'Good riddance', hint: 'Popular for about a week', effects: { camps: { business: -6, unions: 6 }, approval: 2, demand: -0.9 } }] },
+    { id: 'bankrun', deck: 'pressure', step: true, title: 'A run on the banks', fire: 70,
+      text: 'It started with one branch and a rumour. By noon there are queues around every block and the machines are empty. By dark, people have stopped queueing.',
+      effects: { demand: -2.2, fxPrem: -5, approval: -5 },
+      choices: [
+        { label: 'Guarantee every deposit', hint: 'Adds 5% of GDP to debt', effects: { camps: { business: 20, unions: 5, treasury: -4 }, add: { debt: 5, unrest: -26 }, demand: 0.8 } },
+        { label: 'Freeze withdrawals for a month', hint: 'Stops the run. People will not forget', effects: { camps: { business: 8, unions: -16, treasury: 14 }, add: { unrest: 10 }, approval: -5 } },
+        { label: 'Bring in outside lenders and take their terms', hint: 'Cuts worth 1.5% of GDP a year', effects: { camps: { treasury: 34, business: 14, unions: -26 }, add: { govSpend: -1.5, debtRate: -0.8, unrest: -10 }, approval: -5 } }] },
+    { id: 'warning', deck: 'pressure', step: true, title: 'The Prime Minister wants a word',
+      text: '"I\'ve had the party room on the phone all night," the Prime Minister says. "Get your numbers up by next year or I\'ll find someone who can."',
+      effects: {},
+      choices: [
+        { label: 'Ask for time to finish the job', hint: 'Get approval above 27% or you are out', effects: { add: { patience: -1 } } },
+        { label: 'Offer voters a tax cut', hint: 'Costs 0.8% of GDP a year', effects: { camps: { treasury: -14, business: 6 }, add: { taxRate: -0.8, patience: -2 }, approval: 5, demand: 0.3 } }] },
 
     // history deck: scripted events, mostly
     { id: 'covid', deck: 'history', scriptedOnly: true, title: 'COVID-19 lockdowns',
@@ -991,7 +1219,7 @@
       choices: [
         { label: 'JobKeeper, double JobSeeker, HomeBuilder', hint: 'About 10% of GDP over two years', effects: { mods: [{ key: 'transfers', add: 5, quarters: 4, label: 'wage subsidy' }, { key: 'transfers', add: 1.5, quarters: 3, delay: 4 }, { key: 'govSpend', add: 1.5, quarters: 8 }], approval: 6, flags: { wageSubsidy: true } } },
         { label: 'Double JobSeeker only', hint: 'About 2% of GDP for a year', effects: { mods: [{ key: 'transfers', add: 2, quarters: 4 }], approval: 2 } },
-        { label: 'Keep the budget tight', hint: 'Debt stays low, jobs suffer', effects: { approval: -6, add: { unrest: 8 } } }] },
+        { label: 'Keep the budget tight', hint: 'Debt stays low, jobs suffer', effects: { camps: { unions: -14, treasury: 10 }, approval: -6, add: { unrest: 8 } } }] },
     { id: 'vaccine', deck: 'history', scriptedOnly: true, title: 'Vaccines arrive',
       text: 'Vaccines roll out and borders begin to reopen. Spending floods back.',
       effects: { demand: 5, worldGap: 2.5, approval: 2 } },
@@ -1019,9 +1247,9 @@
       text: 'Software agents can now do a junior analyst\'s week in an afternoon. Firms rush to adopt.',
       effects: { mods: [{ key: 'techBoost', per: 0.04, quarters: 16 }, { key: 'nairu', per: 0.06, quarters: 8 }] },
       choices: [
-        { label: 'Retraining fund', hint: '0.4% of GDP for 3 years', effects: { mods: [{ key: 'govSpend', add: 0.4, quarters: 12 }, { key: 'nairu', per: -0.05, quarters: 8, delay: 4 }] } },
-        { label: 'Tax AI profits', hint: 'Revenue, slower adoption', effects: { add: { taxRate: 0.5 }, mods: [{ key: 'techBoost', per: -0.02, quarters: 8 }] } },
-        { label: 'Let the market sort it', hint: 'Fastest growth, most disruption', effects: { mods: [{ key: 'techBoost', per: 0.02, quarters: 8 }, { key: 'inequality', per: 0.1, quarters: 12 }] } }] },
+        { label: 'Retraining fund', hint: '0.4% of GDP for 3 years', effects: { camps: { unions: 7, treasury: -5 }, mods: [{ key: 'govSpend', add: 0.4, quarters: 12 }, { key: 'nairu', per: -0.05, quarters: 8, delay: 4 }] } },
+        { label: 'Tax AI profits', hint: 'Revenue, slower adoption', effects: { camps: { unions: 8, business: -12 }, add: { taxRate: 0.5 }, mods: [{ key: 'techBoost', per: -0.02, quarters: 8 }] } },
+        { label: 'Let the market sort it', hint: 'Fastest growth, most disruption', effects: { camps: { unions: -12, business: 9 }, mods: [{ key: 'techBoost', per: 0.02, quarters: 8 }, { key: 'inequality', per: 0.1, quarters: 12 }] } }] },
     { id: 'fusion', deck: 'future', once: true, from: 2033, title: 'Fusion plant goes live',
       text: 'The first commercial fusion plant connects to a grid overseas. Energy costs could fall for decades.',
       effects: { mods: [{ key: 'carbonIntensity', per: -0.01, quarters: 20 }, { key: 'techBoost', per: 0.02, quarters: 10 }], tot: -6 } },
@@ -1065,11 +1293,13 @@
   function checkEnd(s) {
     if (s.inflation > 50) return end(s, 'Hyperinflation', 'Prices doubled in a year. Your government fell.');
     if (s.unrest >= 100) return end(s, 'Uprising', 'Mass protests forced you out.');
+    if (s.regime === 'democracy' && s.patience >= 6) return end(s, 'Sacked', 'The Prime Minister called at seven in the morning. Your things are in a box downstairs.');
     if (s.debt > 140 && s.debtRate > 9) {
       s.flags.default = true;
       return end(s, 'Default', 'Lenders stopped rolling over your debt. The IMF is in charge now.');
     }
-    if (s.regime === 'democracy' && s.year === s.nextElection && s.q === 2) {
+    if (s.regime === 'democracy' && ((s.year === s.nextElection && s.q === 2) || s.snap)) {
+      s.snap = false;
       const R = rng(0); R.state = s.rngState;
       const tpp = 50 + (s.approval - 45) * 0.45 + 1.5 * gauss(R);
       s.rngState = R.state;
@@ -1213,5 +1443,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, hdi, target, TARGETS, scored, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, scored, whatMoves, jobSafety, BILL_CAMPS, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
 });

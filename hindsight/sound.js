@@ -97,10 +97,10 @@
     calm2: { mood: 'calm', len: 128.57143, bar: 240 / 112, cues: [0, 4, 20] },      // Open for business: tack piano and clarinet
     slump: { mood: 'slump', len: 185.80644, bar: 240 / 62, cues: [0, 12, 24] },     // Closing down sale: slow blues
     slump2: { mood: 'slump', len: 168, bar: 3, cues: [0, 4, 28] },                  // Queue round the block: soul sax
-    ruin: { mood: 'ruin', len: 74.21052, bar: 240 / 152, cues: [0, 8, 31] },        // Run on the banks: chaos
+    ruin: { mood: 'ruin', len: 74.21052, bar: 240 / 152, cues: [0, 8, 31], rounds: 2 },        // Run on the banks: chaos
     ruin2: { mood: 'ruin', len: 116.57143, bar: 240 / 140, cues: [0, 4, 20, 40] }   // Last orders: a bar fight
   };
-  const PAIRS = { boom: ['boom', 'boom2'], calm: ['calm2', 'calm'], slump: ['slump2', 'slump'], ruin: ['ruin2', 'ruin'] };
+  const PAIRS = { boom: ['boom', 'boom2'], calm: ['calm2', 'calm'], slump: ['slump2', 'slump'], ruin: ['ruin', 'ruin2'] };   // Run on the banks opens and goes round twice, so it is heard a bit more
   const turn = {};                 // which of the pair is next
   let swapTimer = 0;
   const LADDER = ['ruin', 'slump', 'calm', 'boom'];
@@ -146,7 +146,7 @@
     src.start(at, PAD + cue);
     now = { name, src, g, t0: at };
     clearTimeout(swapTimer);
-    swapTimer = setTimeout(() => { if (on && !document.hidden && now && now.name === name) playTune(want, true); }, (at - t + Math.max(60, T.len - cue)) * 1000);
+    swapTimer = setTimeout(() => { if (on && !document.hidden && now && now.name === name) playTune(want, true); }, (at - t + Math.max(60, T.len * (T.rounds || 1) - cue)) * 1000);
   }
   function setTune(name) {
     if (!PAIRS[name] || (name === want && now)) return;

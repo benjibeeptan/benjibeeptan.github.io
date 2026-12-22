@@ -37,19 +37,31 @@
     const best = readBest();
     $('best').hidden = !best;
     if (best) $('best').textContent = `Best legacy so far: ${best.legacy}, ${H.rank(best.legacy).title}`;
-    const saves = allSaves(), gone = readClosed()[0];
+    const saves = allSaves(), gone = readClosed().find(c => !c.hidden);
     const box = $('continue'); box.textContent = ''; box.hidden = !saves.length && !gone;
     saves.forEach(sv => {
       const st = STARTS.find(x => x.id === sv.game.startId);
       box.append(el('div', { class: 'saverow' },
         el('button', { class: 'stampbtn small', onclick: () => { g = sv.game; openGame(); } }, 'Continue'),
-        el('span', { text: `${st ? st.title : sv.game.name}, up to ${qName(sv.game.year, sv.game.q)}` })));
+        el('span', { text: `${st ? st.title : sv.game.name}: ${qName(sv.game.year, sv.game.q)}` }),
+        binButton('Delete', `Delete the ${st ? st.title : sv.game.name} save`, () => clearSave(sv.game.startId))));
     });
     if (gone) {
       const st = STARTS.find(x => x.id === gone.start);
       box.append(el('div', { class: 'saverow closed' }, el('b', { text: 'Closed' }),
-        el('span', { text: `${st ? st.title : 'Last file'}: ${HOW[gone.how] || 'gone'} in ${qName(gone.year, gone.q)}, legacy ${gone.legacy}` })));
+        el('span', { text: `${st ? st.title : 'Last file'}: ${HOW[gone.how] || 'gone'} in ${qName(gone.year, gone.q)}, legacy ${gone.legacy}` }),
+        binButton('Clear', 'Clear closed files from this list', hideClosed)));
     }
+  }
+  // Deleting can't be undone, so the first click only asks.
+  function binButton(word, label, run) {
+    let sure = false;
+    const reset = () => { sure = false; b.textContent = word; b.setAttribute('aria-label', label); b.classList.remove('sure'); };
+    const b = el('button', { class: 'bin', type: 'button', 'aria-label': label, onblur: reset, onclick: () => {
+      if (sure) { Sound.play('stamp'); run(); showStart(); const next = document.querySelector('#continue button, #startList button'); if (next) next.focus(); return; }
+      sure = true; b.textContent = 'For good?'; b.setAttribute('aria-label', label + ' for good? Press again to confirm'); b.classList.add('sure'); b.focus();
+    } }, word);
+    return b;
   }
 
   function newGame(id) {
@@ -59,7 +71,7 @@
     openGame();
   }
   function openGame() {
-    draft = {}; glassBroken = false; lastApproval = null;
+    draft = {}; glassBroken = false; lastApproval = null; campsWas = {}; closeGuide();
     $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true; $('review').hidden = true; $('slips').textContent = '';
     Object.keys(shownVal).forEach(k => delete shownVal[k]);
     document.title = 'Hindsight: ' + g.name;
@@ -96,7 +108,9 @@
     list.unshift({ run: s.run, start: s.startId, how: s.gameOver.title, year: s.year, q: s.q, legacy: s.legacy });
     try { localStorage.setItem(CLOSED_KEY, JSON.stringify(list.slice(0, 40))); } catch (e) {}
   }
-  const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests' };
+  // the run ids stay on record, so a downloaded copy of a closed file still won't open
+  function hideClosed() { try { localStorage.setItem(CLOSED_KEY, JSON.stringify(readClosed().map(c => ({ ...c, hidden: true })))); } catch (e) {} }
+  const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests', 'Sacked': 'sacked' };
   function save() {
     keepBest();
     if (g.gameOver) return closeFile(g);
@@ -119,7 +133,8 @@
     return out.sort((a, b) => b.at - a.at);
   }
   function loadSave() { const a = allSaves(); return a.length ? a[0].game : null; }
-  function clearSave(id) { [keyFor(id), keyFor(id) + '.bak'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function clearSave(id) { [keyFor(id), keyFor(id) + '.bak'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); 
+    try { const old = JSON.parse(localStorage.getItem(SAVE_KEY)); if (old && (old.game || old).startId === id) localStorage.removeItem(SAVE_KEY); } catch (e) {} }
   function exportSave() {
     const blob = new Blob([JSON.stringify({ v: SAVE_VERSION, at: Date.now(), game: JSON.parse(H.save(g)) })], { type: 'application/json' });
     const a = el('a', { href: URL.createObjectURL(blob), download: `hindsight-${g.startId}-${g.year}-q${g.q}.json` });
@@ -151,7 +166,7 @@
     countUp(a, v => Math.round(v) + '%', shownVal._appr, g.approval); shownVal._appr = g.approval;
     a.className = lastApproval == null ? '' : g.approval > lastApproval + 0.5 ? 'up' : g.approval < lastApproval - 0.5 ? 'down' : '';
     renderPips();
-    if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
+    if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = g.snap ? 'This quarter' : 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
     const place = H.rankOf(g, last);
     $('score').textContent = place + H.nth(place);
@@ -335,6 +350,14 @@
   function readBest() { try { return JSON.parse(localStorage.getItem('hindsight-best')); } catch (e) { return null; } }
   function keepBest() { try { const b = readBest(); if (g.legacy > 0 && (!b || g.legacy > b.legacy)) localStorage.setItem('hindsight-best', JSON.stringify({ legacy: g.legacy, purse: g.purse, start: g.startId })); } catch (e) {} }
 
+  // who a choice pleases and who it doesn't
+  function reactions(by) {
+    if (!by) return null;
+    const names = { unions: 'Unions', business: 'Business', treasury: 'Treasury' };
+    const list = Object.keys(names).filter(k => Math.abs(by[k] || 0) >= 3).sort((a, b) => by[b] - by[a]);
+    return list.length ? el('span', { class: 'react' }, ...list.map(k => el('i', { class: by[k] > 0 ? 'good' : 'bad', text: `${names[k]} ${by[k] >= 12 ? 'delighted' : by[k] > 0 ? 'pleased' : by[k] <= -12 ? 'furious' : 'annoyed'}` }))) : null;
+  }
+  let campsWas = {};
   function renderBrief(last) {
     const ev = g.pending;
     const wasHidden = $('event').hidden;
@@ -347,11 +370,20 @@
       $('eventText').textContent = ev.text;
       const box = $('eventChoices'); box.textContent = '';
       ev.choices.forEach((c, i) => box.append(el('button', { onclick: () => { H.choose(g, i); save(); render(); } },
-        c.label, c.hint ? el('small', { text: c.hint }) : null)));
+        c.label, c.hint ? el('small', { text: c.hint }) : null, reactions(c.camps))));
+      const burning = H.EVENTS.find(e => e.id === ev.id && e.step);
+      $('event').classList.toggle('crisis', !!burning);
     }
     $('summary').textContent = summary(last);
     const adv = $('advisers'); adv.textContent = '';
-    advisers(g).forEach(([who, line]) => adv.append(el('li', {}, el('b', { text: who }), line)));
+    const job = H.jobSafety(g);
+    $('jobline').textContent = g.gameOver ? '' : job.level ? `Your job is ${job.word === 'Shaky' ? 'shaky' : 'hanging by a thread'}: ${job.why}.` : '';
+    $('jobline').className = 'jobline lv' + job.level; $('jobline').hidden = !job.level || !!g.gameOver;
+    advisers(g).forEach(([who, line], i) => {
+      const k = ['treasury', 'unions', 'business'][i], v = g.camps[k], m = v < 27 ? ['Furious', 'bad'] : v < 42 ? ['Angry', 'bad'] : v < 52 ? ['Restless', 'mid'] : v < 68 ? ['With you', 'good'] : ['Big fan', 'good'];
+      const was = campsWas[k], dir = was == null || Math.abs(v - was) < 2 ? '' : v > was ? ' ▲' : ' ▼';
+      adv.append(el('li', {}, el('b', {}, who, el('span', { class: 'campmood ' + m[1], text: m[0] + dir })), el('i', { class: 'campbar ' + m[1], role: 'img', 'aria-label': `${who}: ${Math.round(v)} out of 100`, style: `--v:${Math.round(v)}%` }), line));
+    });
     const news = $('news'); news.textContent = '';
     g.log.slice(-7).reverse().forEach(n => news.append(el('li', {}, el('time', { text: qName(n.year, n.q) }), n.text)));
   }
@@ -523,6 +555,9 @@
           el('p', { class: 'val' }, num, el('span', { class: 'mark', text: word })),
           el('p', { class: 'aim' }, theirs ? (Math.abs(row.rule - now) < 0.4 ? 'Likely to stay put' : `Next move is likely ${row.rule > now ? 'up' : 'down'}`) : (c.bare ? '' : 'Target: ') + c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
         wrap));
+      const card = box.lastChild; card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', `${c.title}: ${c.fmt(now)}. See what moves it`);
+      card.addEventListener('click', e => { if (!e.target.closest('.notebtn')) openGuide(c, card); });
+      card.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openGuide(c, card); } });
     });
     $('hits').textContent = `${H.scored(g).filter(k => H.target(g, k, row).status === 'ok').length} of ${H.scored(g).length} on target`;
     const lg = $('legend'); lg.textContent = '';
@@ -551,6 +586,70 @@
     $('noteClose').focus();
     noteFrom = from;
   }
+  // ---------- how to move a number ----------
+  // Click a metric and the Treasury's model runs the country two years ahead with each lever and bill
+  // changed, one at a time, then lists what matters most from where you are now.
+  const HOW_TO = {
+    hdi: 'Longer lives, more schooling and higher real incomes. It moves slowly, so start early.',
+    growth4: 'Demand gives a quick lift that fades. Education, infrastructure, skills and competition raise the trend, and that lasts.',
+    inflationYoY: 'Prices rise when demand outruns supply. Cool demand, or make the economy able to produce more.',
+    cash: 'The Reserve Bank lifts it when inflation is high and cuts it when jobs are scarce. Fix those and the rate follows.',
+    unemployment: 'More demand creates jobs, down to the NAIRU. To go lower without inflation, bring the NAIRU itself down.',
+    realWage: 'Pay has to rise faster than prices. Keep inflation low and jobs tight, then lift productivity. The minimum wage gives a small, quick push.',
+    usd: 'It follows interest rates, export prices and trust in the country. You steer it mostly by not scaring investors.',
+    cab: 'Overheating sucks in imports, and foreign debt costs interest. Saving more and exporting more narrows the deficit.',
+    debt: 'It falls when the budget is near balance and the economy grows faster than the interest bill.',
+    gini: 'Jobs, welfare, a higher minimum wage and affordable homes narrow the gap.',
+    emissionsMt: 'Growth adds to it. A carbon price and renewables cut the pollution in each dollar, a little more every year.'
+  };
+  let guideFrom = null;
+  function closeGuide() {
+    const box = $('guide'); if (box.hidden) return; box.hidden = true;
+    document.querySelectorAll('.hint-up,.hint-down').forEach(n => n.classList.remove('hint-up', 'hint-down'));
+    document.querySelectorAll('.chart.asked').forEach(n => n.classList.remove('asked'));
+    if (guideFrom && guideFrom.isConnected) guideFrom.focus({ preventScroll: true });
+  }
+  function openGuide(c, card) {
+    if (g.pending || g.gameOver || !$('review').hidden) return;
+    const again = !$('guide').hidden && card.classList.contains('asked'); closeGuide(); if (again) return;
+    closeNote(); card.classList.add('asked'); guideFrom = card; Sound.play('paper');
+    const box = $('guide'), body = $('guideBody'), st = H.target(g, c.key).status, theirs = c.key === 'cash' && g.cbIndependent;
+    box.className = 'guide g-' + (c.group || 'growth');
+    $('guideTitle').textContent = 'What moves ' + ({ hdi: 'human development', gini: 'inequality', usd: 'the dollar', cab: 'the current account' }[c.key] || c.title.toLowerCase());
+    $('guideText').textContent = HOW_TO[c.key];
+    const all = H.whatMoves(g, c.key), top = Math.max(1e-9, ...all.map(m => Math.abs(m.d)));
+    const real = all.filter(m => Math.abs(m.d) >= top * 0.16);
+    const goodUp = !['unemployment', 'inflationYoY', 'debt', 'gini', 'emissionsMt', 'cash'].includes(c.key);
+    const first = st === 'low' ? 1 : st === 'high' ? -1 : goodUp ? 1 : -1, have = support();
+    body.textContent = '';
+    [first, -first].forEach((way, n) => {
+      const list = real.filter(m => Math.sign(m.d) === way).slice(0, n ? 3 : 5); if (!list.length) return;
+      body.append(el('h4', { text: way > 0 ? 'Pushes it up' : 'Brings it down' }));
+      const ul = el('ul');
+      list.forEach(m => {
+        const bill = m.kind === 'bill' && H.REFORMS.find(r => r.id === m.id), need = bill && H.needs(bill);
+        const dial = m.kind === 'dial' && document.getElementById('dial-' + m.id), li = bill && document.querySelector(`#reforms li[data-id="${m.id}"]`);
+        const node = dial ? dial.closest('.dial') : li, force = Math.max(1, Math.ceil(Math.abs(m.d) / top * 3));
+        if (!n && node) node.classList.add(way === first ? 'hint-up' : 'hint-down');
+        ul.append(el('li', {}, el('button', { type: 'button', onclick: () => { closeGuide(); if (node) { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); node.classList.add('hint-up'); setTimeout(() => node.classList.remove('hint-up'), 2500); } } },
+          el('b', { text: bill ? m.name : `${m.dir > 0 ? 'Raise' : 'Cut'} ${m.name[0].toLowerCase()}${m.name.slice(1)}`.replace('jobSeeker', 'JobSeeker') }),
+          el('span', { class: 'force', 'aria-label': ['small', 'medium', 'big'][force - 1] + ' effect' }, ...[1, 2, 3].map(i => el('i', { class: i <= force ? 'on' : '' }))),
+          el('small', { text: bill ? (need > have ? `Bill, needs ${need}% approval` : 'Bill, would pass today') : 'Lever' }))));
+      });
+      body.append(ul);
+    });
+    $('guideFoot').textContent = theirs ? 'You don\'t set this one, so it never counts against you.' : 'Over the next two years, from where the economy is today.';
+    box.hidden = false;
+    const r = card.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 20); box.style.width = w + 'px';
+    const left = r.left - w - 10 > 0 ? r.left - w - 10 : Math.max(10, (window.innerWidth - w) / 2);
+    box.style.left = left + 'px'; box.style.top = Math.max(10, Math.min(r.top - 20, window.innerHeight - box.offsetHeight - 10)) + 'px';
+    $('guideClose').focus({ preventScroll: true });
+  }
+  $('hdi').addEventListener('click', e => { if (!e.target.closest('.notebtn')) openGuide(CHARTS[0], $('hdi')); });
+  $('guideClose').addEventListener('click', closeGuide);
+  document.addEventListener('click', e => { if (!$('guide').hidden && !e.target.closest('#guide,.chart,.hdi')) closeGuide(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuide(); });
+
   let noteFrom = null;
   function closeNote() { if ($('note').hidden) return; $('note').hidden = true; if (noteFrom) noteFrom.focus(); }
   $('noteClose').addEventListener('click', closeNote);
@@ -632,8 +731,9 @@
   const support = () => g.approval - H.costOf(g, draft);
   function renderPips() {
     const a = support();
-    $('pc').textContent = a >= 45 ? 'Big reforms pass' : a >= 38 ? 'Medium reforms only' : a >= 30 ? 'Small reforms only' : 'Nothing gets through';
-    $('pc').className = a >= 45 ? '' : 'warn';
+    const job = H.jobSafety(g);
+    $('pc').textContent = job.word; $('pc').className = job.level ? 'warn lv' + job.level : '';
+    $('tagCapital').title = `Your own job: ${job.why}. You go if you lose an election, if the Prime Minister sacks you, or if the streets boil over.`;
   }
   // where the budget lands if you stamp these orders now
   function budgetForecast() {
@@ -664,6 +764,9 @@
     if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
     if (['education', 'dental', 'infra'].includes(r.id)) out.unshift(['HDI up', true]);
     if (sum.carbonIntensity) out.push(['Emissions fall', true]);
+    const by = H.BILL_CAMPS[r.id] || {};
+    for (const [k, w] of [['unions', 'Unions'], ['business', 'Business'], ['treasury', 'Treasury']]) if (Math.abs(by[k]) >= 8) out.push([`${w} ${by[k] > 0 ? 'happy' : 'angry'}`, by[k] > 0]);
+    if (r.id === 'minwage') out.unshift(['Low pay up', true], ['Prices up', false]);
     if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
     return out;
   }
@@ -680,7 +783,7 @@
         title: short ? `Needs ${need}% approval to get through parliament` : `Costs about ${Math.round(r.cost * 1.5)} points of approval` },
         short ? `Needs ${need}%` : 'Pass it');
       b.disabled = short || !!g.gameOver || !!g.pending;
-      box.append(el('li', { class: short ? 'short' : '' }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));
+      box.append(el('li', { class: short ? 'short' : '', 'data-id': r.id }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));
     });
     // passed bills go to the bottom of the pile
     H.REFORMS.filter(r => g.flags['done_' + r.id]).forEach(r => box.append(el('li', { class: 'law' },
@@ -690,8 +793,9 @@
 
   // ---------- turns ----------
   function advance(quarters) {
+    campsWas = { ...g.camps };
     for (const k in draft) H.setDial(g, k, draft[k]);
-    draft = {}; glassBroken = false;
+    draft = {}; glassBroken = false; closeGuide();
     lastApproval = g.approval;
     const wins = g.termsWon || 0, wasBoom = moodOf(g).gap > 1.5;
     for (let i = 0; i < quarters && !g.gameOver; i++) { H.step(g); if (g.pending) break; }
@@ -772,6 +876,7 @@
   function headline(o) {
     if (o.title === 'Made it') return o.score >= 60 ? 'Treasurer bows out a hero' : o.score >= 50 ? 'Treasurer makes it to the finish line' : 'Treasurer limps over the line';
     if (o.title === 'Lost the election') return 'Voters throw out the Treasurer';
+    if (o.title === 'Sacked') return 'Treasurer sacked before breakfast';
     if (o.title === 'Default') return 'Nation defaults on its debts';
     if (o.title === 'Hyperinflation') return 'Prices spiral, government falls';
     if (o.title === 'Uprising') return 'Mass protests topple government';
@@ -798,10 +903,10 @@
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
       ['tagPurse', "The job is hard, and people won't always love you for it. We understand that, so we pay for results. Every December your year is marked. Hit the targets and the bonus is three months' pay; beat them and it's six. Some choices are ugly. If they're right for the economy, they'll be worth it."],
       ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. It's behind glass for a reason: you can break it and set the rate yourself, but markets will stop believing your promises on inflation."],
-      ['ledger', "Start with human development at the top: how long people live, how much they learn and what they can afford. It ranks us against the world, and we count how fairly it's shared. Below it, the yellow zone is the target, and the black line is you. Fixing one usually knocks another out. Press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
+      ['ledger', "Start with human development at the top: how long people live, how much they learn and what they can afford. It ranks us against the world, and we count how fairly it's shared. Below it, the shaded band is the target. Click any number to see which levers and bills move it. The little ? is the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
       ['reformcol', "Bills are the big moves, and they can shift the targets themselves. Labour reform lowers the unemployment rate you can live with; competition lifts trend growth. They take years to pay off, so don't leave them too late."],
-      ['tagCapital', "You can pull any lever whenever you like, but tax rises and cuts cost approval. Big reforms need enough support to get through parliament, so this shows what you can pass right now. You can be unpopular and still run a good economy. That trade-off is yours."],
-      ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
+      ['tagCapital', "This is how safe your own job is. You can be unpopular and still run a good economy, but only up to a point. Lose an election, lose the Prime Minister, or let the streets boil over, and you're out for good."],
+      ['papers', "Treasury, the unions and business all want something from you, and rarely the same thing. The bars show how each one feels. Let one get furious and it acts: strikes, companies leaving, a run on the banks. Fixing that usually upsets somebody else."],
       ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
       ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. They can take your job, but not your legacy. Good luck, Treasurer."]
     ];

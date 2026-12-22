@@ -222,5 +222,25 @@ console.log('\n12. Doing the job well pays, whatever voters think');
   ok(b.realWage < a.realWage && H.hdi(b) < H.hdi(a), 'a burst of inflation cuts real wages and pulls the HDI down');
 }
 
+console.log('\n13. The three camps, and the road to ruin');
+{
+  const pick = (s, k) => { let b = 0, bv = -1e9; s.pending.choices.forEach((c, i) => { const v = (c.camps || {})[k] || 0; if (v > bv) { bv = v; b = i; } }); return b; };
+  const balance = s => { let b = 0, bv = -1e9; s.pending.choices.forEach((c, i) => { let v = 0; for (const k in c.camps || {}) v += c.camps[k] * (s.camps[k] < 40 ? 2.5 : s.camps[k] < 55 ? 1.2 : 0.6); if (v > bv) { bv = v; b = i; } }); return b; };
+  const ruined = how => { let n = 0; for (let k = 1; k <= 30; k++) { const s = H.newGame(STARTS[k % 2], { seed: k }); let hit = 0; while (!s.gameOver) { H.step(s); if (s.unrest > 65) hit = 1; if (s.pending) H.choose(s, how(s)); } n += hit; } return n; };
+  const t = ruined(s => pick(s, 'treasury')), b = ruined(balance);
+  ok(t >= 15, `always siding with the Treasury usually ends in ruin (${t}/30)`);
+  ok(b <= 5, `keeping all three on side usually avoids it (${b}/30)`);
+  const s = noElections(H.newGame(STARTS[0], { seed: 2 })); H.fastForward(s, 8, () => 1);
+  const before = JSON.stringify(s), m = H.whatMoves(s, 'realWage');
+  ok(JSON.stringify(s) === before, 'asking what moves a number changes nothing');
+  ok(m.find(x => x.id === 'minwage').d > 0, 'the model says a higher minimum wage lifts real wages');
+  ok(H.whatMoves(s, 'inflationYoY', 2).find(x => x.id === 'minwage').d > 0, 'and pushes prices up');
+  ok(H.whatMoves(s, 'unemployment').find(x => x.id === 'govSpend' && x.dir === 1).d < 0, 'and that spending cuts unemployment');
+  s.approval = 60; H.enact(s, 'minwage'); ok(!H.availableReforms(s).some(r => r.id === 'minwage'), 'the minimum wage can go up once a year');
+  const o = JSON.parse(H.save(s)); delete o.camps; delete o.crisis; delete o.patience; H.repair(o, STARTS[0].state); if (o.pending) H.choose(o, 0); H.step(o);
+  ok(o.camps && o.camps.unions > 0 && isFinite(o.unrest), 'saves from before the camps still load');
+  const q = H.newGame(STARTS[1], { seed: 3 }); q.nextElection = 2099; q.snap = true; q.approval = 20; H.step(q); ok(q.gameOver && q.gameOver.title === 'Lost the election', 'a snap election can end you');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
