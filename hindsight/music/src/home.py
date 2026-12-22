@@ -1,5 +1,6 @@
 """What's it coming to. The main screen: warm early-seventies soul that is neither sad nor happy, just asking. 98 bpm.
-Guitar, vibes, flute and strings over congas and a wandering bass. One soft alto sax answers now and then. No brass."""
+Take 3: electric piano, two saxes and strings over congas and a wandering bass. The melody leans on blue and passing notes:
+a plucked guitar on a five-note scale (takes 1 and 2) sounded Chinese, not Detroit."""
 from kit import *
 s = Song('home', 98, 56 * 4, swing=.045, grid=.25, seed=71, human=.009)
 V = {'Abj': (32, 'G3 C4 Eb4 Bb4'), 'Gm7': (31, 'F3 Bb3 D4 F4'), 'Fm9': (29, 'Ab3 C4 Eb4 G4'), 'Bbs': (34, 'Ab3 C4 Eb4 G4'), 'Ebj': (39, 'G3 Bb3 D4 F4'), 'G7': (31, 'F3 B3 Eb4 Ab4'),
@@ -35,24 +36,25 @@ for b, name in enumerate(form):
     cg += [(o + t, d, .15, vv) for t, d, vv in ((0, 64, 66), (.5, 62, 48), (.75, 62, 56), (1, 63, 84), (1.5, 62, 46), (1.75, 64, 62), (2.25, 64, 72), (2.5, 62, 50), (3, 63, 86), (3.5, 64, 78), (3.75, 64, 66))]
     if b % 2: cg += [(o + t, d, .1, vv) for t, d, vv in ((.25, 61, 36), (1.25, 60, 46), (2, 60, 50), (2.75, 61, 42))]
     sh += [(o + i / 4, 70, .1, 52 if i % 4 == 2 else 34 if i % 2 == 0 else 26) for i in range(16)]
-ASK = ".5:C5:.45 1:Eb5:.9~-1 2:D5:.2 2.25:C5:.2 2.5:Bb4:1.4 | 1:D5:.7 1.75:C5:.2 2:Bb4:1.9 | .5:Ab4:.45 1:C5:.9 2:Eb5:.7 2.75:D5:.2 3:C5:.45 3.5:D5:.5 | 0:Bb4:2.4~-1 | .5:C5:.45 1:Eb5:.7 1.75:F5:.2 2:G5:1.4~-1 3.5:F5:.45 | 0:Eb5:.7 .75:D5:.2 1:B4:1.4 2.5:D5:.45 3:F5:.9 | 0:Eb5:1.9~-1 2:D5:.2 2.25:C5:.2 2.5:G4:1.4 | 1:Ab4:.45 1.5:C5:.45 2:Bb4:.7 2.75:G4:1.2"
-REPLY = " | 0:F5:.45 .5:G5:.45 | 3.5:G5:.45 | 1:G5:.45 1.5:Bb5:.45 2:F5:1.8 | | 3:Ab5:.45 3.5:G5:.45 | 3:G5:.2 3.25:F5:.2 3.5:Eb5:.45 | 0:F5:.9 3:Eb5:.45 3.5:F5:.45"
+HOOK = "0:G5:.7~-1 .75:F5:.2 1:Eb5:.4 1.5:F5:.2 1.75:Gb5:.2 2:G5:1.6 | .5:F5:.2 .75:D5:.2 1:Bb4:.4 1.5:C5:.2 1.75:Db5:.2 2:D5:1.6 | 0:Eb5:.7~-1 .75:F5:.2 1:G5:.4 1.5:Ab5:.2 1.75:A5:.2 2:Bb5:.9~-1 3:G5:.7 | 0:F5:.4 .5:Eb5:.2 .75:D5:.2 1:C5:2.4~-1"
+ASK = ".5:Eb5:.2 .75:F5:.2 1:G5:1.2~-1 2.25:F5:.2 2.5:Eb5:.2 2.75:F5:1 | 0:D5:1.4 1.75:C5:.2 2:Bb4:.4 2.5:D5:1.2 | .5:C5:.2 .75:D5:.2 1:Eb5:.7 1.75:E5:.2 2:F5:.9 3:Ab5:.4 3.5:G5:.4 | 0:F5:.2 .25:G5:1.6 2:Gb5:.2 2.25:F5:.2 2.5:Eb5:1.2 | 0:C5:.4 .5:Eb5:.4 1:G5:.7 1.75:Bb5:.2 2:C6:1.2~-2 3.25:Bb5:.2 3.5:G5:.4 | 0:Ab5:.7~-1 .75:G5:.2 1:F5:.7 1.75:Eb5:.2 2:D5:.4 2.5:B4:1.2 | 0:C5:.4 .5:D5:.2 .75:Eb5:.2 1:G5:1.7~-1 2.75:Gb5:.2 3:F5:.4 3.5:Eb5:.4 | 0:Db5:.9 1:F5:.7 1.75:Ab5:.2 2:G5:.7~-1 2.75:F5:.2 3:Db5:.7"
+UNDER = "1:Eb5:1.8 | 0:Bb4:3.4 | 1:C5:2.8 | .25:D5:1.6 2.5:Bb4:1.2 | 1:Eb5:.9 2:G5:1.7 | 0:F5:1.7 2.5:F4:1.2 | 1:Eb5:2.7 | 0:Ab4:1.7 2:Db5:1.7"      # a second sax a third or so below
+TALK = "3.25:C5:.2 3.5:Eb5:.4 | 3.5:F5:.4 | | 3.25:Bb4:.2 3.5:G4:.4 | | 3.25:Ab4:.2 3.5:G4:.4 | | "
 TUNE = "0:G5:1.4 1.5:F5:.4 2:C5:.9 3:Eb5:.9 | 0:D5:1.4 1.5:Eb5:.4 2:G5:1.9 | 0:Ab5:1.4 1.5:G5:.4 2:C5:.9 3:F5:.9 | 0:Eb5:.9 1:F5:.9 2:G5:1.9 | 0:G5:1.4 1.5:Bb5:.4 2:C6:1.9 | 0:D6:.9 1:C6:.4 1.5:Bb5:.4 2:F5:1.9 | 0:Eb6:1.9 2:C6:.9 3:Bb5:.9 | 0:C6:1.9 2:Bb5:1.8"       # the Hindsight tune, as in the other eight
-VIBE = "0:G5:.45 .5:Eb5:.2 .75:F5:.2 1:G5:.9 2.5:Bb5:.45 3:G5:.9 | 0:F5:.45 .5:D5:.45 1:Bb4:1.4 3:C5:.2 3.25:D5:.2 3.5:F5:.45 | 0:G5:.9 1:Eb5:.45 1.5:C5:.45 2:Ab5:.2 2.25:G5:.2 2.5:Eb5:1.2 | 0:F5:.45 .5:G5:.45 1:Bb5:1.9 3.5:Bb5:.45 | 0:C6:.9 1:Bb5:.2 1.25:G5:.2 1.5:Eb5:.9 3:F5:.2 3.25:G5:.2 3.5:Bb5:.45 | 0:B5:.9 1:Ab5:.45 1.5:F5:.45 2:Eb5:.45 2.5:D5:1.2 | 0:Eb5:.2 .25:G5:.2 .5:Bb5:.45 1:D6:1.4 2.75:C6:.2 3:Bb5:.45 3.5:G5:.45 | 0:F5:.9 1:Db5:.45 1.5:C5:.45 2:Bb4:.45 2.5:G4:1.2"
-OUT = ".5:C5:.45 1:Eb5:.9~-1 2:D5:.2 2.25:C5:.2 2.5:Bb4:1.4 | 1:D5:.7 1.75:C5:.2 2:Bb4:1.9 | 1:C5:.7 1.75:D5:.2 2:Eb5:1.8 | 0:F5:2.9~-1"
+LOW = "0:Eb5:1.9 2:Ab4:1.9 | 0:Bb4:1.9 2:Eb5:1.9 | 0:F5:1.9 2:Ab4:1.9 | 0:G4:1.9 2:Eb5:1.9 | 0:Eb5:1.9 2:Ab5:1.9 | 0:Bb5:1.9 2:D5:1.9 | 0:C6:1.9 2:G5:1.9 | 0:Ab5:1.9 2:G5:1.8"      # violas under the violins
+SOLO = ".5:C5:.2 .75:Eb5:.2 1:F5:.2 1.25:G5:.9~-1 2.5:Bb5:.2 2.75:G5:.9 | .5:F5:.2 .75:F#5:.2 1:G5:.7 1.75:F5:.2 2:D5:1.7 | .25:Ab4:.2 .5:C5:.2 .75:Eb5:.2 1:G5:.9~-1 2:F5:.2 2.25:Eb5:.2 2.5:C5:1.2 | 0:D5:.4 .5:Eb5:.2 .75:F5:.2 1:G5:.4 1.5:Bb5:1.4~-2 3:Ab5:.2 3.25:G5:.2 3.5:F5:.4 | 0:G5:1.4 1.5:Eb5:.4 2:C5:.4 2.5:D5:.2 2.75:Eb5:1 | 0:F5:.4 .5:Ab5:.4 1:B5:.9~-1 2:Ab5:.2 2.25:F5:.2 2.5:Eb5:.4 3:D5:.7 | 0:Eb5:.2 .25:D5:.2 .5:C5:.4 1:Bb4:.4 1.5:C5:.2 1.75:Eb5:.2 2:G5:1.7~-1 | 0:F5:.4 .5:Db5:.4 1:Bb4:.7 2:C5:.4 2.5:Db5:.2 2.75:F5:.9"
+flat = lambda x: re.sub('~-[0-9]', '', x)      # keys don't bend
 s.part('kit', dr, 0, drums=True, db=-25.5, hp=45, lp=9000, verb=.12)
 s.part('congas', cg, 0, drums=True, db=-23.5, pan=.38, hp=80, lp=9000, verb=.2)
 s.part('shaker', sh, 0, drums=True, db=-37, pan=-.5, hp=1500, lp=10000, verb=.1)
 s.part('bass', bs, 33, db=-19.5, hp=40, lp=2600, verb=.03)
 s.part('rhodes', ep, 4, db=-25, pan=-.3, hp=140, lp=5200, verb=.24)
-s.part('chop', gt, 26, db=-34, pan=.55, hp=300, lp=5000, verb=.14)
+s.part('chop', gt, 27, db=-37, pan=.55, hp=300, lp=5000, verb=.14)
 s.part('strings', st, 48, db=-28, pan=-.1, hp=170, lp=5000, verb=.5)
-s.part('guitar', line(ASK, 4, 88) + line(ASK, 44, 92), 26, db=-20.5, pan=-.08, hp=130, lp=5200, verb=.3)
-s.part('flute', line(REPLY, 4, 72) + line(TUNE, 20, 86) + line(TUNE, 36, 82), 73, db=-23.5, pan=.22, hp=230, lp=7500, verb=.45, sing=.14)
-s.part('hi strings', line(TUNE, 36, 80), 48, db=-26, pan=-.3, hp=220, lp=6000, verb=.5)
-s.part('vibes', line(VIBE, 28, 84) + line("0:C5:.9 1:G5:.45 1.5:Bb5:2 | 0:D5:.9 1:F5:2.5 | 0:C5:.9 1:G5:.45 1.5:Ab5:2 | 0:C5:.45 .5:Eb5:.45 1:G5:2.5", 0, 72), 11, db=-23, pan=.18, hp=220, lp=8000, verb=.4)
-# the sax asks first, then leaves room: a hook at the top, a verse of its own, and answers near the end
-HOOK = "0:G5:.7~-1 .75:F5:.2 1:Eb5:.45 1.5:G5:2.2 | 1:F5:.45 1.5:D5:.2 1.75:Eb5:.2 2:F5:1.8~-1 | 0:G5:.7~-1 .75:F5:.2 1:Eb5:.45 1.5:C5:2 | 0:D5:.45~-1 .5:Eb5:.45 1:F5:2.4"
-CALL = "0:Eb5:.9~-1 1:G5:.45 1.5:Bb5:1.6 3.25:G5:.2 3.5:F5:.45 | 0:D5:1.4~-1 1.5:F5:.2 1.75:G5:.2 2:F5:1.7 | .5:G5:.45 1:Ab5:.7~-1 1.75:G5:.2 2:Eb5:.9 3:C5:.45 3.5:Eb5:.45 | 0:D5:.9 1:F5:2.2~-1 | 0:G5:1.4~-2 1.5:Bb5:.45 2:C6:1.4 3.5:Bb5:.45 | 0:Ab5:.7~-1 .75:F5:.2 1:Eb5:.9 2.25:D5:.2 2.5:B4:1.2 | 0:C5:.45 .5:Eb5:.45 1:G5:2.4~-1 3.5:F5:.45 | 0:F5:.9~-1 1:Db5:.45 1.5:C5:.45 2:G4:1.6"
-s.part('alto', line(HOOK, 0, 80, tr=-12) + line(CALL, 12, 90, tr=-12) + line(REPLY, 44, 84, tr=-12) + line(HOOK, 52, 82, tr=-12), 65, db=-22, pan=.12, hp=130, lp=5200, verb=.45, sing=.2)
+s.part('piano', [(q, p, d, v - 8) for q, p, d, v in ep], 0, db=-31, pan=.3, hp=160, lp=5000, verb=.2)
+s.part('keys lead', line(flat(ASK), 4, 92), 4, db=-20.5, pan=-.05, hp=130, lp=5600, verb=.3)
+s.part('alto', line(HOOK, 0, 82, tr=-12) + line(ASK, 12, 92, tr=-12) + line(TUNE, 36, 86, tr=-12) + line(ASK, 44, 94, tr=-12) + line(HOOK, 52, 80, tr=-12), 65, db=-20.5, pan=-.06, hp=130, lp=5600, verb=.45, sing=.22)
+s.part('tenor', line(TALK, 12, 74, tr=-12) + line(SOLO, 28, 92, tr=-12) + line(UNDER, 44, 76, tr=-12), 66, db=-22, pan=.28, hp=100, lp=5000, verb=.42, sing=.2)
+s.part('violins', line(TUNE, 20, 88) + line(TUNE, 36, 84), 48, db=-22, pan=-.22, hp=200, lp=6000, verb=.5)
+s.part('violas', line(LOW, 20, 80, tr=-12) + line(LOW, 36, 80, tr=-12), 48, db=-25.5, pan=.2, hp=150, lp=4500, verb=.5)
 mix(s, 2.0, 4800, wow=.0002, target=-17.5)

@@ -108,7 +108,7 @@
   const files = {}, bufs = {};
   let want = 'home', now = null, changing = 0, wantTimer = 0;
   function fetchTune(name) {
-    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=7`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=8`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
   }
   async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
