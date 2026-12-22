@@ -246,9 +246,9 @@
       when: s => s.popGrowth > 0.4 && intakeOpen(s),
       blurb: 'Fewer arrivals. Rents ease and voters approve. Then jobs go unfilled, the workforce ages faster and the economy can make less. Once a year.',
       now: s => intake(s, -1) },
-    { id: 'gst', area: 'Tax', name: 'Introduce a GST', cost: 3,
+    { id: 'gst', area: 'Tax', name: 'Raise the GST to 15%', cost: 3,
       when: s => !s.flags.gst,
-      blurb: 'A broad tax on spending, with income tax cuts and extra welfare to soften it. Prices jump once, and the tax system wastes less.',
+      blurb: 'Tax spending more and income less, with extra welfare to soften it. Prices jump once, and the tax system wastes less.',
       now: s => { s.flags.gst = true; s.taxRate += 1.2; s.transfers += 0.5; s.temp.supply += 2.5; s.temp.approval -= 6; },
       mods: [{ key: 'productivity', per: 0.015, quarters: 12, delay: 2 }] },
     { id: 'competition', area: 'Markets', name: 'National competition policy', cost: 2,
@@ -256,6 +256,57 @@
       blurb: 'Open protected industries (power, ports, telcos) to competition. Lower prices and faster productivity over a decade.',
       now: s => { s.flags.competition = true; s.expInflation -= 0.2; s.temp.approval -= 1; },
       mods: [{ key: 'productivity', per: 0.022, quarters: 16, delay: 2 }, { key: 'tradeShift', per: 0.02, quarters: 14, delay: 4 }] },
+    // ---- v16 bills. Each size is taken from the study named beside it ----
+    // PBO ECR-2025-3463: 10% on wealth over $1b raises $14.1b in year one, falling in a straight line to $1.4b in year ten as fortunes shrink, move or hide.
+    // Jakobsen et al. (AER): 1 point more wealth tax means about 2% fewer very rich residents and 0.1% less output, so ten points cost roughly 1%.
+    { id: 'billionaires', area: 'Tax', name: 'Billionaire tax', cost: 2,
+      when: s => !s.flags.billionaires,
+      blurb: 'Take 10% a year of every fortune above $1 billion. It raises 0.45% of GDP in the first year, then less each year as fortunes shrink, hide or board a plane. By year ten there is little left to tax.',
+      now: s => { s.flags.billionaires = true; s.inequality -= 0.5; },
+      mods: [8, 16, 24, 32, 40].map(q => ({ key: 'breaks', per: 0, add: -0.09, quarters: q, label: 'billionaire tax' }))
+        .concat([{ key: 'inequality', per: -0.03, quarters: 24 }, { key: 'productivity', per: -0.014, quarters: 12, delay: 2 }]) },
+    // Senate inquiry 2026: a 25% levy is put at $80b to $120b over ten years, and up to $17b in a year of high prices.
+    { id: 'gas-tax', area: 'Tax', name: 'Gas export tax', cost: 2,
+      when: s => s.commodityShare > 0.2 && !s.flags.gasTax,
+      blurb: 'A 25% tax on gas sold overseas. It raises about 0.35% of GDP a year. Gas companies pay most of it, and they take out full-page ads about it. Some new projects never start.',
+      now: s => { s.flags.gasTax = true; s.temp.fxPrem -= 1; },
+      mods: [{ key: 'breaks', per: 0, add: -0.35, quarters: 400, label: 'gas export tax' }, { key: 'productivity', per: -0.005, quarters: 12, delay: 2 }] },
+    // Grattan 2018: up to $17b a year more GDP, just under 1%. NSW Treasury: home prices and rents up to 6% lower in the long run.
+    { id: 'land-tax', area: 'Tax', name: 'Swap stamp duty for land tax', cost: 3,
+      when: s => !s.flags.landTax,
+      blurb: 'Stop taxing people for moving house and tax the land a little every year instead. People move for better jobs and downsize when they want to. Home owners will tell you what they think.',
+      now: s => { s.flags.landTax = true; },
+      mods: [{ key: 'productivity', per: 0.0125, quarters: 12, delay: 2 }, { key: 'housePriceDrift', per: -0.024, quarters: 12, delay: 2 }] },
+    // Productivity Commission 2024: $4.7b a year on top of what is spent now.
+    { id: 'childcare', area: 'People', name: 'Three days of childcare for every child', cost: 1,
+      when: s => !s.flags.childcare,
+      blurb: 'Costs 0.16% of GDP a year. Parents who want to work can, and the children who start school furthest behind catch up a bit.',
+      now: s => { s.flags.childcare = true; s.temp.approval += 1.2; },
+      mods: [{ key: 'govSpend', per: 0, add: 0.16, quarters: 400, label: 'childcare' }, { key: 'productivity', per: 0.006, quarters: 16, delay: 3 }, { key: 'inequality', per: -0.025, quarters: 20, delay: 3 }] },
+    // Diamond, McQuade and Qian 2019, San Francisco: landlords cut rental supply 15% and rents rose 5.1% across the city.
+    { id: 'rent-freeze', area: 'People', name: 'Two-year rent freeze', cost: 1,
+      when: s => !s.flags.rentFreeze,
+      blurb: 'No rent rises for two years. Renters stay put and cheer. Some landlords sell up or stop building, so rents climb faster once it ends.',
+      now: s => { s.flags.rentFreeze = true; s.temp.supply -= 0.5; s.temp.approval += 1.6; },
+      mods: [{ key: 'inflation', per: -0.15, quarters: 6 }, { key: 'inequality', per: -0.05, quarters: 8 }, { key: 'inflation', per: 0.25, quarters: 6, delay: 8 }, { key: 'housePriceDrift', per: 0.024, quarters: 10, delay: 6 }, { key: 'inequality', per: 0.05, quarters: 8, delay: 8 }, { key: 'productivity', per: -0.006, quarters: 8, delay: 4 }] },
+    // Carry et al. 2026 on France: hours down 6%, output per hour up 2%, output down 1%. Without the payroll tax cuts employment would have fallen 3.8%.
+    { id: 'short-week', area: 'Jobs', name: 'Four-day week', cost: 3,
+      when: s => !s.flags.shortWeek,
+      blurb: 'Same weekly pay, one less day. People work harder in the hours they have, but not by enough to cover the lost day, so output slips and some small firms hire fewer people. Everyone else is at the beach.',
+      now: s => { s.flags.shortWeek = true; s.temp.supply += 0.8; s.temp.approval += 1.5; s.lifeExp += 0.1; },
+      mods: [{ key: 'productivity', per: -0.014, quarters: 10 }, { key: 'nairu', per: 0.03, quarters: 8 }] },
+    // High Speed Rail Authority: $70b to $90b, first trains about 2037. That is close to 3% of GDP.
+    { id: 'fast-rail', area: 'Build', name: 'High-speed rail', cost: 2,
+      when: s => !s.flags.fastRail && s.year < 2036,
+      blurb: 'Sydney to Newcastle in an hour. Costs 0.3% of GDP a year for ten years, and nobody rides it until the end. Then two cities start to work like one.',
+      now: s => { s.flags.fastRail = true; s.temp.approval += 0.6; },
+      mods: [{ key: 'govSpend', per: 0, add: 0.3, quarters: 40, label: 'high-speed rail' }, { key: 'productivity', per: 0.02, quarters: 12, delay: 38 }, { key: 'carbonIntensity', per: -0.002, quarters: 12, delay: 38 }] },
+    // Vivalt et al. 2024, US$1,000 a month: people receiving it were about 2 points less likely to work.
+    { id: 'basic-income', area: 'People', name: 'Basic income', cost: 3,
+      when: s => !s.flags.basicIncome && s.transfers <= 16,
+      blurb: 'A payment for every adult, no questions asked. Costs 4% of GDP a year, and income tax pays for 2.5% of it. The gap between rich and poor shrinks a lot. A few people work less.',
+      now: s => { s.flags.basicIncome = true; s.transfers += 4; s.taxRate += 2.5; s.temp.approval += 1; s.inequality -= 0.6; },
+      mods: [{ key: 'inequality', per: -0.05, quarters: 20 }, { key: 'productivity', per: -0.02, quarters: 12, delay: 1 }] },
     { id: 'qe', area: 'Money', name: 'Quantitative easing', cost: 1,
       when: s => s.cash <= 0.5 && s.gap < -1 && !s.flags.qe,
       blurb: 'The cash rate is at the floor, so the central bank buys government bonds instead. Cheaper loans and a lower dollar, and asset prices rise.',
@@ -310,6 +361,7 @@
   // What voters think of a bill on the day it passes: free dental is popular, a new tax on food is not.
   const BILL_VOTERS = {
     dental: 3, education: 2.5, jobguarantee: 3, infra: 1.5, minwage: 1.5, firb: 1.5, renewables: 1, 'migration-down': 1, 'wages-accord': 1, 'sovereign-fund': 1, skills: 0.5, exporters: 0.5, super: -1,
+    billionaires: 3, 'gas-tax': 3, childcare: 2.5, 'rent-freeze': 3, 'short-week': 2.5, 'fast-rail': 1.5, 'basic-income': 0.5, 'land-tax': -4,
     cbi: 0, qe: 0, 'defend-dollar': 0, competition: -0.5, housing: -1, peg: -1, sez: -1, politicise: -1,
     float: -1.5, 'dereg-finance': -1.5, 'tariff-cut': -1.5, 'migration-up': -1.5, privatise: -4.5, 'labour-dereg': -4.5, gst: -4.5, carbon: -4.5
   };
@@ -339,6 +391,8 @@
     'dereg-finance': { business: 10 }, minwage: { unions: 11, business: -9 }, 'tariff-cut': { unions: -8, business: 7 }, infra: { unions: 6, business: 6, treasury: -7 }, education: { unions: 6, treasury: -5 },
     dental: { unions: 6, treasury: -5 }, super: { unions: 8, business: -9, treasury: -3 }, exporters: { business: 8, treasury: -9, unions: 4 }, skills: { unions: 5, business: 4 }, carbon: { business: -12, treasury: 6 }, renewables: { treasury: -6 }, housing: { unions: 4, business: 3 },
     gst: { unions: -9, business: 5, treasury: 14 }, competition: { unions: -5, business: -5, treasury: 5 }, firb: { business: -8 }, 'sovereign-fund': { treasury: 9 },
+    billionaires: { unions: 11, business: -17, treasury: 3 }, 'gas-tax': { unions: 7, business: -12, treasury: 9 }, 'land-tax': { treasury: 7, business: 4, unions: -3 }, childcare: { unions: 7, business: 3, treasury: -4 }, 'rent-freeze': { unions: 9, business: -12, treasury: -4 },
+    'short-week': { unions: 17, business: -18, treasury: -4 }, 'fast-rail': { unions: 7, business: 5, treasury: -10 }, 'basic-income': { unions: 12, business: -11, treasury: -12 },
     politicise: { treasury: -18, business: -10 }, cbi: { treasury: 12, business: 6 }, jobguarantee: { unions: 10, business: 6, treasury: -6 },
     'migration-up': { business: 6, unions: -3 }, 'migration-down': { business: -6, unions: 2 }
   };

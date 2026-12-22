@@ -9,14 +9,14 @@
   const WALL = ['#7d8c99', '#a5573f', '#5f7f6a', '#c2a25c', '#6d6390', '#3f4d5c'];
   const PARTS = {
     skin: { label: 'Skin', colours: SKIN.map(c => c[0]) },
-    hair: { label: 'Hair', names: ['Side part', 'Buzz cut', 'Quiff', 'Curls', 'Afro', 'Bob', 'Long', 'Bun', 'Ponytail', 'Mullet', 'Thinning', 'Bald', 'Hijab', 'Turban'] },
+    hair: { label: 'Hair', names: ['Side part', 'Buzz cut', 'Quiff', 'Curls', 'Afro', 'Bob', 'Long', 'Bun', 'Ponytail', 'Mullet', 'Thinning', 'Bald', 'Hijab', 'Turban', 'Slicked back'] },
     hairColour: { label: 'Hair colour', colours: HAIR.map(c => c[0]) },
     eyes: { label: 'Eyes', names: ['Steady', 'Wide awake', 'Tired', 'Suspicious', 'Lashes'] },
     brows: { label: 'Eyebrows', names: ['Level', 'Raised', 'Worried', 'Furious', 'Heavy'] },
     mouth: { label: 'Mouth', names: ['Calm', 'Smile', 'Grin', 'Smirk', 'Stern'] },
     beard: { label: 'Facial hair', names: ['None', 'Stubble', 'Moustache', 'Goatee', 'Beard'] },
     glasses: { label: 'Glasses', names: ['None', 'Round', 'Square', 'Half moon', 'Sunglasses'] },
-    suit: { label: 'Outfit', names: ['Suit and tie', 'Open collar', 'Blazer and pearls', 'Bow tie', 'Turtleneck', 'Cardigan', 'Hi-vis vest'] },
+    suit: { label: 'Outfit', names: ['Suit and tie', 'Open collar', 'Blazer and pearls', 'Bow tie', 'Turtleneck', 'Cardigan', 'Hi-vis vest', 'Finance bro', 'Zhongshan suit'] },
     suitColour: { label: 'Outfit colour', colours: CLOTH.map(c => c[0]) },
     tie: { label: 'Tie and trim', colours: TIE.map(c => c[0]) },
     pin: { label: 'Pinned on', names: ['Nothing', 'Flag', 'Flower', 'Pocket square', 'Lanyard'] },
@@ -65,6 +65,17 @@
     }
     if (suit === 'Open collar') { P(shirt, 12, 30, 12, 8); P(shirt, 14, 37, 8, 5); P(sk, 15, 30, 6, 4); P(sk, 16, 34, 4, 2); P(sd, 15, 30, 6, 1); P(shirtS, 14, 31, 1, 4); P(shirtS, 21, 31, 1, 4); P(shirtS, 18, 37, 1, 5); lapels(); }
     if (suit === 'Blazer and pearls') { P(t, 13, 32, 10, 10); P(td, 13, 32, 10, 1); P(sk, 14, 30, 8, 3); P(sd, 14, 30, 8, 1); lapels(); [[13, 31], [14, 32], [16, 33], [18, 33], [20, 33], [21, 32], [22, 31]].forEach(([x, y]) => { P('#fbf7ec', x, y); }); }
+    if (suit === 'Finance bro') {        // the midtown uniform: a fleece vest over a pale blue shirt, and a gilet logo nobody can read
+      const b = '#a9c6e6', bs = '#7fa2c8', bl = '#cfe0f2';
+      P(bs, 3, 36, 30, 6); P(b, 4, 34, 7, 8); P(b, 25, 34, 7, 8); P(bl, 5, 34, 3, 1); P(bs, 9, 35, 1, 7); P(bs, 26, 35, 1, 7);
+      P(ss, 9, 32, 18, 10); P(s, 10, 32, 15, 10); P(sh, 10, 32, 4, 1); [35, 38, 41].forEach(y => { P(ss, 10, y, 6, 1); P(ss, 20, y, 6, 1); });
+      P(b, 14, 30, 8, 7); P(b, 15, 36, 6, 3); P(sk, 16, 30, 4, 4); P(sd, 16, 30, 4, 1); P(b, 13, 29, 3, 3); P(b, 20, 29, 3, 3); P(bl, 13, 29, 2, 1); P(bs, 15, 32, 1, 2); P(bs, 20, 32, 1, 2);
+      P('#d9d4c6', 17, 38, 1, 4); P('#8f8a7e', 18, 38, 1, 4); P('#f1ece0', 22, 35, 3, 1); P('#f1ece0', 23, 36, 1, 1);
+    }
+    if (suit === 'Zhongshan suit') {     // four pockets, five buttons, a buttoned-up collar
+      P(ss, 13, 28, 10, 4); P(s, 13, 28, 8, 3); P(sh, 14, 28, 5, 1); P('#f1ece0', 15, 27, 6, 1); P(ss, 17, 30, 1, 12); P(ss, 13, 31, 4, 1); P(ss, 19, 31, 4, 1);
+      [33, 36, 39].forEach(y => P(sh, 18, y, 1, 1)); [[9, 35], [22, 35]].forEach(([x, y]) => { P(ss, x, y, 6, 1); P(sh, x, y + 1, 6, 1); P(ss, x, y + 2, 1, 4); P(ss, x + 5, y + 2, 1, 4); P(sh, x + 2, y + 2, 1, 1); });
+    }
     if (suit === 'Turtleneck') { P(ss, 13, 27, 10, 5); P(s, 13, 27, 8, 4); P(sh, 14, 28, 6, 1); P(ss, 13, 31, 10, 1); P(sh, 14, 27, 1, 4); }
     if (suit === 'Cardigan') { P(shirt, 13, 31, 10, 11); P(shirtS, 13, 31, 1, 11); P(shirt, 13, 30, 3, 2); P(shirt, 20, 30, 3, 2); P(sd, 16, 30, 4, 1); P(sh, 11, 32, 2, 10); P(ss, 13, 34, 1, 8); P(sh, 23, 32, 2, 10); P(ss, 22, 34, 1, 8); P(t, 23, 36, 1, 1); P(t, 23, 39, 1, 1); }
     if (suit === 'Hi-vis vest') { P('#f07a24', 5, 33, 8, 9); P('#f07a24', 23, 33, 8, 9); P('#ffd23a', 5, 37, 8, 2); P('#ffd23a', 23, 37, 8, 2); P('#e8e8e0', 5, 38, 8, 1); P('#e8e8e0', 23, 38, 8, 1); P('#c55a10', 12, 33, 1, 9); P('#c55a10', 23, 33, 1, 9); }
@@ -110,6 +121,7 @@
     // hair over the forehead
     const cap = y => { P(h, 11, y + 2, 14, 11 - y); P(h, 13, y, 10, 3); P(h, 10, y + 4, 2, 13 - y); P(hd, 24, y + 4, 2, 13 - y); P(hd, 22, y + 1, 3, 3); P(hl, 14, y + 1, 5, 1); };
     if (style === 'Side part') { cap(6); P(h, 11, 12, 9, 2); P(h, 11, 14, 4, 1); P(hd, 20, 11, 4, 1); P(hd, 19, 8, 1, 4); }
+    if (style === 'Slicked back') { P(h, 11, 7, 14, 4); P(h, 13, 5, 10, 3); P(h, 10, 9, 2, 8); P(hd, 24, 9, 2, 8); P(hd, 12, 10, 12, 1); [13, 16, 19, 22].forEach((x, i) => { P(i % 2 ? hd : hl, x, 5 + (i === 0 || i === 3 ? 1 : 0), 1, 5); }); P(hl, 14, 6, 5, 1); P(hd, 11, 11, 1, 2); P(hd, 23, 11, 1, 2); }
     if (style === 'Buzz cut') { P(hd, 11, 9, 14, 3); P(hd, 13, 8, 10, 1); P(hd, 10, 11, 1, 5); P(hd, 25, 11, 1, 5); P(h, 12, 9, 9, 2); }
     if (style === 'Quiff') { P(h, 10, 9, 2, 7); P(hd, 24, 9, 2, 7); P(h, 11, 8, 14, 4); P(h, 13, 6, 12, 3); P(h, 16, 4, 9, 3); P(h, 19, 3, 5, 2); P(hl, 18, 5, 4, 1); P(hl, 14, 7, 4, 1); P(hd, 12, 11, 12, 1); P(hd, 24, 5, 1, 5); P(hd, 13, 9, 7, 1); }
     if (style === 'Curls') { cap(6); [[10, 7], [13, 4], [17, 3], [21, 5], [24, 8], [11, 11], [15, 11], [19, 11], [23, 12]].forEach(([x, y], i) => { P(h, x, y, 4, 4); P(i % 2 ? hl : hd, x + 1, y + 1, 1, 1); P(hd, x + 3, y + 3, 1, 1); }); }

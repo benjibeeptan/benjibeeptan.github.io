@@ -42,6 +42,13 @@
         { label: 'Ration it by number plate', hint: 'Fair, slow and widely gamed', effects: { demand: -0.5, approval: -1, mods: [cool(-36)] } },
         { label: 'Tell people to buy an electric car', hint: 'You will be quoted', effects: { approval: -5, mods: [cool(-18), m('renewables', 0.4, 6)] } }] }),
     // ---- people being people ----
+    E('monaco', { once: true, weight: 9, when: s => s.flags.billionaires, title: 'Billionaire renounces everything except the yacht',
+      text: 'A mining magnate has moved to Monaco over your tax and sent a video from the deck to say how sad it is. The dog, Kevin, has stayed behind and is polling well.',
+      effects: { approval: 1 },
+      choices: [
+        { label: 'Charge an exit tax on the way out', hint: 'Raises 0.3% of GDP once. Others pack faster', effects: { add: { debt: -0.3 }, approval: 2, mods: [m('productivity', -0.004, 6)], camps: { business: -9, unions: 6 } } },
+        { label: 'Offer a discount to come home', hint: 'You will be asked who else gets one', effects: { approval: -4, mods: [{ key: 'breaks', per: 0, add: 0.06, quarters: 16 }], camps: { business: 8, unions: -9 } } },
+        { label: 'Wave from the dock', hint: 'Free', effects: { approval: 2, camps: { unions: 4, business: -4 } } }] }),
     E('goldrush', { weight: 1.2, title: 'Dog digs up $2 million gold nugget. Nation quits job',
       text: 'The dog is called Kevin. Forty thousand people have handed in their notice and bought shovels. Schools, buses and one hospital are short of staff.',
       effects: { demand: 0.5, supply: 0.3, approval: 1 },

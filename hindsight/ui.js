@@ -749,6 +749,7 @@
     if (g.pending || g.gameOver || !$('review').hidden) return;
     const again = !$('guide').hidden && card.classList.contains('asked'); closeGuide(); if (again) return;
     closeNote(); card.classList.add('asked'); guideFrom = card; Sound.play('paper');
+    if (billArea) { billArea = ''; renderReforms(); }
     const box = $('guide'), body = $('guideBody'), st = H.target(g, c.key).status, theirs = c.key === 'cash' && g.cbIndependent;
     box.className = 'guide g-' + (c.group || 'growth');
     $('guideTitle').textContent = 'What moves ' + ({ hdi: 'human development', gini: 'inequality', usd: 'the dollar', cab: 'the current account' }[c.key] || c.title.toLowerCase());
@@ -901,6 +902,8 @@
   function billEffects(r) {
     const sum = {}; (r.mods || []).forEach(m => { if (m.per) sum[m.key] = (sum[m.key] || 0) + m.per * m.quarters; });
     const out = [], say = (v, d = 1) => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+    const cash = { billionaires: ['Budget +0.45%, then fading', true], 'gas-tax': ['Budget +0.35% a year', true], 'basic-income': ['Budget −1.5% a year', false], 'fast-rail': ['Budget −0.3% a year', false] }[r.id];
+    if (cash) out.push(cash);
     if (Math.abs(sum.nairu) >= 0.05) out.push([`NAIRU ${say(sum.nairu)}`, sum.nairu < 0]);
     if (Math.abs(sum.productivity) >= 0.05) out.push([`Supply ${say(sum.productivity * 6)}%`, sum.productivity > 0]);      // roughly, after ten years
     if (r.id === 'migration-up') out.push(['Supply +6%', true], ['Skill gaps close', true], [g.flags.housing ? 'Rents up a bit' : 'Rents up', false]);
@@ -909,27 +912,31 @@
     if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
     if (Math.abs(sum.tradeShift) >= 0.2) out.push([`Current account ${say(sum.tradeShift)}`, sum.tradeShift > 0]);
     if (r.id === 'super') out.push(['Real wages −2.4%', false], ['Budget cost', false]);
-    if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
+    const gap = (sum.inequality || 0) + ({ billionaires: -0.5, 'basic-income': -0.6 }[r.id] || 0); if (Math.abs(gap) >= 0.5) out.push([`Gini ${say(gap / 100, 2)}`, gap < 0]);
     if (['education', 'dental', 'infra'].includes(r.id)) out.unshift(['HDI up', true]);
     if (sum.carbonIntensity) out.push(['Emissions fall', true]);
     const by = H.BILL_CAMPS[r.id] || {};
     for (const [k, w] of [['unions', 'Unions'], ['business', 'Business'], ['treasury', 'Treasury']]) if (Math.abs(by[k]) >= 8) out.push([`${w} ${by[k] > 0 ? 'happy' : 'angry'}`, by[k] > 0]);
+    if (r.id === 'rent-freeze') out.unshift(['Rents down, then up', false]);
     if (r.id === 'minwage') out.unshift(['Low pay up', true], ['Prices up', false]);
     if (r.id === 'infra') out.push(['Prices up, then down', true]);
     else if (r.id === 'gst') out.push(['Prices jump once', false]);
     else if (['competition', 'labour-dereg', 'dereg-finance', 'tariff-cut', 'skills'].includes(r.id)) out.push(['Prices ease later', true]);
-    if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
+    if (Math.abs(sum.housePriceDrift) >= 0.2) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
     const v = H.voters(r);
     if (Math.abs(v) >= 1) out.unshift([v >= 2.5 ? 'Voters love it' : v > 0 ? 'Voters like it' : v <= -4 ? 'Voters hate it' : 'Voters grumble', v > 0]);
     return out;
   }
   const PLUMBING = ['float', 'peg', 'cbi', 'politicise'];   // rarely what you want first
+  let billArea = '';      // which pile of bills you're looking through
   function renderReforms() {
     const box = $('reforms'), keep = box.scrollTop; box.textContent = '';
     const avail = H.availableReforms(g), have = support();
+    const areas = [...new Set(avail.map(r => r.area))].sort(), bar = $('billsBar'); if (!areas.includes(billArea)) billArea = '';
+    bar.textContent = ''; ['', ...areas].forEach(a => bar.append(el('button', { type: 'button', 'aria-pressed': String(a === billArea), onclick: () => { billArea = a; Sound.play('key'); renderReforms(); $('reforms').scrollTop = 0; const on = bar.querySelector('[aria-pressed="true"]'); if (on) on.focus({ preventScroll: true }); } }, a || 'All')));
     const passable = avail.filter(r => H.needs(r) <= have).length;
     $('billsNote').textContent = `${passable} of ${avail.length} would pass today`; $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
-    H.REFORMS.filter(r => avail.includes(r)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
+    H.REFORMS.filter(r => avail.includes(r) && (!billArea || r.area === billArea)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
       const b = el('button', { onclick: () => { const did = H.decide(g, s => H.enact(s, r.id)); Sound.play('small'); save(); render(); showFeed(r.name, null, did); },
@@ -939,7 +946,7 @@
       box.append(el('li', { class: short ? 'short' : '', 'data-id': r.id }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));
     });
     // passed bills go to the bottom of the pile
-    H.REFORMS.filter(r => g.flags['done_' + r.id]).forEach(r => box.append(el('li', { class: 'law' },
+    H.REFORMS.filter(r => g.flags['done_' + r.id] && (!billArea || r.area === billArea)).forEach(r => box.append(el('li', { class: 'law' },
       el('b', { text: r.name }), el('span', { class: 'done', text: 'Law ' + g.flags['done_' + r.id] }))));
     box.scrollTop = keep;
   }
