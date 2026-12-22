@@ -119,27 +119,34 @@ for (const id of ['aus2020', 'today']) {
   console.log(`       score avg ${mean(scores).toFixed(1)} (min ${Math.min(...scores).toFixed(0)}, max ${Math.max(...scores).toFixed(0)}), end debt avg ${mean(debts).toFixed(0)}% of GDP, ${(events / 40).toFixed(1)} events a game`);
 }
 
-console.log('\n7. Elections: a do-nothing leader usually loses, a sensible one can last');
+console.log('\n7. Long careers: most last, and good ones leave more behind');
 {
   const g = STARTS.find(x => x.id === 'today');
-  let passiveSurvive = 0, smartSurvive = 0, smartTerms = 0;
+  let passiveLegacy = 0, smartLegacy = 0, passiveSurvive = 0, smartSurvive = 0, smartTerms = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const p = H.newGame(g, { seed }); H.fastForward(p, 120, () => 0);
+    passiveLegacy += p.legacy / 40;
     if (p.gameOver.title === 'Made it') passiveSurvive++;
     const s = H.newGame(g, { seed });
     while (!s.gameOver) {
-      // a sensible player: housing reform, accord, infrastructure, ease spending before elections
-      for (const id of ['housing', 'wages-accord', 'infra', 'renewables', 'education'])
-        if (s.approval > 52 && H.availableReforms(s).some(r => r.id === id)) H.enact(s, id);
-      if (s.debt > 55 && s.approval > 55) H.setDial(s, 'taxRate', s.taxRate + 0.5);
-      H.step(s); if (s.pending) H.choose(s, 0);
+      // a sensible player: well-evidenced reforms as soon as parliament will pass them, one a quarter, and a tax rise only while the deficit is large
+      for (const id of [['housing', 'competition', 'infra', 'renewables', 'education'].find(id => H.availableReforms(s).some(r => r.id === id))])
+        if (s.approval > 46 && H.availableReforms(s).some(r => r.id === id)) H.enact(s, id);
+      if (s.debt > 45 && s.deficit > 3 && s.approval > 50) H.setDial(s, 'taxRate', s.taxRate + 0.5);
+      H.step(s);
+      while (s.pending) {      // picks whatever helps the camps that like them least
+        const value = c => Object.entries(c.camps || {}).reduce((a, [k, v]) => a + v * (s.camps[k] < 40 ? 2.5 : s.camps[k] < 55 ? 1.2 : 0.6), 0), v = s.pending.choices.map(value);
+        H.choose(s, v.indexOf(Math.max(...v)));
+      }
     }
+    smartLegacy += s.legacy / 40;
     if (s.gameOver.title === 'Made it') smartSurvive++;
     smartTerms += s.log.filter(l => /Re-elected/.test(l.text)).length;
   }
   console.log(`       do-nothing reaches 2040: ${passiveSurvive}/40, sensible player: ${smartSurvive}/40 (avg ${(smartTerms / 40).toFixed(1)} wins)`);
-  ok(smartSurvive >= passiveSurvive, 'a sensible player does at least as well');
-  ok(smartSurvive > 0 && smartSurvive < 40, 'surviving to 2040 is possible but not guaranteed');
+  // surviving is meant to be likely, so players see the downturns through: skill shows in the legacy
+  ok(smartSurvive >= 24, 'a sensible player usually sees it through to 2040');
+  ok(smartLegacy > passiveLegacy * 1.15, `and leaves a bigger legacy: ${smartLegacy.toFixed(0)} against ${passiveLegacy.toFixed(0)}`);
 }
 
 console.log('\n8. Parliament: big reforms need approval, small moves are free');
@@ -239,7 +246,8 @@ console.log('\n13. The three camps, and the road to ruin');
   s.approval = 60; H.enact(s, 'minwage'); ok(!H.availableReforms(s).some(r => r.id === 'minwage'), 'the minimum wage can go up once a year');
   const o = JSON.parse(H.save(s)); delete o.camps; delete o.crisis; delete o.patience; H.repair(o, STARTS[0].state); if (o.pending) H.choose(o, 0); H.step(o);
   ok(o.camps && o.camps.unions > 0 && isFinite(o.unrest), 'saves from before the camps still load');
-  const q = H.newGame(STARTS[1], { seed: 3 }); q.nextElection = 2099; q.snap = true; q.approval = 20; H.step(q); ok(q.gameOver && q.gameOver.title === 'Lost the election', 'a snap election can end you');
+  const q = H.newGame(STARTS[1], { seed: 3 }); q.nextElection = 2099; q.snap = true; q.approval = 20; H.step(q);
+  ok(!q.gameOver && q.pending && q.pending.id === 'newgov' && /thrown out/.test(q.pending.title), 'losing a snap election changes the government, not the Treasurer');
 }
 
 console.log('\n14. What voters think, and what reform does to prices');
@@ -283,6 +291,34 @@ console.log('\n16. The current account, and what it costs');
   const m = H.whatMoves(base, 'cab');
   ok(m.find(x => x.id === 'super').costs.some(c => c.key === 'realWage'), 'the guide names what super costs');
   ok(m.find(x => x.id === 'govSpend' && x.dir === -1).costs.some(c => c.key === 'unemployment'), 'and what cutting spending costs');
+}
+
+console.log('\n17. The economists, the news, and staying in the job');
+{
+  const N = require('./news.js');
+  const ids = H.EVENTS.map(e => e.id); ok(new Set(ids).size === ids.length, 'every event id is unique');
+  ok(N.EVENTS.every(e => e.title && e.text && e.choices.length > 1 && e.choices.every(c => c.label && c.hint && c.effects)), `${N.EVENTS.length} news stories, each with real choices`);
+  const known = new Set(Object.keys(H.newGame(STARTS[1], { seed: 1 })).concat('tradeShift', 'techBoost')), keys = [];
+  H.EVENTS.concat(N.WIRE.map(w => ({ effects: w.effects }))).forEach(e => [e.effects].concat((e.choices || []).map(c => c.effects)).filter(Boolean).forEach(f => { (f.mods || []).forEach(m => keys.push(m.key)); Object.keys(f.add || {}).forEach(k => keys.push(k)); }));
+  ok(keys.every(k => known.has(k)), 'every effect lands on a number that exists: ' + (keys.filter(k => !known.has(k)).join(', ') || 'yes'));
+  // every choice of every event, played once, leaves a sane country
+  let sane = 0, all = 0;
+  for (const e of H.EVENTS) if (e.choices) for (let i = 0; i < e.choices.length; i++) {
+    const s = H.newGame(STARTS[1], { seed: 9 }); H.step(s); s.lastElection = { tpp: 47 }; if (s.pending) H.choose(s, 0);
+    s.pending = { id: e.id, title: e.title, text: '', choices: e.choices }; H.choose(s, i);
+    for (let q = 0; q < 6 && !s.gameOver; q++) { H.step(s); if (s.pending) H.choose(s, 0); }
+    all++; if (['inflation', 'gap', 'debt', 'fx', 'cab', 'approval', 'realWage', 'potential'].every(k => isFinite(s[k])) && s.inflation < 40 && s.unemployment < 20) sane++; else console.log('   odd:', e.id, i, s.inflation, s.unemployment);
+  }
+  ok(sane === all, `all ${all} choices leave a sane country`);
+  const ends = {}; let wires = 0, qs = 0, tel = 0;
+  for (let k = 1; k <= 30; k++) { const s = H.newGame(STARTS[k % 2], { seed: k }); while (!s.gameOver) { H.step(s); qs++; if (s.wire) wires++; while (s.pending) { tel++; H.choose(s, k % s.pending.choices.length); } } ends[s.gameOver.title] = (ends[s.gameOver.title] || 0) + 1; }
+  ok(!ends['Lost the election'] && !ends.Sacked, 'voters never end a game: ' + JSON.stringify(ends));
+  ok(wires / qs > 0.95 && tel / qs > 0.6, `a headline every quarter, and ${(tel / qs * 4).toFixed(1)} decisions a year`);
+  const bad = H.newGame(STARTS[1], { seed: 5 }); let warned = 0, n = 0; bad.govSpend += 9; bad.transfers += 8;
+  while (!bad.gameOver && n++ < 90) { H.step(bad); while (bad.pending) { if (/^panel/.test(bad.pending.id)) warned++; H.choose(bad, bad.pending.choices.length - 1); } }
+  ok(bad.gameOver.title === 'Dismissed' && warned >= 2, `a reckless Treasurer is warned (${warned}), then dismissed in ${bad.year}`);
+  const u = H.newGame(STARTS[1], { seed: 5 }); H.step(u); u.pending = null; u.unrest = 100; u.camps.unions = 0; u.approval = 10; H.step(u); ok(!u.gameOver && u.strikes >= 1 && u.pending && u.pending.id === 'uprising', 'an uprising is a warning you live through');
+  const good = H.newGame(STARTS[1], { seed: 5 }); good.strikes = 0; ok(H.jobSafety(good).word === 'Safe' && (good.strikes = 3, H.jobSafety(good).word === 'Last warning'), 'the job tag counts warnings');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');

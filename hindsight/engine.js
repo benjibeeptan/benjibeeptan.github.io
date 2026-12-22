@@ -3,9 +3,9 @@
    browser (window.Hindsight) and in Node (require). All rates are % a year,
    ratios are % of GDP, the output gap is % of potential output. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Hindsight = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./news.js'));
+  else root.Hindsight = factory(root.HindsightNews);
+})(typeof self !== 'undefined' ? self : this, function (News) {
   'use strict';
 
   // ---------- small helpers ----------
@@ -57,6 +57,7 @@
     eventsSeen: {}, gameOver: null, pending: null,
     camps: { unions: 56, business: 56, treasury: 56 },   // how the three lobbies feel about you, 0 to 100
     tradeShift: 0,                                       // lasting changes to what the country saves and sells abroad, % of GDP
+    strikes: 0, wire: null, wireSeen: {}, falls: {},     // warnings from the panel of economists, the ticker, governments and crises that have fallen on you
     crisis: {}, patience: 0, snap: false,                // crises under way, the Prime Minister's patience, a snap election called
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
     rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0,
@@ -77,7 +78,6 @@
     s.decks = start.decks || ['world'];
     if (s.regime === 'democracy' && s.nextElection == null)
       s.nextElection = s.year + s.termYears;
-      s.termsWon = (s.termsWon || 0) + 1;
     s.potential = 100; // index of potential output, start = 100
     s.startGdpPerHead = s.gdpPerHead;
     s.startRealWage = s.realWage;
@@ -352,6 +352,11 @@
   // How safe your own job is, from the things that can end it.
   function jobSafety(s) {
     if (s.gameOver) return { level: 3, word: 'Gone', why: s.gameOver.title };
+    if (s.regime === 'democracy') {      // your job rests on the economists' marks, not the polls
+      const n = s.strikes;
+      return { level: n >= 3 ? 2 : n ? 1 : 0, word: ['Safe', '1 warning', '2 warnings', 'Last warning'][Math.min(3, n)], n,
+        why: n >= 3 ? 'one more D or F from the economists and you are out' : 'a B or better in December wipes one off' };
+    }
     const c = s.camps, low = Object.keys(c).filter(k => c[k] < 30), soon = s.regime === 'democracy' && s.nextElection - s.year <= 1;
     const risk = Math.max(0, 40 - s.approval) * (soon ? 3 : 1.6) + Math.max(0, s.unrest - 35) * 1.2 + low.length * 12 + s.patience * 10;
     const why = s.unrest > 65 ? 'the streets are burning' : s.patience >= 2 ? 'the Prime Minister is losing patience' : s.approval < 40 && soon ? 'an election is close and voters are unhappy'
@@ -641,10 +646,10 @@
     s.quarter++;
     s.q++; if (s.q > 4) { s.q = 1; s.year++; }
     if (!s.gameOver && s.year > s.endYear) end(s, 'Made it', 'You reached the end of ' + s.endYear + '.');
-    if (!s.gameOver) { settlePledge(s); if (!poll(s)) {
+    if (!s.gameOver) { settlePledge(s); s.wire = null; if (!reckoning(s) && !poll(s)) {
       const due = s.scripted.some(e => !e.done && e.year === s.year && e.q === s.q), live = s.regime === 'democracy';
       if (due || !live || !crisis(s)) { drawEvent(s); if (!s.pending && live && !due) showdown(s); }
-    } }
+    } if (!s.wire) wire(s); }
     return s;
   }
 
@@ -763,10 +768,13 @@
     const table = standings(s, last), then = standings(s, before);
     const overtook = then.filter(x => x.rank < was && table.find(y => y.name === x.name).rank > place).map(x => x.name);
     const passed = then.filter(x => x.rank > was && table.find(y => y.name === x.name).rank < place).map(x => x.name);
-    s.reviews.push({ year: s.year, place, was, passed, overtook, marks, months, grade, bonus, brave, approval: round(last.approval, 0), purse: s.purse, legacy: s.legacy, seen: false });
+    if (s.regime === 'democracy') {
+      if (months < 2) { s.strikes++; s.warned = true; } else if (months >= 2.9 && s.strikes > 0) { s.strikes--; s.bulletins.push({ kind: 'kept', title: 'Warning withdrawn', text: s.strikes ? `The economists liked this year. ${s.strikes} of 3 warnings left on your file.` : 'The economists liked this year. Your file is clean.' }); }
+    }
+    s.reviews.push({ strikes: s.strikes, year: s.year, place, was, passed, overtook, marks, months, grade, bonus, brave, approval: round(last.approval, 0), purse: s.purse, legacy: s.legacy, seen: false });
   }
   const nth = n => (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
-  const RANKS = [[0, 'Unknown quantity'], [70, 'Caretaker'], [170, 'Safe pair of hands'], [330, 'Reformer'], [540, 'Treasurer of the decade'], [780, 'World\'s greatest Treasurer'], [1050, 'On the banknotes']];
+  const RANKS = [[0, 'Unknown quantity'], [90, 'Caretaker'], [240, 'Safe pair of hands'], [460, 'Reformer'], [720, 'Treasurer of the decade'], [980, 'World\'s greatest Treasurer'], [1280, 'On the banknotes']];
   function rank(points) {
     let i = 0; while (i + 1 < RANKS.length && points >= RANKS[i + 1][0]) i++;
     return { title: RANKS[i][1], next: RANKS[i + 1] ? { title: RANKS[i + 1][1], at: RANKS[i + 1][0] } : null };
@@ -959,8 +967,8 @@
     const due = s.scripted.find(e => !e.done && e.year === s.year && e.q === s.q);
     let ev = due ? EVENTS_BY_ID[due.id] : null;
     if (due) due.done = true;
-    if (!ev && R.next() < 0.33) {
-      const pool = EVENTS.filter(e => s.decks.includes(e.deck) && !e.scriptedOnly
+    if (!ev && R.next() < 0.68) {
+      const pool = EVENTS.filter(e => (s.decks.includes(e.deck) || (e.deck === 'news' && s.regime === 'democracy')) && !e.scriptedOnly
         && (!e.once || !s.eventsSeen[e.id]) && (!e.when || e.when(s))
         && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until));
       // events you have seen get rarer, so the same headline doesn't keep coming back
@@ -972,11 +980,21 @@
     s.rngState = R.state;
     if (ev) raise(s, ev);
   }
+  // One small headline a quarter for the ticker. They repeat only when the pile runs out.
+  function wire(s) {
+    const R = rng(0); R.state = s.rngState;
+    const open = News.WIRE.filter(w => s.year >= w.from), least = Math.min(...open.map(w => s.wireSeen[w.id] || 0)), pool = open.filter(w => (s.wireSeen[w.id] || 0) === least);
+    const w = pool[Math.floor(R.next() * pool.length)];
+    s.rngState = R.state; if (!w) return;
+    s.wireSeen[w.id] = least + 1; s.wire = { text: w.text, tag: w.tag };
+    applyEffects(s, w.effects); s.log.push({ year: s.year, q: s.q, text: w.text + '.', event: 'wire' });
+  }
   function raise(s, ev) {
     if (ev.fire) s.unrest = Math.max(s.unrest + 12, ev.fire);      // the street goes up while you decide
     s.eventsSeen[ev.id] = (s.eventsSeen[ev.id] || 0) + 1;
     applyEffects(s, ev.effects);
-    if (ev.choices) s.pending = { id: ev.id, title: ev.title, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, hint: c.hint, camps: c.effects.camps })) };
+    if (!ev.choices) s.wire = { text: ev.title, tag: '', more: ev.text };
+    if (ev.choices) s.pending = { id: ev.id, title: ev.title, text: typeof ev.text === 'function' ? ev.text(s) : ev.text, choices: ev.choices.map(c => ({ label: c.label, hint: c.hint, camps: c.effects.camps })) };
     else s.log.push({ year: s.year, q: s.q, text: ev.title + '. ' + ev.text, event: ev.id });
   }
 
@@ -1242,7 +1260,7 @@
       choices: [
         { label: 'Give the unions what they want', hint: '1% of GDP a year. Peace, and a very angry Treasury', effects: { camps: { unions: 34, treasury: -24, business: -12 }, add: { govSpend: 1, unrest: -36, credibility: -0.08 }, supply: 0.7, approval: 3 } },
         { label: 'Curfew and soldiers', hint: 'Quiet streets for a few months', effects: { camps: { unions: -14, business: 6 }, add: { unrest: -24 }, demand: -1, approval: -7 } },
-        { label: 'Call a snap election', hint: 'Win it and the street goes home. Lose it and so do you', effects: { add: { unrest: -12 } }, run: s => { s.snap = true; } }] },
+        { label: 'Call a snap election', hint: 'Win it and the street goes home. Lose it and you get a new boss', effects: { add: { unrest: -12 } }, run: s => { s.snap = true; } }] },
     { id: 'lenders', deck: 'pressure', step: true, title: 'Lenders want to see a plan',
       text: 'Three senior Treasury officials resigned this morning. By lunch nobody wanted to buy your bonds.',
       effects: { fxPrem: -5, approval: -2, add: { debtRate: 0.7 } },
@@ -1265,11 +1283,57 @@
         { label: 'Freeze withdrawals for a month', hint: 'Stops the run. People will not forget', effects: { camps: { business: 8, unions: -16, treasury: 14 }, add: { unrest: 10 }, approval: -5 } },
         { label: 'Bring in outside lenders and take their terms', hint: 'Cuts worth 1.5% of GDP a year', effects: { camps: { treasury: 34, business: 14, unions: -26 }, add: { govSpend: -1.5, debtRate: -0.8, unrest: -10 }, approval: -5 } }] },
     { id: 'warning', deck: 'pressure', step: true, title: 'The Prime Minister wants a word',
-      text: '"I\'ve had the party room on the phone all night," the Prime Minister says. "Get your numbers up by next year or I\'ll find someone who can."',
+      text: '"I\'ve had the party room on the phone all night," the Prime Minister says. "I can\'t sack you, the economists would eat me alive. But I can make every bill you bring me a misery."',
       effects: {},
       choices: [
-        { label: 'Ask for time to finish the job', hint: 'Get approval above 27% or you are out', effects: { add: { patience: -1 } } },
+        { label: 'Ask for time to finish the job', hint: 'Every camp trusts you a little less', effects: { camps: { unions: -4, business: -4, treasury: -4 }, add: { patience: -2 } } },
         { label: 'Offer voters a tax cut', hint: 'Costs 0.8% of GDP a year', effects: { camps: { treasury: -14, business: 6 }, add: { taxRate: -0.8, patience: -2 }, approval: 5, demand: 0.3 } }] },
+
+    // the reckoning: raised by checkEnd and the December review, never drawn at random
+    { id: 'newgov', deck: 'pressure', step: true, paper: true, title: 'Government thrown out. Treasurer still here',
+      text: s => `You won ${s.lastElection.tpp}% of the vote, which is not enough. The Prime Minister cried on television. The new one has read your file, sighed, and asked you to stay, because nobody else knows how any of this works.`,
+      effects: { fxPrem: -1 },
+      choices: [
+        { label: 'Give the new government the tax cut it promised', hint: 'Costs 0.8% of GDP a year. A warm start', effects: { add: { taxRate: -0.8 }, approval: 4, demand: 0.3, camps: { business: 8, treasury: -10 } } },
+        { label: 'Give it the health spending it promised', hint: 'Costs 0.6% of GDP a year', effects: { add: { govSpend: 0.6 }, approval: 4, camps: { unions: 9, treasury: -9 } } },
+        { label: 'Explain that there is no money', hint: 'True, and a very short honeymoon', effects: { approval: -4, camps: { treasury: 11 } } }] },
+    { id: 'panel1', deck: 'pressure', step: true, paper: true, title: 'Economists send the Treasurer a letter',
+      text: 'Seven professors have marked your year, and they used a red pen. This is your first warning. After three, the next one takes your job. A good year wipes one off.',
+      effects: {},
+      choices: [
+        { label: 'Publish a plan and stick to it', hint: 'Markets like a plan', effects: { add: { credibility: 0.02 }, approval: -1, camps: { treasury: 6 } } },
+        { label: 'Say economists never agree on anything', hint: 'Gets a laugh. They agree on this', effects: { approval: 1.5, camps: { treasury: -7 } } }] },
+    { id: 'panel2', deck: 'pressure', step: true, paper: true, title: '"We have seen better budgets on napkins"',
+      text: 'The panel has published its second warning and released the napkin for comparison. Two more like this and you are finished.',
+      effects: { approval: -1.5 },
+      choices: [
+        { label: 'Hire two of them', hint: '0.05% of GDP a year. They bring a spreadsheet', effects: { mods: [{ key: 'govSpend', add: 0.05, quarters: 20 }, { key: 'productivity', per: 0.003, quarters: 8, delay: 2 }], camps: { treasury: 9 } } },
+        { label: 'Frame the napkin', hint: 'Voters enjoy it. The Treasury does not', effects: { approval: 3, camps: { treasury: -10 } } }] },
+    { id: 'panel3', deck: 'pressure', step: true, paper: true, title: 'Last warning for the Treasurer',
+      text: 'Third warning. The panel meets again in December, and one member has already measured your office for curtains. A B or better this year takes a warning off.',
+      effects: { approval: -2, fxPrem: -1 },
+      choices: [
+        { label: 'Ask them what they would do', hint: 'They say: hit more of your targets. They are not wrong', effects: { camps: { treasury: 8, business: 4 }, add: { credibility: 0.02 } } },
+        { label: 'Hand out cash while you still can', hint: '0.8% of GDP, once', effects: { add: { debt: 0.8 }, demand: 0.9, supply: 0.3, approval: 5, camps: { treasury: -14, unions: 5 } } }] },
+    { id: 'uprising', deck: 'pressure', step: true, paper: true, title: 'Parliament is on fire',
+      text: 'Not a figure of speech. The Prime Minister left by helicopter. A caretaker cabinet is meeting in a primary school, and it wants to know what you plan to do. The economists have added a warning to your file.',
+      effects: { demand: -2, fxPrem: -6, approval: -4, add: { credibility: -0.08 } },
+      choices: [
+        { label: 'Give the street most of what it wants', hint: '1.5% of GDP a year. The fires go out', effects: { add: { govSpend: 0.8, transfers: 0.7, unrest: -55 }, camps: { unions: 40, treasury: -22, business: -12 } } },
+        { label: 'A unity government, everyone at one table', hint: 'Slower. Nobody gets what they want', effects: { add: { unrest: -42 }, approval: 4, camps: { unions: 20, business: 14, treasury: 8 }, demand: -0.6 } }] },
+    { id: 'imf', deck: 'pressure', step: true, paper: true, title: 'The IMF has checked in to the Hyatt',
+      text: 'Nobody would lend you another dollar, so the lender of last resort is here with twelve suitcases. Part of the debt is written off. The economists have added a warning to your file.',
+      effects: { demand: -2, fxPrem: -10, approval: -8, add: { debt: -35, debtRate: -4, credibility: -0.15 } },
+      choices: [
+        { label: 'Take the loan and the conditions', hint: 'Cuts worth 3% of GDP a year', effects: { add: { govSpend: -2, transfers: -1, unrest: 14 }, camps: { treasury: 25, unions: -28 } } },
+        { label: 'Raise taxes instead', hint: 'Raises 3% of GDP a year', effects: { add: { taxRate: 3, unrest: 6 }, camps: { treasury: 18, business: -28 } } },
+        { label: 'Send them home and print money', hint: 'You will need bigger banknotes', effects: { add: { inflation: 9, expInflation: 7, credibility: -0.25 }, camps: { treasury: -30, unions: 6 } } }] },
+    { id: 'newmoney', deck: 'pressure', step: true, paper: true, title: 'Bakery prints new prices at lunchtime',
+      text: 'And again at three. Wages are paid daily, by the kilo. The old money is finished, and you have to launch a new one. The economists have added a warning to your file.',
+      effects: { demand: -3, approval: -8, add: { inflation: -30, expInflation: -25 } },
+      choices: [
+        { label: 'A new dollar, and a central bank nobody can lean on', hint: 'Brutal for a year, then calm', effects: { set: { cbIndependent: true, expInflation: 7 }, add: { credibility: 0.2 }, demand: -1.5, camps: { treasury: 20, business: 14, unions: -14 } } },
+        { label: 'A new dollar with a koala on it', hint: 'Same policies, nicer picture', effects: { set: { expInflation: 14 }, approval: 4, camps: { treasury: -12 } } }] },
 
     // history deck: scripted events, mostly
     { id: 'covid', deck: 'history', scriptedOnly: true, title: 'COVID-19 lockdowns',
@@ -1346,14 +1410,32 @@
       text: 'Median rents now eat half of a young worker\'s pay. Tent cities appear in parks.',
       effects: { approval: -3, add: { unrest: 4 } } }
   ];
+  EVENTS.push(...News.EVENTS);
   const EVENTS_BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 
   // ---------- ending, scoring ----------
+  // Voters choose the government. A panel of economists decides whether you keep the Treasury: a D or an F in
+  // December earns a warning, a B or better wipes one, and the fourth ends it.
+  const OUT = 4;
+  function reckoning(s) {
+    let id = s.falling || null; s.falling = null;
+    if (!id && s.warned) id = 'panel' + Math.min(3, s.strikes);
+    s.warned = false;
+    if (!id || !EVENTS_BY_ID[id]) return false;
+    if (id === 'newgov') { s.legacy = Math.max(0, s.legacy - 10); s.patience = 0; s.approval = 46; s.unrest = Math.max(0, s.unrest - 15); for (const k in s.camps) s.camps[k] += 0.3 * (52 - s.camps[k]); }
+    raise(s, EVENTS_BY_ID[id]); return true;
+  }
+
   function checkEnd(s) {
-    if (s.inflation > 50) return end(s, 'Hyperinflation', 'Prices doubled in a year. Your government fell.');
-    if (s.unrest >= 100) return end(s, 'Uprising', 'Mass protests forced you out.');
-    if (s.regime === 'democracy' && s.patience >= 6) return end(s, 'Sacked', 'The Prime Minister called at seven in the morning. Your things are in a box downstairs.');
-    if (s.debt > 140 && s.debtRate > 9) {
+    if (s.regime === 'democracy') {      // disasters don't end the game on their own: they cost you a warning, and you have to live through them
+      const since = k => s.falls[k] == null ? 99 : s.quarter - s.falls[k];
+      const hit = s.inflation > 50 && since('newmoney') > 8 ? 'newmoney' : s.debt > 140 && s.debtRate > 9 && since('imf') > 12 ? 'imf' : s.unrest >= 99 && since('uprising') > 6 ? 'uprising' : null;
+      if (hit) { s.falls[hit] = s.quarter; s.falling = hit; s.strikes++; }
+      if (s.strikes >= OUT) return end(s, 'Dismissed', 'The panel of economists voted seven to nil. They brought charts.');
+    }
+    if (s.regime !== 'democracy' && s.inflation > 50) return end(s, 'Hyperinflation', 'Prices doubled in a year. Your government fell.');
+    if (s.regime !== 'democracy' && s.unrest >= 100) return end(s, 'Uprising', 'Mass protests forced you out.');
+    if (s.regime !== 'democracy' && s.debt > 140 && s.debtRate > 9) {
       s.flags.default = true;
       return end(s, 'Default', 'Lenders stopped rolling over your debt. The IMF is in charge now.');
     }
@@ -1363,9 +1445,9 @@
       const tpp = 50 + (s.approval - 45) * 0.45 + 1.5 * gauss(R);
       s.rngState = R.state;
       s.lastElection = { year: s.year, tpp: round(tpp, 1), won: tpp >= 50 };
-      s.log.push(note(s, `Election: you got ${round(tpp, 1)}% of the two-party vote. ${tpp >= 50 ? 'Re-elected.' : 'Thrown out.'}`));
-      if (tpp < 50) return end(s, 'Lost the election', `You won ${round(tpp, 1)}% after the count.`);
+      s.log.push(note(s, `Election: you got ${round(tpp, 1)}% of the two-party vote. ${tpp >= 50 ? 'Re-elected.' : 'The government is out. You stay.'}`));
       s.nextElection = s.year + s.termYears;
+      if (tpp < 50) { s.falling = s.falling || 'newgov'; s.termsWon = 0; s.govsLost = (s.govsLost || 0) + 1; return; }
       s.termsWon = (s.termsWon || 0) + 1;
       s.politicalCapital = clamp(s.politicalCapital + 3, 0, 10); // fresh mandate
     }

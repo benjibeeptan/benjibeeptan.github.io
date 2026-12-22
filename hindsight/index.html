@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -143,6 +143,7 @@
       <figure class="window" id="window">
         <div class="pane" id="pane"></div>
         <div class="shelf" id="shelf"></div>
+        <p class="ticker" id="ticker" aria-live="polite" hidden></p>
         <figcaption id="streetCaption"></figcaption>
       </figure>
 
@@ -168,7 +169,7 @@
       </section>
 
       <div id="event" class="telegram" hidden role="dialog" aria-labelledby="eventTitle">
-        <p class="tghead">Telegram · <span id="eventWhen"></span> · urgent</p>
+        <p class="tghead"><b id="eventFrom">Telegram</b> · <span id="eventWhen"></span> · <span id="eventUrgent">urgent</span></p>
         <h2 id="eventTitle"></h2>
         <p id="eventText"></p>
         <div id="eventChoices" class="choices"></div>
@@ -204,6 +205,7 @@
             <dl id="rvPay"></dl>
             <span class="grade" id="rvGrade"></span>
           </div>
+          <div class="press" id="rvPress"></div>
         </div>
       </div>
       <div class="gobtns"><button class="stampbtn" id="rvGo">Bank it and carry on</button><span class="fine" id="rvNext"></span></div>
@@ -252,6 +254,7 @@
       <p class="dateline" id="endDate"></p>
       <h2 id="endTitle"></h2>
       <p id="endText" class="standfirst"></p>
+      <div class="press" id="endPress"></div>
       <div id="endStats" class="endstats"></div>
       <div id="endHistory"></div>
       <div class="gobtns">
@@ -264,12 +267,13 @@
   </div>
 </div>
 
-<script src="pfx.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="notes.js?v=12"></script>
-<script src="street.js?v=12"></script>
-<script src="engine.js?v=12"></script>
-<script src="starts.js?v=12"></script>
-<script src="ui.js?v=12"></script>
+<script src="pfx.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="notes.js?v=13"></script>
+<script src="street.js?v=13"></script>
+<script src="news.js?v=13"></script>
+<script src="engine.js?v=13"></script>
+<script src="starts.js?v=13"></script>
+<script src="ui.js?v=13"></script>
 </body>
 </html>

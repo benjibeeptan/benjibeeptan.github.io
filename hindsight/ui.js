@@ -99,7 +99,7 @@
     if (!s.run) s.run = newRun();
     return { v: SAVE_VERSION, at: data.at || Date.now(), game: s };
   }
-  // Voted out means out: the file is closed for good, along with its backup and any older copy.
+  // A finished career is finished: the file is closed for good, along with its backup and any older copy.
   const CLOSED_KEY = 'hindsight-closed';
   function readClosed() { try { const c = JSON.parse(localStorage.getItem(CLOSED_KEY)); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
   function closeFile(s) {
@@ -110,7 +110,7 @@
   }
   // the run ids stay on record, so a downloaded copy of a closed file still won't open
   function hideClosed() { try { localStorage.setItem(CLOSED_KEY, JSON.stringify(readClosed().map(c => ({ ...c, hidden: true })))); } catch (e) {} }
-  const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests', 'Sacked': 'sacked' };
+  const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests', 'Sacked': 'sacked', 'Dismissed': 'dismissed by the economists' };
   function save() {
     keepBest();
     if (g.gameOver) return closeFile(g);
@@ -181,6 +181,7 @@
     const sm = Street.setMood(moodOf(g));
     Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)), tuneFor(sm, last));
     $('streetCaption').textContent = Street.describe();
+    renderTicker();
 
     renderBrief(last);
     renderHdi(last);
@@ -199,6 +200,13 @@
   const place = n => n + H.nth(n);
 
   // the headline number: human development, its ingredients, and who is just ahead
+  // the ticker over the street: one headline a quarter
+  function renderTicker() {
+    const w = g.wire, t = $('ticker'); t.hidden = !w; if (!w) return;
+    if (t.dataset.now === w.text) return; t.dataset.now = w.text;
+    t.title = w.more || w.text; const run = el('span', { text: w.text });
+    t.textContent = ''; t.append(el('b', { text: 'Latest' }), run, w.tag ? el('em', { text: w.tag }) : '');
+  }
   function renderHdi(row) {
     const box = $('hdi'), start = g.history[0]; box.textContent = '';
     const table = H.standings(g, row), me = table.findIndex(x => x.you), fair = H.rankOf(g, row, 'fair');
@@ -289,6 +297,25 @@
 
   // ---------- December: the paper marks your year ----------
   const MARK = { 0: ['Missed', 'bad'], 0.5: ['Close', 'meh'], 1: ['Met', 'good'], 2: ['Outstanding', 'great'] };
+  // what the papers wrote: worst marks first, and a kind word if you earned one
+  const PRESS = {
+    hdi: ['We used to compare ourselves with Norway. Now we compare ourselves with last year, and lose.', 'People here live longer, learn more and earn more. This paper has nothing to add, which is annoying.'],
+    jobs: ['The only line moving in this country is the one outside the jobs office.', 'Anyone who wants a job has one. Some people have two and a podcast.'],
+    prices: ['A trolley of groceries now needs a guarantor.', 'Inflation is so calm that our economics editor has moved to gardening.'],
+    growth: ['The economy has the pulse of a garden gnome.', 'The economy is growing so well that even the gloomy economist smiled. It was brief.'],
+    wages: ['Workers got a pay rise. It bought them slightly less lunch.', 'Pay packets are winning. The barbecue shop has sold out.'],
+    external: ['We owe the rest of the world so much that it has started sending birthday cards.', 'The country pays its way in the world, and has stopped apologising for the coffee.'],
+    budget: ['The Treasurer spends as if the bill goes to the next Treasurer. It does.', 'A surplus. Staff at the Treasury have been told to stop hugging.']
+  };
+  const MASTHEADS = ['The Daily Ledger', 'Morning Radio', 'The Evening Post-Mortem'];
+  function press(box, marks, badAt, goodAt, most) {
+    const low = g.history[g.history.length - 1].inflationYoY < 2;
+    const bad = marks.filter(x => x.mark <= badAt).sort((a, b) => a.mark - b.mark).map(x => x.key === 'prices' && low ? 'Prices have stopped moving. So has everybody else.' : PRESS[x.key][0]);
+    const good = marks.filter(x => x.mark >= goodAt).sort((a, b) => b.mark - a.mark).map(x => PRESS[x.key][1]);
+    const list = bad.slice(0, good.length ? most - 1 : most).concat(good.slice(0, bad.length ? 1 : most - 1));
+    box.textContent = ''; box.hidden = !list.length;
+    list.forEach((t, i) => box.append(el('blockquote', {}, `\u201c${t}\u201d`, el('cite', { text: MASTHEADS[i % 3] }))));
+  }
   function reviewWords(r) {
     const m = Object.fromEntries(r.marks.map(x => [x.key, x])), top = r.marks.filter(x => x.mark === 2).map(x => x.key);
     const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
@@ -332,9 +359,10 @@
     const dol = v => '$' + (Math.round(v / 100) * 100).toLocaleString('en-AU');
     countUp(line(`Performance pay, ${r.months} month${r.months === 1 ? '' : 's'}`, '', 'good'), dol, 0, r.bonus);
     countUp(line('Your savings'), dol, r.purse - r.bonus, r.purse);
+    press($('rvPress'), r.marks.map(x => ({ key: x.key, mark: x.mark, got: x.got })), r.months < 2.9 ? 0.5 : 0, 2, r.months < 2 ? 3 : 2);
     $('rvGrade').textContent = r.grade; $('rvGrade').className = 'grade ' + (r.months >= 2.9 ? 'good' : r.months >= 2 ? '' : 'bad');
     const k = H.rank(r.legacy);
-    $('rvNext').textContent = `Legacy ${r.legacy}: ${k.title}.` + (k.next ? ` ${k.next.at - r.legacy} points to "${k.next.title}".` : '');
+    $('rvNext').textContent = (r.months < 2 && r.strikes ? `Warning ${r.strikes} of 3. ` : '') + `Legacy ${r.legacy}: ${k.title}.` + (k.next ? ` ${k.next.at - r.legacy} points to "${k.next.title}".` : '');
     $('review').hidden = false;
     Sound.play(r.months >= 2.9 ? 'good' : r.months >= 2 ? 'paper' : 'groan');
     if (r.months >= 3.9) { Street.celebrate('confetti'); Sound.play('cheer'); }
@@ -372,12 +400,14 @@
       ev.choices.forEach((c, i) => box.append(el('button', { onclick: () => { H.choose(g, i); save(); render(); } },
         c.label, c.hint ? el('small', { text: c.hint }) : null, reactions(c.camps))));
       const burning = H.EVENTS.find(e => e.id === ev.id && e.step);
-      $('event').classList.toggle('crisis', !!burning);
+      const kin = H.EVENTS.find(e => e.id === ev.id), paper = !!kin && (kin.paper || kin.deck === 'news');
+      $('event').classList.toggle('crisis', !!burning && !paper); $('event').classList.toggle('newsprint', paper);
+      $('eventFrom').textContent = paper ? 'The Daily Ledger' : 'Telegram'; $('eventUrgent').textContent = paper ? 'late edition' : 'urgent';
     }
     $('summary').textContent = summary(last);
     const adv = $('advisers'); adv.textContent = '';
     const job = H.jobSafety(g);
-    $('jobline').textContent = g.gameOver ? '' : job.level ? `Your job is ${job.word === 'Shaky' ? 'shaky' : 'hanging by a thread'}: ${job.why}.` : '';
+    $('jobline').textContent = g.gameOver || !job.level ? '' : `${job.n === 3 ? 'Three warnings' : job.word === '1 warning' ? 'One warning' : 'Two warnings'}: ${job.why}.`;
     $('jobline').className = 'jobline lv' + job.level; $('jobline').hidden = !job.level || !!g.gameOver;
     advisers(g).forEach(([who, line], i) => {
       const k = ['treasury', 'unions', 'business'][i], v = g.camps[k], m = v < 27 ? ['Furious', 'bad'] : v < 42 ? ['Angry', 'bad'] : v < 52 ? ['Restless', 'mid'] : v < 68 ? ['With you', 'good'] : ['Big fan', 'good'];
@@ -746,7 +776,7 @@
     const a = support();
     const job = H.jobSafety(g);
     $('pc').textContent = job.word; $('pc').className = job.level ? 'warn lv' + job.level : '';
-    $('tagCapital').title = `Your own job: ${job.why}. You go if you lose an election, if the Prime Minister sacks you, or if the streets boil over.`;
+    $('tagCapital').title = `Your own job: ${job.why}. A D or an F in December earns a warning, and so does a default, an uprising or runaway prices. The fourth ends your career.`;
   }
   // where the budget lands if you stamp these orders now
   function budgetForecast() {
@@ -860,9 +890,10 @@
     $('endTitle').textContent = headline(o);
     const years = (g.history[g.history.length - 1].t - g.history[0].t);
     const rv = g.reviews || [], marksAvg = rv.length ? rv.reduce((a, r) => a + r.months, 0) / rv.length : 0;
-    const verdict = o.title === 'Lost the election' && marksAvg >= 2.9 ? ' Economists say the voters got it wrong: your report cards were better than your polls.'
-      : o.title === 'Lost the election' && marksAvg < 1.8 && rv.length ? ' Few economists will miss you.'
-      : marksAvg >= 3.9 ? ' Universities are already teaching your budgets.' : '';
+    const lost = g.govsLost || 0, verdict = (lost ? ` You outlasted ${lost} government${lost > 1 ? 's' : ''}.` : '') + (marksAvg < 1.8 && rv.length ? ' Few economists will miss you.'
+      : marksAvg >= 3.9 ? ' Universities are already teaching your budgets.' : '');
+    const sum = {}; rv.forEach(r => r.marks.forEach(x => { sum[x.key] = (sum[x.key] || 0) + x.mark / rv.length; }));
+    press($('endPress'), Object.keys(sum).map(k => ({ key: k, mark: sum[k] })), 0.62, 1.15, 3);
     $('endText').textContent = `${o.text} You ran ${g.name} for ${years.toFixed(years % 1 ? 1 : 0)} years.${verdict}`;
     const avg = k => h.reduce((a, x) => a + x[k], 0) / Math.max(1, h.length);
     const stats = [
@@ -898,6 +929,7 @@
   function headline(o) {
     if (o.title === 'Made it') return o.score >= 60 ? 'Treasurer bows out a hero' : o.score >= 50 ? 'Treasurer makes it to the finish line' : 'Treasurer limps over the line';
     if (o.title === 'Lost the election') return 'Voters throw out the Treasurer';
+    if (o.title === 'Dismissed') return 'Economists show the Treasurer the door';
     if (o.title === 'Sacked') return 'Treasurer sacked before breakfast';
     if (o.title === 'Default') return 'Nation defaults on its debts';
     if (o.title === 'Hyperinflation') return 'Prices spiral, government falls';
@@ -927,10 +959,10 @@
       ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. It's behind glass for a reason: you can break it and set the rate yourself, but markets will stop believing your promises on inflation."],
       ['ledger', "Start with human development at the top: how long people live, how much they learn and what they can afford. It ranks us against the world, and we count how fairly it's shared. Below it, the shaded band is the target. Click any number to see which levers and bills move it. The little ? is the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
       ['reformcol', "Bills are the big moves, and they can shift the targets themselves. Labour reform lowers the unemployment rate you can live with; competition lifts trend growth. They take years to pay off, so don't leave them too late."],
-      ['tagCapital', "This is how safe your own job is. You can be unpopular and still run a good economy, but only up to a point. Lose an election, lose the Prime Minister, or let the streets boil over, and you're out for good."],
+      ['tagCapital', "This is how safe your own job is. You can be unpopular and still run a good economy, but only up to a point. A panel of economists marks every year. A D or an F earns a warning, a B or better wipes one off, and the fourth warning is the end."],
       ['papers', "Treasury, the unions and business all want something from you, and rarely the same thing. The bars show how each one feels. Let one get furious and it acts: strikes, companies leaving, a run on the banks. Fixing that usually upsets somebody else."],
       ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
-      ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. They can take your job, but not your legacy. Good luck, Treasurer."]
+      ['tagElection', "One last thing. There's an election every three years. Lose it and the government goes, but you stay and work for whoever wins, starting with their promises. Voters can make your life hard. Only the economists can end it. Good luck, Treasurer."]
     ];
   }
   let tourI = 0, typing = 0, lines = [], dim = null;
