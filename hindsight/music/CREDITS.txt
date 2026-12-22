@@ -1,5 +1,5 @@
-Hindsight soundtrack: Surplus and Everybody's hiring (boom), Open for business and Quiet quarter (steady), Queue round the block and Closing down sale (slump), Last orders and Run on the banks (ruin).
-Original tunes written for this game. All eight are built around the same short melody or its feel. Sources are in src/.
+Hindsight soundtrack: What's it coming to (main screen), Surplus and Everybody's hiring (boom), Open for business and Quiet quarter (steady), Queue round the block and Closing down sale (slump), Last orders and Run on the banks (ruin).
+Original tunes written for this game. All nine are built around the same short melody or its feel. Sources are in src/.
 
 Played on the MuseScore General soundfont by S. Christian Collins and contributors (MIT, with parts CC0 and public domain),
 which is built in part on Fluid (R3) GM by Frank Wen (MIT). The square-wave leads are synthesised in src/kit.py.

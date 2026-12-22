@@ -63,7 +63,7 @@
     });
     $('startView').append($('street'));
     Street.setMood({ riot: true, gap: -3, unemployment: 7.4, approval: 20, realWageGrowth: -2, inflation: 3.8, unrest: 90, housing: 0.2, emissions: 105, growth: -1 });
-    Sound.setMood(-0.5, 0.5, 'slump');
+    Sound.setMood(-0.5, 0.5, 'home');
     const best = readBest();
     $('best').hidden = !best;
     if (best) $('best').textContent = `Best legacy so far: ${best.legacy}, ${H.rank(best.legacy).title}`;
@@ -509,7 +509,7 @@
   const sign = (v, d) => { const t = Math.abs(v).toFixed(d); return (+t === 0 ? 'under ' + (1 / 10 ** d) : (v > 0 ? '+' : '−') + t); };
   let feedTimer = 0;
   function showFeed(title, note, list) {
-    const box = $('feed'); clearTimeout(feedTimer); box.textContent = ''; box.classList.remove('going');
+    const box = $('feed'); clearTimeout(feedTimer); box.textContent = ''; box.classList.remove('settled');
     box.append(el('p', { class: 'feedhead' }, el('b', { text: title }), note ? el('span', { text: note }) : null));
     // who it pleased goes on one line, then a line for each number
     const camps = list.filter(x => x.kind === 'camp'), rows = list.filter(x => x.kind !== 'camp');
@@ -521,8 +521,8 @@
       if (i < 3) setTimeout(() => Sound.play('key'), 160 + i * 130);
     });
     if (!list.length) box.append(el('p', { class: 'feedrow', style: '--i:0' }, 'Nothing much changes'));
-    const clear = () => { box.classList.add('going'); feedTimer = setTimeout(() => { box.textContent = ''; box.classList.remove('going'); }, 500); };
-    feedTimer = setTimeout(clear, 6000 + list.length * 450);
+    // it stays to be studied until the next decision or the stamp. On a phone it follows you for a moment, then goes back to the window
+    feedTimer = setTimeout(() => box.classList.add('settled'), 6000 + list.length * 450);
   }
   $('feed').addEventListener('click', () => { clearTimeout(feedTimer); $('feed').textContent = ''; });
 
@@ -632,7 +632,7 @@
     { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, words: { low: 'stoking inflation' }, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
     { key: 'realWage', words: { low: 'falling behind' }, group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
     { key: 'usd', group: 'world', kind: 'line', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `worth ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
-    { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'deficit too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
+    { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
     { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => v < -0.5 ? Math.round(-v) + '% saved' : Math.round(Math.abs(v)) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
     { key: 'emissionsMt', group: 'planet', kind: 'area', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' },
     { key: 'queues', group: 'money', kind: 'area', title: 'Queues', span: 12, fmt: v => Math.round(v) + ' min', aim: t => `under ${Math.round(t.hi)} minutes`, words: { high: 'too long' }, tip: 'The average wait for meat, cloth and soap. Queues grow when goods are short and prices are fixed' },
@@ -726,12 +726,12 @@
       }
       const theirs = c.key === 'cash' && g.cbIndependent;      // the Reserve Bank's number, not yours
       const above = !land && c.key === 'growth4' && aim.status === 'ok' && now > row.trend + 1;
-      const word = above ? 'above trend' : theirs ? 'Reserve Bank\'s call' : (c.words || {})[aim.status] || { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
+      const word = above ? 'above trend' : theirs ? 'Bank\'s call' : (c.words || {})[aim.status] || { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
       box.append(el('div', { class: `chart ${theirs ? 'theirs' : aim.status} g-${c.group}`, title: c.tip }, icon(c.key),
         el('div', { class: 'read' },
           el('h3', {}, c.title, noteButton(c.key)),
           el('p', { class: 'val' }, num, el('span', { class: 'mark', text: word })),
-          el('p', { class: 'aim' }, theirs ? (Math.abs(row.rule - now) < 0.4 ? 'Likely to stay put' : `Next move is likely ${row.rule > now ? 'up' : 'down'}`) : (c.bare ? '' : 'Target: ') + c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
+          el('p', { class: 'aim' }, theirs ? (Math.abs(row.rule - now) < 0.4 ? 'Likely to stay put' : `Likely to ${row.rule > now ? 'rise' : 'fall'} next`) : c.bare || moved ? '' : el('span', { class: 'pre', text: 'Target: ' }), theirs ? '' : c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
         wrap));
       const card = box.lastChild; card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', `${c.title}: ${c.fmt(now)}. See what moves it`);
       card.addEventListener('click', e => { if (!e.target.closest('.notebtn')) openGuide(c, card); });
@@ -940,7 +940,7 @@
       const money = g.quarter === 0 && !n ? '' : `${n ? 'Budget after these changes' : 'Budget now'}: ${pct(Math.abs(b))} of GDP in ${b > 0 ? 'deficit' : 'surplus'}.`;
       const mood = !n ? 'Move any lever you like.' : cost ? `About ${cost} point${cost > 1 ? 's' : ''} off your approval.` : 'Nobody will march over this.';
       if (money) note.append(el('b', { class: b > 6 ? 'bad' : '', text: money }), ' ');
-      note.append(mood);
+      note.append(n ? mood : el('span', { class: 'hint', text: mood }));
     }
     $('btnNext').disabled = $('btnYear').disabled = !!g.pending || !!g.gameOver;
   }
@@ -1031,9 +1031,11 @@
   function moodOf(s) {
     const h = s.history, last = h[h.length - 1];
     const w = h.slice(-4);
-    return { land: s.land, state: s, sober: !!(s.pending && (H.EVENTS.find(e => e.id === s.pending.id) || {}).sober), gap: s.gap, unemployment: s.unemployment, realWageGrowth: s.realWageGrowth || 0,
+    const r = { land: s.land, state: s, sober: !!(s.pending && (H.EVENTS.find(e => e.id === s.pending.id) || {}).sober), gap: s.gap, unemployment: s.unemployment, realWageGrowth: s.realWageGrowth || 0,
       inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, last.homes / 100 - 1.1),
       emissions: s.emissions, growth: w.reduce((a, x) => a + x.gdpGrowth, 0) / w.length };
+    if (s.quarter === 0) { r.growth = s.land ? 6 : last.trend || 2; r.realWageGrowth = s.land ? 1.2 : 0; }      // nothing has been measured yet, so an ordinary day
+    return r;
   }
   $('btnNext').addEventListener('click', () => advance(1));
   $('btnYear').addEventListener('click', () => advance(4));
@@ -1260,6 +1262,13 @@
 
   // ---------- sound switch and keys ----------
   function soundLabel() { document.querySelectorAll('.soundbtn').forEach(b => { b.textContent = Sound.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(Sound.on)); }); }
+  // Aa: a size up for anyone who wants it, remembered on this device
+  const bigText = on => { document.documentElement.classList.toggle('bigtext', on); document.querySelectorAll('.aabtn').forEach(b => b.setAttribute('aria-pressed', String(on))); };
+  try { bigText(localStorage.getItem('hindsight-text') === 'big'); } catch (e) { /* no storage: normal size */ }
+  document.querySelectorAll('.aabtn').forEach(b => b.addEventListener('click', () => {
+    const on = !document.documentElement.classList.contains('bigtext'); bigText(on); Sound.play('small');
+    try { localStorage.setItem('hindsight-text', on ? 'big' : 'normal'); } catch (e) { /* it lasts until you leave */ }
+  }));
   document.querySelectorAll('.soundbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sound.toggle(); soundLabel(); }));
   soundLabel();
   // browsers only allow sound after a click or key press

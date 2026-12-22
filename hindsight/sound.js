@@ -91,6 +91,7 @@
   // Two tunes for every state of the economy; they take turns.
   const PAD = 0.5;
   const TUNES = {
+    home: { mood: 'home', len: 137.14286, bar: 240 / 98, cues: [0] },                 // What's it coming to: the main screen only
     boom: { mood: 'boom', len: 117.73585, bar: 240 / 106, cues: [0, 4, 20, 36] },   // Surplus: funky jazz
     boom2: { mood: 'boom', len: 124.44444, bar: 240 / 108, cues: [0, 4, 20] },      // Everybody's hiring: soul
     calm: { mood: 'calm', len: 125.21739, bar: 240 / 92, cues: [0, 4, 20] },        // Quiet quarter: piano
@@ -100,12 +101,12 @@
     ruin: { mood: 'ruin', len: 74.21052, bar: 240 / 152, cues: [0, 8, 31], rounds: 2 },        // Run on the banks: chaos
     ruin2: { mood: 'ruin', len: 116.57143, bar: 240 / 140, cues: [0, 4, 20, 40] }   // Last orders: a bar fight
   };
-  const PAIRS = { boom: ['boom', 'boom2'], calm: ['calm2', 'calm'], slump: ['slump2', 'slump'], ruin: ['ruin', 'ruin2'] };   // Run on the banks opens and goes round twice, so it is heard a bit more
+  const PAIRS = { home: ['home'], boom: ['boom', 'boom2'], calm: ['calm2', 'calm'], slump: ['slump2', 'slump'], ruin: ['ruin', 'ruin2'] };   // Run on the banks opens and goes round twice, so it is heard a bit more
   const turn = {};                 // which of the pair is next
   let swapTimer = 0;
   const LADDER = ['ruin', 'slump', 'calm', 'boom'];
   const files = {}, bufs = {};
-  let want = 'calm', now = null, changing = 0, wantTimer = 0;
+  let want = 'home', now = null, changing = 0, wantTimer = 0;
   function fetchTune(name) {
     if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=6`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
@@ -119,7 +120,7 @@
   // play a mood: the next tune of its pair, then the other one when that has been round once
   function playTune(mood, swap) {
     if (now && TUNES[now.name].mood === mood && !swap) return;
-    const i = turn[mood] = ((turn[mood] == null ? -1 : turn[mood]) + 1) % 2;
+    const i = turn[mood] = ((turn[mood] == null ? -1 : turn[mood]) + 1) % PAIRS[mood].length;
     return playFile(PAIRS[mood][i]);
   }
   async function playFile(name) {
@@ -129,7 +130,7 @@
     const T = TUNES[name], t = a.currentTime, old = now;
     let at = t + 0.15;
     if (old) {
-      const O = TUNES[old.name], worse = LADDER.indexOf(T.mood) < LADDER.indexOf(O.mood), g = old.g.gain;
+      const O = TUNES[old.name], worse = T.mood !== 'home' && LADDER.indexOf(T.mood) < LADDER.indexOf(O.mood), g = old.g.gain;
       at = old.t0 + Math.max(1, Math.ceil((t - old.t0 + 0.5) / O.bar)) * O.bar;         // wait for the bar line
       g.cancelScheduledValues(t); g.setValueAtTime(1, t);
       if (worse) {        // bad news: the record drags to a stop
@@ -142,7 +143,7 @@
     const src = a.createBufferSource(), g = gain(0, music); src.buffer = b; src.loop = true;
     src.loopStart = PAD; src.loopEnd = PAD + T.len; src.connect(g);
     const cue = T.cues[Math.floor(Math.random() * T.cues.length)] * T.bar;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' ? 1.2 : 0.08));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' || name === 'home' ? 1.2 : 0.08));
     src.start(at, PAD + cue);
     now = { name, src, g, t0: at };
     clearTimeout(swapTimer);

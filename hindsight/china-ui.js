@@ -165,7 +165,7 @@
       gini: 'Better farm prices, schools, clinics and a safety net narrow the gap. Opening only the coast widens it.'
     },
     dialHelp: {
-      cash: s => s.flags.bank ? 'You set this. Banks and factories now feel it.' : "You set this. State factories hardly notice until there's a real central bank.",
+      cash: s => s.flags.bank ? 'You set this. Banks and factories now feel it.' : 'You set this. State factories hardly notice yet.',
       transfers: () => 'Cheap grain, pensions and relief. Cuts cost approval.', govSpend: () => 'Factories, dams, the army and offices. Cutting it costs approval.'
     },
     hdiParts: (g, row) => [

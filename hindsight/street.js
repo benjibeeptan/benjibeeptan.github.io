@@ -591,7 +591,7 @@
       const s = { gap: n(raw.gap, 0), unemployment: n(raw.unemployment, 5), realWageGrowth: n(raw.realWageGrowth, 0),
         inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 2) };
       // the economy only: jobs, output, pay and prices. Your popularity is not on this street.
-      if (raw.land === 'china') { s.growth = (s.growth - 7) * 0.7 + 2; s.realWageGrowth -= 2.5; s.inflation = Math.max(2.5, s.inflation - 3); }      // ordinary looks different in a country growing this fast
+      if (raw.land === 'china') { s.growth = (s.growth - 7) * 0.7 + 2; s.realWageGrowth -= 1.2; s.inflation = Math.max(2.5, s.inflation - 3); }      // ordinary looks different in a country growing this fast
       const m = Math.max(-1, Math.min(1, s.gap * 0.2 - (s.unemployment - 5) * 0.22 + (s.growth - 2) * 0.1 + s.realWageGrowth * 0.08 - Math.max(0, s.inflation - 4) * 0.1));
       mood = { land: raw.land || null, state: raw.state || null, sober: !!raw.sober, riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
       if (kit()) kit().settle(mood);
