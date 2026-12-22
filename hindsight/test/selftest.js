@@ -295,7 +295,7 @@ console.log('\n16. The current account, and what it costs');
 
 console.log('\n17. The economists, the news, and staying in the job');
 {
-  const N = require('./news.js');
+  const N = require('../news.js');
   const ids = H.EVENTS.map(e => e.id); ok(new Set(ids).size === ids.length, 'every event id is unique');
   ok(N.EVENTS.every(e => e.title && e.text && e.choices.length > 1 && e.choices.every(c => c.label && c.hint && c.effects)), `${N.EVENTS.length} news stories, each with real choices`);
   const known = new Set(Object.keys(H.newGame(STARTS[1], { seed: 1 })).concat('tradeShift', 'techBoost')), keys = [];
