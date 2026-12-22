@@ -3,14 +3,19 @@
    browser (window.Hindsight) and in Node (require). All rates are % a year,
    ratios are % of GDP, the output gap is % of potential output. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./news.js'));
-  else root.Hindsight = factory(root.HindsightNews);
-})(typeof self !== 'undefined' ? self : this, function (News) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./news.js'), require('./china.js'));
+  else root.Hindsight = factory(root.HindsightNews, root.HindsightChina);
+})(typeof self !== 'undefined' ? self : this, function (News, China) {
   'use strict';
 
   // ---------- small helpers ----------
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const round = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
+
+  // A country with its own rules, bills and events keeps them in its own file. No `land` means the Australian ones.
+  const LANDS = { china: China };
+  const landOf = s => LANDS[s.land] || null;
+  const judged = s => s.regime === 'democracy' || !!(landOf(s) || {}).judged;      // economists mark you, and losing a vote doesn't end the game
 
   // Seeded random numbers (mulberry32), so a save replays the same events.
   function rng(seed) {
@@ -58,6 +63,9 @@
     camps: { unions: 56, business: 56, treasury: 56 },   // how the three lobbies feel about you, 0 to 100
     tradeShift: 0,                                       // lasting changes to what the country saves and sells abroad, % of GDP
     strikes: 0, wire: null, wireSeen: {}, falls: {},     // warnings from the panel of economists, the ticker, governments and crises that have fallen on you
+    // a country that isn't fully a market yet: how much of the price list the state sets, the inflation hidden behind it, how short
+    // goods are, how long the queues get, how hard interest rates bite, and the exchange rate after inflation
+    land: null, band: 0.5, controls: 0, pent: 0, scarcity: 0, queues: 0, bite: 1, closed: false, rfx: 100, rfxSlow: 100,
     crisis: {}, patience: 0, snap: false,                // crises under way, the Prime Minister's patience, a snap election called
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
     you: null, riots: 0, rioting: false,                 // the player's Treasurer, and how many riots they have sat through
@@ -100,6 +108,8 @@
     tariff:    { label: 'Average tariff', min: 0, max: 40, step: 1, unit: '%' }
   };
 
+  const dialOf = (s, key) => ({ ...DIALS[key], ...(((landOf(s) || {}).dials || {})[key] || {}) });
+
   // Moves are free to make. Unpopular ones cost approval points straight away.
   function dialCost(s, key, from, to) {
     const d = to - from;
@@ -111,8 +121,8 @@
   }
 
   function setDial(s, key, value) {
-    const d = DIALS[key];
-    if (!d) throw new Error('No dial ' + key);
+    if (!DIALS[key]) throw new Error('No dial ' + key);
+    const d = dialOf(s, key);
     value = clamp(Math.round(value / d.step) * d.step, d.min, d.max);
     const cost = dialCost(s, key, s[key], value);
     if (key === 'cash' && s.cbIndependent && value !== s[key]) {
@@ -353,9 +363,11 @@
   // Big reforms need enough approval to get through parliament.
   const NEEDS = { 1: 30, 2: 38, 3: 45 };
   function needs(r) { return NEEDS[r.cost] || 40; }
+  // who has to agree: parliament follows the polls, the Politburo also listens to the planners
+  const backing = s => landOf(s) ? landOf(s).backing(s) : s.approval;
 
   function availableReforms(s) {
-    return REFORMS.filter(r => (r.repeat || !s.flags['done_' + r.id]) && (!r.when || r.when(s)));
+    return REFORMS.filter(r => (r.land || null) === (s.land || null) && (r.repeat || !s.flags['done_' + r.id]) && (!r.when || r.when(s)));
   }
 
   // What voters think of a bill on the day it passes: free dental is popular, a new tax on food is not.
@@ -365,13 +377,14 @@
     cbi: 0, qe: 0, 'defend-dollar': 0, competition: -0.5, housing: -1, peg: -1, sez: -1, politicise: -1,
     float: -1.5, 'dereg-finance': -1.5, 'tariff-cut': -1.5, 'migration-up': -1.5, privatise: -4.5, 'labour-dereg': -4.5, gst: -4.5, carbon: -4.5
   };
+  for (const k in LANDS) { LANDS[k].BILLS.forEach(b => REFORMS.push({ land: k, ...b })); Object.assign(BILL_VOTERS, LANDS[k].VOTERS); }
   function voters(r) { return BILL_VOTERS[r.id] == null ? -r.cost * 1.5 : BILL_VOTERS[r.id]; }
 
-  function enact(s, id) {
+  function enact(s, id, force) {
     const r = REFORMS.find(x => x.id === id);
     if (!r) throw new Error('No reform ' + id);
     if (r.when && !r.when(s)) return { ok: false, reason: 'Not available now' };
-    if (s.approval < needs(r)) return { ok: false, reason: `Needs ${needs(r)}% approval to get through parliament`, needs: needs(r) };
+    if (!force && backing(s) < needs(r)) return { ok: false, reason: landOf(s) ? `Needs ${needs(r)}% backing in the Politburo` : `Needs ${needs(r)}% approval to get through parliament`, needs: needs(r) };
     s.approval = clamp(s.approval + voters(r), 5, 90);
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
@@ -396,9 +409,10 @@
     politicise: { treasury: -18, business: -10 }, cbi: { treasury: 12, business: 6 }, jobguarantee: { unions: 10, business: 6, treasury: -6 },
     'migration-up': { business: 6, unions: -3 }, 'migration-down': { business: -6, unions: 2 }
   };
+  for (const k in LANDS) Object.assign(BILL_CAMPS, LANDS[k].CAMPS);
   function sway(s, by) { if (by && s.camps) for (const k in by) s.camps[k] = clamp(s.camps[k] + by[k], 0, 100); }
   function driftCamps(s) {
-    const c = s.camps, h = s.home || s, tired = Math.min(12, s.quarter / 4), pull = {     // the honeymoon wears off
+    const c = s.camps, h = s.home || s, tired = Math.min(12, s.quarter / 4), pull = landOf(s) ? landOf(s).pulls(s, tired) : {     // the honeymoon wears off
       unions: 60 - tired + 4 * clamp(s.realWageGrowth, -4, 3) - 3 * Math.max(0, s.unemployment - s.nairu - 0.5) + (s.flags.accord ? 5 : 0),
       business: 60 - tired - 3 * Math.max(0, s.taxRate - h.taxRate) - 1.5 * Math.max(0, s.inflation - 4) - 2 * Math.max(0, s.cash - 5) - 0.8 * Math.max(0, s.tariff - 10) + 2 * clamp(s.gap, -3, 2),
       treasury: 60 - tired - 4 * Math.max(0, s.deficit - 3) - 0.4 * Math.max(0, s.debt - debtLimit(s)) - 20 * Math.max(0, 0.5 - s.credibility) + 3 * clamp(-s.deficit, 0, 2)
@@ -408,7 +422,7 @@
   // How safe your own job is, from the things that can end it.
   function jobSafety(s) {
     if (s.gameOver) return { level: 3, word: 'Gone', why: s.gameOver.title };
-    if (s.regime === 'democracy') {      // your job rests on the economists' marks, not the polls
+    if (judged(s)) {      // your job rests on the economists' marks, not the polls
       const n = s.strikes;
       return { level: n >= 3 ? 2 : n ? 1 : 0, word: ['Safe', '1 warning', '2 warnings', 'Last warning'][Math.min(3, n)], n,
         why: n >= 3 ? 'one more D or F from the economists and you are out' : 'a B or better in December wipes one off' };
@@ -419,6 +433,7 @@
       : low.length ? { unions: 'the unions are furious', business: 'business is pulling its money out', treasury: 'the Treasury has lost faith in you' }[low[0]] : s.approval < 40 ? 'voters are unhappy' : 'nobody is after it today';
     return risk >= 48 ? { level: 2, word: 'By a thread', why } : risk >= 18 ? { level: 1, word: 'Shaky', why } : { level: 0, word: 'Safe', why };
   }
+  const local = (s, id) => landOf(s) ? landOf(s).prefix + id : id;      // each country tells the same crisis its own way
   // Crises come in steps, and each step gives you a way out that annoys somebody else.
   function crisis(s) {
     const c = s.camps, x = s.crisis, since = k => x[k] == null ? 99 : s.quarter - x[k];
@@ -432,7 +447,7 @@
     else if (c.treasury < 27 && since('lenders') > 7) id = 'lenders';
     else if (c.business < 27 && since('flight') > 7) id = 'flight';
     if (!id) return false;
-    x[id] = s.quarter; raise(s, EVENTS_BY_ID[id]); return true;
+    x[id] = s.quarter; raise(s, EVENTS_BY_ID[local(s, id)]); return true;
   }
   // Now and then two camps want opposite things and you have to pick. It happens more when someone is already angry.
   function showdown(s) {
@@ -440,7 +455,7 @@
     const R = rng(0); R.state = s.rngState; const c = s.camps, sore = Math.max(0, 45 - Math.min(c.unions, c.business, c.treasury)) / 100;
     let ev = null;
     if (R.next() < 0.36 + sore) {
-      const pool = EVENTS.filter(e => e.deck === 'pressure' && !e.step && (!e.when || e.when(s))), w = e => (e.weight || 1) / (1 + 4 * (s.eventsSeen[e.id] || 0));
+      const pool = EVENTS.filter(e => e.deck === (landOf(s) ? landOf(s).pressure : 'pressure') && !e.step && (!e.when || e.when(s)) && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until)), w = e => (e.weight || 1) / (1 + 4 * (s.eventsSeen[e.id] || 0));
       let pick = R.next() * pool.reduce((a, e) => a + w(e), 0);
       for (const e of pool) { pick -= w(e); if (pick <= 0) { ev = e; break; } }
     }
@@ -466,17 +481,17 @@
     const add = (kind, id, dir, name, tweak) => { const r = run(tweak), v = x => key === 'gini' ? x.inequality : x[key], d = v(r[0]) - v(base[0]); if (ok(d)) out.push({ kind, id, dir, name, d, later: v(r[1]) - v(base[1]), costs: sideEffects(s, key, base[0], r[0]) }); };
     const size = { taxRate: 1, govSpend: 1, transfers: 1, tariff: 5, cash: 1 };
     for (const k in DIALS) if (k !== 'cash' || !s.cbIndependent) for (const dir of [1, -1]) {
-      const v = s[k] + dir * size[k]; if (v < DIALS[k].min || v > DIALS[k].max) continue;
-      add('dial', k, dir, DIALS[k].label, c => { c[k] = v; });
+      const d = dialOf(s, k), v = s[k] + dir * size[k]; if (v < d.min || v > d.max) continue;
+      add('dial', k, dir, d.label, c => { c[k] = v; });
     }
-    availableReforms(s).filter(r => r.id !== 'peg' && r.id !== 'politicise').forEach(r => add('bill', r.id, 1, r.name, c => { enact(c, r.id); }));
+    availableReforms(s).filter(r => r.id !== 'peg' && r.id !== 'politicise').forEach(r => add('bill', r.id, 1, r.name, c => { enact(c, r.id, true); }));
     return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   }
 
   // Runs a decision for real, then compares two copies of the country, one with it and one without, luck held
   // equal. Returns what changed: relationships at once, numbers within a year, or later for slow burners.
   const FELT = { deficit: [0.04, -1], approval: [1, 1], unrest: [5, -1], unemployment: [0.08, -1], inflationYoY: [0.1, 0], growth4: [0.15, 1], realWage: [0.15, 1], debt: [0.3, -1], cab: [0.1, 1], usd: [0.008, 0],
-    homes: [0.7, -1], inequality: [0.06, -1], emissionsMt: [1.5, -1], supply: [0.15, 1], hdi: [0.0004, 1] };
+    homes: [0.7, -1], inequality: [0.06, -1], emissionsMt: [1.5, -1], supply: [0.15, 1], hdi: [0.0004, 1], queues: [1.5, -1], poverty: [0.4, -1] };
   function decide(s, act) {
     const copy = () => { const c = JSON.parse(JSON.stringify({ ...s, history: [], log: [], reviews: [], bulletins: [], pending: null, offer: null })); c.history = s.history.slice(); c.dry = true; c.endYear = 2999; return c; };
     const ahead = c => { const at = {}; for (let i = 1; i <= 16; i++) { step(c); if (i === 1 || i === 4 || i === 16) at[i] = c.history[c.history.length - 1]; } return at; };
@@ -485,10 +500,11 @@
     if (s.legacy > legacy) out.push({ kind: 'legacy', key: 'legacy', d: s.legacy - legacy, good: true });
     const a = ahead(was), b = ahead(now), nums = [];
     for (const k in FELT) {
+      if (landOf(s) && (k === 'homes' || k === 'emissionsMt')) continue;
       const [size, way] = FELT[k], soon = k === 'approval' || k === 'unrest' || k === 'usd' ? 1 : 4, d = b[soon][k] - a[soon][k], far = b[16][k] - a[16][k];
       const use = Math.abs(d) >= size ? d : Math.abs(far) >= size * 1.6 && soon === 4 ? far : null;
       if (use == null || !ok(use)) continue;
-      const good = way ? way * use > 0 : k === 'inflationYoY' && !(Math.abs(a[soon][k] - s.target) <= 0.5 && Math.abs(b[soon][k] - s.target) <= 0.5) ? Math.abs(b[soon][k] - s.target) < Math.abs(a[soon][k] - s.target) : null;
+      const good = way ? way * use > 0 : k === 'inflationYoY' && !(Math.abs(a[soon][k] - s.target) <= s.band && Math.abs(b[soon][k] - s.target) <= s.band) ? Math.abs(b[soon][k] - s.target) < Math.abs(a[soon][k] - s.target) : null;
       nums.push({ kind: 'number', key: k, d: use, good, later: use !== d, much: Math.abs(use) / size * (use === d ? 1 : 0.5) });
     }
     nums.sort((x, y) => y.much - x.much);
@@ -499,11 +515,11 @@
   }
 
   // Objectives pull against each other. These are the other numbers a move makes noticeably worse, biggest first.
-  const NOTICE = { unemployment: [0.12, -1], inflationYoY: [0.12, 0], supply: [0.4, 1], cab: [0.12, 1], debt: [0.7, -1], realWage: [0.35, 1], inequality: [0.15, -1], emissionsMt: [5, -1], hdi: [0.0005, 1] };
+  const NOTICE = { unemployment: [0.12, -1], inflationYoY: [0.12, 0], supply: [0.4, 1], cab: [0.12, 1], debt: [0.7, -1], realWage: [0.35, 1], inequality: [0.15, -1], emissionsMt: [5, -1], hdi: [0.0005, 1], queues: [2, -1], poverty: [0.6, -1] };
   function sideEffects(s, key, a, b) {
     const out = [];
     for (const k in NOTICE) {
-      if (k === key || (k === 'inequality' && key === 'gini')) continue;
+      if (k === key || (k === 'inequality' && key === 'gini') || !ok(b[k]) || (landOf(s) && k === 'emissionsMt')) continue;
       const [size, good] = NOTICE[k], d = b[k] - a[k];
       const worse = good ? -good * d : Math.abs(b[k] - s.target) - Math.abs(a[k] - s.target);
       if (worse >= size) out.push({ key: k, up: d > 0, much: worse / size });
@@ -565,7 +581,8 @@
     s.override = false;
     if (!ok(s.wageTrend)) s.wageTrend = s.realWage;
     if (!ok(s.tariffSlow)) { s.tariffSlow = s.tariffPast = s.tariff; s.taxPast = s.taxRate; }
-    if (!s.floating) s.cash = Math.max(s.cash, s.worldRate + 0.5 * (s.debt > 80 ? 2 : 0)); // a peg ties your hands
+    if (!s.floating && !s.closed) s.cash = Math.max(s.cash, s.worldRate + 0.5 * (s.debt > 80 ? 2 : 0)); // a peg ties your hands, unless money can't leave
+    const L = landOf(s); if (L) L.tick(s);
 
     const realRate = s.cash - s.expInflation;
     s.rateLag = 0.7 * s.rateLag + 0.3 * (realRate - s.rstar);
@@ -586,11 +603,11 @@
                    + s.temp.fxPrem;
       s.fx = s.fx + 0.35 * (target - s.fx) + 1.5 * gauss(R);
     }
-    const fxGap = s.fx - 100;
+    const fxGap = s.closed ? s.rfx - s.rfxSlow : s.fx - 100;
 
     // demand: output gap
     s.gap = 0.82 * s.gap
-          - 0.13 * s.rateLag
+          - 0.13 * s.rateLag * s.bite
           + 0.18 * stance                          // fiscal
           + 0.12 * s.worldGap * (0.5 + s.importShare)
           + 0.04 * s.commodityShare * (s.tot - 100) / 10 * 4
@@ -612,13 +629,13 @@
     if (!ok(s.prodSlow)) s.prodSlow = s.productivity;
     if (!ok(s.nairuSlow)) s.nairuSlow = s.home.nairu;
     s.prodSlow += 0.05 * (s.productivity - s.prodSlow); s.nairuSlow += 0.05 * (s.home.nairu - s.nairuSlow);
-    const easing = 0.9 * (s.productivity - s.prodSlow) + 0.35 * (s.nairuSlow - s.home.nairu);
+    const easing = (L ? L.easing : 1) * (0.9 * (s.productivity - s.prodSlow) + 0.35 * (s.nairuSlow - s.home.nairu));
 
     // prices (Phillips curve with expectations and imported prices)
     const fxChange = (s.fx - fxPrev) / fxPrev * 100;
     s.inflation = 0.45 * s.inflation + 0.55 * s.expInflation
-                + (s.gap > 0 ? 0.28 * s.gap + 0.02 * Math.max(0, s.gap - 2) ** 2 : s.gap * (s.inflation < 1 ? 0.12 : 0.28))   // overheating bites harder; nobody likes cutting pay, so deflation is slow
-                - 0.35 * fxChange * s.importShare * 4 * 0.5
+                + (s.gap > 0 ? (0.28 * s.gap + 0.02 * Math.max(0, s.gap - 2) ** 2) * (1 - 0.6 * s.controls) : s.gap * (s.inflation < 1 ? 0.12 : 0.28))   // overheating bites harder; nobody likes cutting pay, so deflation is slow
+                - (s.closed ? 0 : 0.35 * fxChange * s.importShare * 4 * 0.5)
                 + 0.1 * (s.tariff - s.tariffSlow)          // a tariff lifts prices once, it doesn't keep lifting them
                 + s.temp.supply - easing
                 + 0.2 * gauss(R);
@@ -629,7 +646,7 @@
     // central bank trust grows slowly while inflation behaves
     const miss = Math.abs(s.inflation - s.target);
     if (s.cbIndependent) s.credibility += miss < 1.5 ? 0.006 : -0.01 * Math.min(miss, 8) / 4;
-    else s.credibility += miss < 1 ? 0.002 : -0.006;
+    else s.credibility += miss < 2 * s.band ? 0.002 : -0.006;
     s.credibility = clamp(s.credibility, 0.05, 0.95);
 
     // supply side: growth of potential output
@@ -637,7 +654,7 @@
     s.techBoost = (s.techBoost || 0) * 0.98;             // a new technology lifts growth for years, not for ever
     const tech = s.techBoost;
     // Extra arrivals are mostly of working age, so they add a bit more than their share to what the country can make.
-    s.productivity += 0.02 * (s.home.productivity - s.productivity);   // a reform is a big step up, not faster growth for ever
+    s.productivity += (L ? L.fade : 0.02) * (s.home.productivity - s.productivity);   // a reform is a big step up, not faster growth for ever
     s.potentialGrowth = s.home.popGrowth * 0.85 + 1.1 * (s.popGrowth - s.home.popGrowth) + s.productivity + tech - ageing
                       - 0.024 * (s.tariff - s.tariffPast) - 0.03 * (s.taxRate - s.taxPast)   // both make the country a bit poorer than it would be, once
                       - 0.02 * Math.max(0, s.taxRate - 35);
@@ -666,12 +683,12 @@
 
     // trade and the balance of payments
     const tradeTarget = s.home.tradeBal + 0.25 * s.commodityShare * (s.tot - 100) + 0.3 * s.worldGap
-                      - 0.35 * s.gap - 0.05 * (s.fx - 100) + 0.015 * (s.tariff - s.home.tariff)      // a dearer dollar undoes most of what a tariff does for trade
+                      - 0.35 * s.gap - (s.closed ? 0.025 * (s.rfx - 100) : 0.05 * (s.fx - 100)) + 0.015 * (s.tariff - s.home.tariff)      // a dearer dollar undoes most of what a tariff does for trade
                       + s.tradeShift - 0.3 * (s.govSpend - s.home.govSpend + s.transfers - s.home.transfers - s.taxRate + s.home.taxRate)   // when the government saves more, the country borrows less abroad
                       + 0.06 * (s.nfl - s.home.nfl);              // owing more abroad pushes the country to export more
     s.home.tradeBal += 0.03 * (0.3 - s.home.tradeBal);  // commodity windfalls do not last forever
     s.tradeBal = 0.7 * s.tradeBal + 0.3 * tradeTarget
-               + 0.06 * (s.fx - fxPrev);   // J-curve: a fall in the dollar makes imports dearer before exports pick up
+               + (s.closed ? 0 : 0.06 * (s.fx - fxPrev));   // J-curve: a fall in the dollar makes imports dearer before exports pick up
     s.netIncome = s.nfl * (s.worldRate + 1.5) / 100;     // interest and dividends paid to foreign owners
     s.cab = s.tradeBal - s.netIncome;
     s.usd = s.usdPer100 * s.fx / 100;                    // what one local dollar buys in US dollars
@@ -679,10 +696,11 @@
     s.nfl = Math.max(-50, s.nfl - s.cab / 4 - s.nfl * nomGrowth / 400);
 
     // people: wages, homes, fairness
-    const wageGrowth = s.expInflation + s.productivity * 0.9 - 0.35 * (s.unemployment - s.nairu)
+    const passed = L ? L.wagePass : 0.9;                 // how much of what workers make reaches their pay
+    const wageGrowth = s.expInflation + s.productivity * passed - 0.35 * (s.unemployment - s.nairu)
                      + 0.12 * (s.wageTrend / s.realWage - 1) * 100      // pay lost to a burst of inflation is won back over years
                      + (s.flags.accord ? -0.3 : 0);
-    s.wageTrend *= 1 + s.productivity * 0.9 / 400;
+    s.wageTrend *= 1 + s.productivity * passed / 400;
     s.realWageGrowth = wageGrowth - s.inflation;
     s.realWage *= 1 + s.realWageGrowth / 400;
     const hpGrowth = 1.6 + s.inflation * 0.6 - 1.6 * (s.cash - s.inflation - s.rstar) + s.popGrowth * 1.5
@@ -692,19 +710,20 @@
     s.housePriceDrift *= 0.97;                           // buyers and builders adjust in time
     s.cpi *= 1 + s.inflation / 400;
     s.inequality += 0.01 * (s.unemployment - 5) - 0.02 * (trans - BASE_FISCAL.transfers(s)) + 0.08 * s.techBoost
-                  + 0.01 * (s.housePrice - 100 * s.realWage / s.startRealWage) / 20;
+                  + (L ? 0 : 0.01 * (s.housePrice - 100 * s.realWage / s.startRealWage) / 20);
     s.inequality = clamp(s.inequality, 20, 65);
 
     // planet
     const growthFactor = (1 + gdpGrowthQ);
-    s.carbonIntensity = clamp(s.carbonIntensity * (1 - 0.008) - 0.0004 * (s.renewables - 30) / 10, 0.05, 2);
+    s.carbonIntensity = clamp(s.carbonIntensity * (1 - (L ? L.greener : 0.008)) - 0.0004 * (s.renewables - 30) / 10, 0.05, 2);
     s.emissions = s.emissions * growthFactor * (s.carbonIntensity / (s.prevIntensity || s.carbonIntensity));
     s.prevIntensity = s.carbonIntensity;
 
     // health, schooling and income: slow things, so the HDI is slow too
     const services = clamp(0.01 * (spend - BASE_FISCAL.govSpend(s)), -0.04, 0.03);
-    s.lifeExp = clamp(s.lifeExp + 0.02 + services - 0.012 * Math.max(0, s.unemployment - 7) / 2 - 0.0006 * Math.max(0, s.unrest - 40) + (s.flags.dental ? 0.012 : 0) + (s.flags.infra ? 0.006 : 0), 20, 90);
-    s.meanSchool = clamp(s.meanSchool + 0.012 + services * 0.15 + (s.flags.education ? 0.012 : 0), 0, 15);
+    s.lifeExp = clamp(s.lifeExp + (L ? L.life(s) : 0.02) + services - 0.012 * Math.max(0, s.unemployment - 7) / 2 - 0.0006 * Math.max(0, s.unrest - 40) + (s.flags.dental ? 0.012 : 0) + (s.flags.infra ? 0.006 : 0), 20, 90);
+    s.meanSchool = clamp(s.meanSchool + (L ? L.school(s) : 0.012) + services * 0.15 + (s.flags.education ? 0.012 : 0), 0, 15);
+    if (L) s.expSchool = Math.min(18, s.expSchool + L.expSchool(s));
     // income counts what the country makes and what a wage can buy, so inflation that outruns pay drags the HDI down
     s.gni = s.startGni * Math.sqrt(s.gdpPerHead / s.startGdpPerHead * s.realWage / s.startRealWage);
 
@@ -714,14 +733,15 @@
 
     // politics
     const misery = s.unemployment + Math.max(0, s.inflation);
-    const housingPain = Math.max(0, homesVsWages(s) / 100 - 1) * 25;
+    const housingPain = L ? 0 : Math.max(0, homesVsWages(s) / 100 - 1) * 25;
     const approvalTarget = 58 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
                          - housingPain - 0.4 * Math.max(0, s.unrest - 30) + s.temp.approval * 4
-                         - 2.6 * (s.termsWon || 0);   // voters tire of any government
+                         + (L ? L.mood(s) : 0)
+                         - (L ? 1.2 : 2.6) * (s.termsWon || 0);   // voters tire of any government
     s.approval = clamp(s.approval + 0.3 * (approvalTarget - s.approval) + 1.2 * gauss(R), 5, 90);
     driftCamps(s);
     // angry unions fill the streets, and a street on fire shuts shops and scares investors
-    s.unrest = clamp(s.unrest + 0.12 * ((misery - 8) * 3 + (s.inequality - 33) * 1.2 + (40 - s.approval) * 0.5 + 1.7 * Math.max(0, 48 - s.camps.unions) - (s.unrest - 10)), 0, 100);
+    s.unrest = clamp(s.unrest + 0.12 * ((misery - 8) * 3 + (s.inequality - (L ? L.giniRef : 33)) * 1.2 + (40 - s.approval) * 0.5 + 1.7 * Math.max(0, 48 - s.camps.unions) - (s.unrest - 10)), 0, 100);
     if (s.unrest > 65) { s.temp.demand -= 0.3; s.temp.fxPrem -= 1; }
     s.patience = s.approval < 27 || Object.values(s.camps).every(v => v < 32) ? s.patience + 1 : Math.max(0, s.patience - 1);
     s.politicalCapital = clamp(s.politicalCapital + 0.5 + s.approval / 50, 0, 10);
@@ -741,9 +761,9 @@
     s.q++; if (s.q > 4) { s.q = 1; s.year++; }
     if (!s.gameOver && s.year > s.endYear) end(s, 'Made it', 'You reached the end of ' + s.endYear + '.');
     if (!s.gameOver) { settlePledge(s); s.wire = null; if (!reckoning(s) && !poll(s)) {
-      const due = s.scripted.some(e => !e.done && e.year === s.year && e.q === s.q), live = s.regime === 'democracy';
+      const due = s.scripted.some(e => isDue(s, e)), live = judged(s);
       if (due || !live || !crisis(s)) { drawEvent(s); if (!s.pending && live && !due) showdown(s); }
-    } s.quiet = s.pending ? 0 : (s.quiet || 0) + 1; if (s.unrest > 65 && !s.rioting) s.riots++; s.rioting = s.unrest > 65; if (!s.wire) wire(s); }
+    } s.quiet = s.pending ? 0 : (s.quiet || 0) + 1; if (s.unrest > 65 && !s.rioting) s.riots++; s.rioting = s.unrest > 65; if (!s.wire && !(s.pending && (EVENTS.find(e => e.id === s.pending.id) || {}).sober)) wire(s); }      // no jokes over a tragedy
     return s;
   }
 
@@ -774,7 +794,8 @@
       fair: round(fairHdi(s), 4), ...worldShares(s), rating: rating(s),
       supply: round(s.potential, 2), nairu: round(s.nairu, 2), trend: round(s.potentialGrowth, 2), rule: round(ruleRate(s), 2),
       hdi: round(hdi(s), 4), homes: round(homesVsWages(s), 1),
-      debtLimit: debtLimit(s), emissionsMt: round(s.emissions / 100 * (s.emissionsMt || 500), 0)
+      debtLimit: debtLimit(s), emissionsMt: round(s.emissions / 100 * (s.emissionsMt || 500), 0),
+      ...(landOf(s) ? { queues: round(s.queues, 1), poverty: round(landOf(s).poverty(s), 1), rfx: round(s.rfx, 1), controls: round(s.controls, 2), pent: round(s.pent, 1) } : {})
     });
     const row = s.history[s.history.length - 1];
     row.growth4 = growth4(s.history, s.history.length - 1);
@@ -793,13 +814,14 @@
   // ministers: equal-weighted indicators, about three months' pay for hitting
   // them all, up to six for beating them.
   const SALARY = 400000;
+  const salaryOf = s => landOf(s) ? landOf(s).salary : SALARY;
   function career(s) {
     const h = s.history, r = h[h.length - 1], is = k => target(s, k, r).status === 'ok';
-    s.purse += SALARY / 4;
+    s.purse += salaryOf(s) / 4;
     // records: how long each number has been where it should be
     const run = (k, yes) => { s.streaks[k] = yes ? (s.streaks[k] || 0) + 1 : 0; return s.streaks[k]; };
     const infl = run('inflation', is('inflationYoY')), jobs = run('jobs', r.unemployment <= r.nairu + 0.4);
-    const sweet = run('sweet', is('inflationYoY') && r.unemployment <= r.nairu + 0.4 && r.growth4 >= r.trend - 0.3);
+    const sweet = run('sweet', is('inflationYoY') && r.unemployment <= r.nairu + 0.4 && (landOf(s) ? is('growth4') : r.growth4 >= r.trend - 0.3));
     const award = (id, yes, title, text, points = 15) => {
       if (!yes || s.awards[id]) return;
       s.awards[id] = 'Q' + s.q + ' ' + s.year; s.legacy += points;
@@ -809,7 +831,7 @@
     if (s.quarter >= 2) {
       award('sweet', sweet >= 1, 'The sweet spot', `Prices, jobs and growth are all on target in the same quarter: inflation ${round(r.inflationYoY, 1)}%, unemployment ${round(r.unemployment, 1)}%, growth ${round(r.growth4, 1)}%. Most Treasurers never see it.`);
       award('sweet4', sweet >= 4, 'A golden year', 'Four quarters in a row with prices, jobs and growth on target. Other countries are sending people to take notes.', 40);
-      award('infl8', infl >= 8, 'Two years of steady prices', 'Inflation has sat inside 2 to 3% for eight straight quarters. Economists call it boring. They mean it kindly.', 25);
+      award('infl8', infl >= 8, 'Two years of steady prices', `Inflation has sat inside ${s.target - s.band} to ${s.target + s.band}% for eight straight quarters. Economists call it boring. They mean it kindly.`, 25);
       award('jobs8', jobs >= 8, 'Full employment, two years running', 'Anyone who wants a job can find one.', 25);
       award('surplus', s.quarter >= 4 && r.deficit < 0, 'Back in black', 'The budget is in surplus. There are commemorative mugs.');
       award('wages10', r.realWage >= 110 * (s.startRealWage || 100) / 100, 'A real pay rise', 'The average wage now buys 10% more than when you took the job.', 25);
@@ -818,34 +840,36 @@
       award('top3', place <= 3, 'Top three in the world', 'Only two countries on earth offer a better life.', 50);
       award('first', place === 1, 'Best country in the world', 'Number one for human development. Nobody lives longer, learns more and earns more.', 100);
       award('fair5', rankOf(s, r, 'fair') <= 5, 'Shared by everyone', 'Adjusted for inequality, your country is in the world\'s top five.', 40);
-      award('climate', r.year >= 2030 && is('emissionsMt'), 'Climate target met', 'Emissions are on the path to net zero.', 25);
+      award('climate', !landOf(s) && r.year >= 2030 && is('emissionsMt'), 'Climate target met', 'Emissions are on the path to net zero.', 25);
       award('all9', r.hits >= 9, 'Nine on target', 'Nine of your numbers are where they should be.', 25);
+      if (landOf(s)) landOf(s).awards(s, r, award);
     }
     if (s.q === 4) review(s);
   }
 
   // Each December the year's numbers are marked: 0 missed, 0.5 close, 1 met, 2 outstanding.
+  const AIMS = { hdi: [0.0003, 0.00115, 0.0024], growth: [1.2, 2.45, 3.2], wages: [0.2, 0.95, 1.9], growthWord: '2.5% or more', wageWord: '+1%', hdiWord: '+0.0012 or more' };
   function review(s) {
     const h = s.history, yr = h.slice(1).filter(r => r.year === s.year);
     if (!yr.length) return;
     const last = yr[yr.length - 1], before = h[h.length - 1 - yr.length], avg = k => yr.reduce((a, r) => a + r[k], 0) / yr.length;
     const infl = avg('inflationYoY'), jobs = avg('unemployment'), full = avg('nairu'), grow = avg('gdpGrowth');
     const pay = (last.realWage / before.realWage - 1) * 100, def = avg('deficit'), slump = avg('gap') < -2;
-    const lo = s.target - 0.5, hi = s.target + 0.5, inBand = x => x >= lo - 0.05 && x <= hi + 0.05;
+    const lo = s.target - s.band, hi = s.target + s.band, A = landOf(s) ? landOf(s).aims : AIMS, inBand = x => x >= lo - 0.05 && x <= hi + 0.05;
     const full0 = h[0].nairu;   // outstanding means better than the country could manage when you arrived
     const gain = last.hdi - before.hdi, place = rankOf(s, last), was = rankOf(s, before), owed = last.nfl - before.nfl;
     const strong = target(s, 'cab', last).status === 'ok';
     const marks = [
-      { key: 'hdi', label: 'Human development', weight: 2, got: (gain >= 0 ? '+' : '−') + Math.abs(gain).toFixed(4), aim: '+0.0012 or more',
-        mark: gain >= 0.0024 || (place <= was - 2 && gain > 0.001) ? 2 : gain >= 0.00115 ? 1 : gain >= 0.0003 ? 0.5 : 0 },
+      { key: 'hdi', label: 'Human development', weight: 2, got: (gain >= 0 ? '+' : '−') + Math.abs(gain).toFixed(4), aim: A.hdiWord,
+        mark: gain >= A.hdi[2] || (place <= was - 2 && gain > A.hdi[1] * 0.87) ? 2 : gain >= A.hdi[1] ? 1 : gain >= A.hdi[0] ? 0.5 : 0 },
       { key: 'jobs', label: 'Unemployment', got: round(jobs, 1) + '%', aim: `${round(full, 1)}% or so`,
-        mark: jobs > full + 1 ? 0 : jobs > full + 0.5 ? 0.5 : infl > hi + 0.5 ? 0.5 : jobs <= full0 - 0.3 && inBand(infl) ? 2 : 1 },
+        mark: jobs > full + 1 ? 0 : jobs > full + 0.5 ? 0.5 : infl > hi + s.band ? 0.5 : jobs <= full0 - 0.3 && inBand(infl) ? 2 : 1 },
       { key: 'prices', label: 'Inflation', got: round(infl, 1) + '%', aim: `${lo} to ${hi}%`,
-        mark: yr.every(r => inBand(r.inflationYoY)) ? 2 : inBand(infl) ? 1 : infl > lo - 1 && infl < hi + 1 ? 0.5 : 0 },
-      { key: 'growth', label: 'Growth', got: round(grow, 1) + '%', aim: '2.5% or more',
-        mark: grow >= 3.2 && infl <= hi + 0.5 ? 2 : grow >= 2.45 ? 1 : grow >= 1.2 ? 0.5 : 0 },
-      { key: 'wages', label: 'Real wages', got: (pay > 0 ? '+' : '') + round(pay, 1) + '%', aim: '+1%',
-        mark: pay >= 1.9 ? 2 : pay >= 0.95 ? 1 : pay >= 0.2 ? 0.5 : 0 },
+        mark: yr.every(r => inBand(r.inflationYoY)) ? 2 : inBand(infl) ? 1 : infl > lo - 2 * s.band && infl < hi + 2 * s.band ? 0.5 : 0 },
+      { key: 'growth', label: 'Growth', got: round(grow, 1) + '%', aim: A.growthWord,
+        mark: grow >= A.growth[2] && infl <= hi + s.band ? 2 : grow >= A.growth[1] ? 1 : grow >= A.growth[0] ? 0.5 : 0 },
+      { key: 'wages', label: 'Real wages', got: (pay > 0 ? '+' : '') + round(pay, 1) + '%', aim: A.wageWord,
+        mark: pay >= A.wages[2] ? 2 : pay >= A.wages[1] ? 1 : pay >= A.wages[0] ? 0.5 : 0 },
       { key: 'external', label: 'External stability', got: `${last.rating}, foreign debt ${owed > 0 ? '+' : '−'}${round(Math.abs(owed), 1)}`, aim: 'foreign debt steady',
         mark: strong && owed <= -1.5 && last.rating === 'AAA' ? 2 : strong && owed <= 0.5 ? 1 : owed <= 2 ? 0.5 : 0 },
       { key: 'budget', label: 'Budget', got: def > 0 ? round(def, 1) + '% deficit' : round(-def, 1) + '% surplus', aim: slump ? 'support jobs' : 'under 3% deficit',
@@ -860,12 +884,12 @@
     if (idle) months = Math.max(0, months - 0.4);
     months = round(months, 1);
     const grade = months >= 4.8 ? 'A+' : months >= 3.9 ? 'A' : months >= 2.9 ? 'B' : months >= 2 ? 'C' : months >= 1.2 ? 'D' : 'F';
-    const bonus = Math.round(SALARY / 12 * months / 100) * 100;
+    const unit = landOf(s) ? landOf(s).payUnit : 100, bonus = Math.round(salaryOf(s) / 12 * months / unit) * unit;
     s.purse += bonus; s.legacy += Math.round(months * 10);
     const table = standings(s, last), then = standings(s, before);
     const overtook = then.filter(x => x.rank < was && table.find(y => y.name === x.name).rank > place).map(x => x.name);
     const passed = then.filter(x => x.rank > was && table.find(y => y.name === x.name).rank < place).map(x => x.name);
-    if (s.regime === 'democracy') {
+    if (judged(s)) {
       if (months < 2) { s.strikes++; s.warned = true; } else if (months >= 2.9 && s.strikes > 0) { s.strikes--; s.bulletins.push({ kind: 'kept', title: 'Warning withdrawn', text: s.strikes ? `The economists liked this year. ${s.strikes} of 3 warnings left on your file.` : 'The economists liked this year. Your file is clean.' }); }
     }
     s.reviews.push({ strikes: s.strikes, year: s.year, place, was, passed, overtook, marks, months, grade, bonus, brave, idle, approval: round(last.approval, 0), purse: s.purse, legacy: s.legacy, seen: false });
@@ -879,27 +903,30 @@
 
   // ---------- what voters are worried about ----------
   const WORRIES = {
-    inflation: { name: 'the cost of living', now: r => r.inflationYoY, bad: r => (r.inflationYoY - 3.2) * 1.2, goal: r => round(Math.max(3, r.inflationYoY - 1.5), 1), say: v => `inflation at ${round(v, 1)}% or lower` },
+    inflation: { name: 'the cost of living', now: r => r.inflationYoY, bad: (r, s) => (r.inflationYoY - s.target - s.band - 0.2) * (landOf(s) ? 0.8 : 1.2), goal: (r, s) => round(Math.max(s.target + s.band, r.inflationYoY - 1.5), 1), say: v => `inflation at ${round(v, 1)}% or lower` },
     jobs: { name: 'finding work', now: r => r.unemployment, bad: r => (r.unemployment - r.nairu - 0.6) * 1.6, goal: r => round(Math.max(r.nairu + 0.4, r.unemployment - 0.8), 1), say: v => `unemployment at ${round(v, 1)}% or lower` },
     housing: { name: 'house prices and rent', now: r => r.homes, bad: r => (r.homes - 107) / 13, goal: r => r.homes * 1.01, say: () => 'home prices rising no faster than wages' },
     debt: { name: 'government debt', now: r => r.debt, bad: r => (r.debt - r.debtLimit + 4) / 6, goal: r => Math.round(r.debt), say: v => `debt at ${Math.round(v)}% of GDP or lower` },
+    queues: { name: 'queueing', now: r => r.queues, bad: r => (r.queues - 24) / 9, goal: r => Math.round(Math.max(20, r.queues - 6)), say: v => `queues at ${Math.round(v)} minutes or less` },
     climate: { name: 'climate change', now: r => r.emissionsMt, bad: (r, s) => (r.emissionsMt / Math.max(40, target(s, 'emissionsMt', r).hi) - 1.1) * 1.5, goal: r => Math.round(r.emissionsMt * 0.99), say: v => `emissions at ${v} Mt or lower` }
   };
+  const AUS_WORRIES = ['inflation', 'jobs', 'housing', 'debt', 'climate'];
   // Each January, if something is bothering people, a poll lands on your desk.
   function poll(s) {
-    if (s.q !== 1 || s.regime !== 'democracy' || s.quarter < 4 || s.pledge) return false;
-    if (s.scripted.some(e => !e.done && e.year === s.year && e.q === s.q)) return false;
+    if (s.q !== 1 || !judged(s) || s.quarter < 4 || s.pledge) return false;
+    if (s.scripted.some(e => isDue(s, e))) return false;
     const r = s.history[s.history.length - 1];
-    const ranked = Object.keys(WORRIES).map(k => [k, WORRIES[k].bad(r, s) - (s.lastWorry === k ? 1.2 : 0)]).sort((a, b) => b[1] - a[1]);
+    const ranked = (landOf(s) ? landOf(s).worries : AUS_WORRIES).map(k => [k, WORRIES[k].bad(r, s) - (s.lastWorry === k ? 1.2 : 0)]).sort((a, b) => b[1] - a[1]);
     const [kind, heat] = ranked[0];
     if (heat < (s.year - s.lastPoll < 2 ? 1 : 0.12)) return false;   // most years, one poll is enough
     s.lastPoll = s.year;
-    const w = WORRIES[kind], goal = w.goal(r);
+    const w = WORRIES[kind], goal = w.goal(r, s);
     s.lastWorry = kind;
     s.offer = { kind, goal, from: w.now(r) };
     const share = Math.round(clamp(34 + heat * 9, 34, 71));
     s.pending = { id: 'poll', title: `Voters worry about ${w.name}`,
-      text: `${share}% of ${s.name === 'Australia' ? 'Australians' : 'people'} in the January poll say ${w.name} ${kind === 'housing' ? 'are' : 'is'} what they are most concerned about. The Prime Minister wants to know what you'll do.`,
+      ...(landOf(s) ? landOf(s).letters(w, share) : {}),
+      ...(landOf(s) ? {} : { text: `${share}% of ${s.name === 'Australia' ? 'Australians' : 'people'} in the January poll say ${w.name} ${kind === 'housing' ? 'are' : 'is'} what they are most concerned about. The Prime Minister wants to know what you'll do.` }),
       choices: [{ label: 'Promise to fix it this year', hint: `Goal: ${w.say(goal)} by December. Approval up if you do, down if you don't` },
         { label: 'Say you\'ll do your best', hint: 'A smaller lift if it gets fixed, nothing lost if not' }] };
     return true;
@@ -924,7 +951,8 @@
   const TARGETS = ['hdi', 'unemployment', 'inflationYoY', 'growth4', 'supply', 'cash', 'usd', 'cab', 'debt', 'realWage', 'gini', 'emissionsMt'];
 
   // The cash rate is the Reserve Bank's job, so it only counts once you have taken it over.
-  const scored = s => s.cbIndependent ? TARGETS.filter(k => k !== 'cash') : TARGETS;
+  const targetsOf = s => landOf(s) ? landOf(s).targets : TARGETS;
+  const scored = s => s.cbIndependent ? targetsOf(s).filter(k => k !== 'cash') : targetsOf(s);
 
   // Human Development Index, the UN's own formula: the geometric mean of
   // health, education and income, each scaled between fixed goalposts.
@@ -960,7 +988,8 @@
   // the table for one quarter, best first. kind: 'hdi' or 'fair'
   function standings(s, row, kind) {
     row = row || s.history[s.history.length - 1]; kind = kind || 'hdi';
-    const all = WORLD.map(c => ({ name: c[0], v: rivalHdi(c, row.t) * (kind === 'fair' ? c[4] / c[2] : 1) }));
+    const L = landOf(s), all = L ? L.WORLD.map(c => ({ name: c[0], v: L.rival(c, row.t) * (kind === 'fair' ? c[4] : 1) }))
+      : WORLD.map(c => ({ name: c[0], v: rivalHdi(c, row.t) * (kind === 'fair' ? c[4] / c[2] : 1) }));
     all.push({ name: s.name, v: row[kind], you: true });
     all.sort((a, b) => b.v - a.v);
     all.forEach((x, i) => { x.rank = i + 1; });
@@ -972,6 +1001,7 @@
   function worldShares(s) {
     const size = s.potential / 100 * (1 + s.gap / 100), rest = s.worldIndex / 100, fx0 = (s.history[0] || s).fx, dollar = s.fxSlow / fx0;
     const nfl0 = s.home ? s.home.nfl : s.nfl;
+    if (landOf(s)) { const v = landOf(s).shares(s, size, rest); for (const k in v) v[k] = round(v[k], 3); return v; }
     return {
       gdpShare: round(s.gdpShare * size / rest * Math.sqrt(dollar), 3),
       exportShare: round(s.exportShare * Math.pow(size, 0.8) / rest * (1 + 0.025 * (s.tradeBal - s.startTrade)) * Math.pow(s.tot / 100, 0.4) * Math.pow(dollar, -0.2) * (1 - 0.012 * (s.tariff - s.home.tariff)), 3),
@@ -1015,9 +1045,11 @@
   function target(s, key, row) {
     row = row || s.history[s.history.length - 1];
     let lo = null, hi = null, value = row[key];
+    const L = landOf(s), own = L && L.target(s, key, row, row.t - s.history[0].t);
+    if (own) { lo = own.lo ?? null; hi = own.hi ?? null; if (own.value != null) value = own.value; return { lo, hi, value, status: !ok(value) ? 'ok' : lo != null && value < lo ? 'low' : hi != null && value > hi ? 'high' : 'ok' }; }
     if (key === 'hdi') lo = Math.min(0.99, s.history[0].hdi + s.hdiPace * (row.t - s.history[0].t)) - 0.0005;
     else if (key === 'unemployment') { lo = row.nairu - 0.6; hi = row.nairu + 0.4; }
-    else if (key === 'inflationYoY') { lo = s.target - 0.5; hi = s.target + 0.5; }
+    else if (key === 'inflationYoY') { lo = s.target - s.band; hi = s.target + s.band; }
     else if (key === 'growth4') {       // fast growth is only a worry once the economy has run out of spare workers
       lo = row.trend - 0.6; hi = ok(row.gap) && row.gap < 1 ? null : row.trend + 1;
     }
@@ -1058,14 +1090,16 @@
     if (e.pc) s.approval = clamp(s.approval + e.pc * 1.5, 5, 90);
   }
 
+  // history that got pushed aside by a warning or a poll still happens, a quarter late
+  const isDue = (s, e) => !e.done && (e.year < s.year || (e.year === s.year && e.q <= s.q)) && e.year * 4 + e.q > s.year * 4 + s.q - 4;
   function drawEvent(s) {
     const R = rng(0); R.state = s.rngState;
     // scripted history first (it happens whatever you do)
-    const due = s.scripted.find(e => !e.done && e.year === s.year && e.q === s.q);
+    const due = s.scripted.find(e => isDue(s, e));
     let ev = due ? EVENTS_BY_ID[due.id] : null;
     if (due) due.done = true;
     if (!ev && R.next() < 0.68 || (s.quiet || 0) >= 2) {
-      const pool = EVENTS.filter(e => (s.decks.includes(e.deck) || (e.deck === 'news' && s.regime === 'democracy')) && !e.scriptedOnly
+      const pool = EVENTS.filter(e => (s.decks.includes(e.deck) || (e.deck === 'news' && !s.land && s.regime === 'democracy')) && !e.scriptedOnly
         && (!e.once || !s.eventsSeen[e.id]) && (!e.when || e.when(s))
         && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until));
       // events you have seen get rarer, so the same headline doesn't keep coming back
@@ -1080,7 +1114,7 @@
   // One small headline a quarter for the ticker. They repeat only when the pile runs out.
   function wire(s) {
     const R = rng(0); R.state = s.rngState;
-    const open = News.WIRE.filter(w => s.year >= w.from), least = Math.min(...open.map(w => s.wireSeen[w.id] || 0)), pool = open.filter(w => (s.wireSeen[w.id] || 0) === least);
+    const open = (landOf(s) || News).WIRE.filter(w => s.year >= w.from && !(w.until < s.year)), least = Math.min(...open.map(w => s.wireSeen[w.id] || 0)), pool = open.filter(w => (s.wireSeen[w.id] || 0) === least);
     const w = pool[Math.floor(R.next() * pool.length)];
     s.rngState = R.state; if (!w) return;
     s.wireSeen[w.id] = least + 1; s.wire = { text: w.text, tag: w.tag };
@@ -1508,6 +1542,7 @@
       effects: { approval: -3, add: { unrest: 4 } } }
   ];
   EVENTS.push(...News.EVENTS);
+  for (const k in LANDS) EVENTS.push(...LANDS[k].EVENTS);
   const EVENTS_BY_ID = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 
   // ---------- ending, scoring ----------
@@ -1518,37 +1553,38 @@
     let id = s.falling || null; s.falling = null;
     if (!id && s.warned) id = 'panel' + Math.min(3, s.strikes);
     s.warned = false;
-    if (!id || !EVENTS_BY_ID[id]) return false;
+    if (!id || !EVENTS_BY_ID[local(s, id)]) return false;
     if (id === 'newgov') { s.legacy = Math.max(0, s.legacy - 10); s.patience = 0; s.approval = 46; s.unrest = Math.max(0, s.unrest - 15); for (const k in s.camps) s.camps[k] += 0.3 * (52 - s.camps[k]); }
-    raise(s, EVENTS_BY_ID[id]); return true;
+    raise(s, EVENTS_BY_ID[local(s, id)]); return true;
   }
 
   function checkEnd(s) {
-    if (s.regime === 'democracy') {      // disasters don't end the game on their own: they cost you a warning, and you have to live through them
+    const L = landOf(s);
+    if (judged(s)) {      // disasters don't end the game on their own: they cost you a warning, and you have to live through them
       const since = k => s.falls[k] == null ? 99 : s.quarter - s.falls[k];
       const hit = s.inflation > 50 && since('newmoney') > 8 ? 'newmoney' : s.debt > 140 && s.debtRate > 9 && since('imf') > 12 ? 'imf' : s.unrest >= 99 && since('uprising') > 6 ? 'uprising' : null;
       if (hit) { s.falls[hit] = s.quarter; s.falling = hit; s.strikes++; }
-      if (s.strikes >= OUT) return end(s, 'Dismissed', 'The panel of economists voted seven to nil. They brought charts.');
+      if (s.strikes >= OUT) return end(s, 'Dismissed', L ? L.dismissed : 'The panel of economists voted seven to nil. They brought charts.');
     }
-    if (s.regime !== 'democracy' && s.inflation > 50) return end(s, 'Hyperinflation', 'Prices doubled in a year. Your government fell.');
-    if (s.regime !== 'democracy' && s.unrest >= 100) return end(s, 'Uprising', 'Mass protests forced you out.');
-    if (s.regime !== 'democracy' && s.debt > 140 && s.debtRate > 9) {
+    if (!judged(s) && s.inflation > 50) return end(s, 'Hyperinflation', 'Prices doubled in a year. Your government fell.');
+    if (!judged(s) && s.unrest >= 100) return end(s, 'Uprising', 'Mass protests forced you out.');
+    if (!judged(s) && s.debt > 140 && s.debtRate > 9) {
       s.flags.default = true;
       return end(s, 'Default', 'Lenders stopped rolling over your debt. The IMF is in charge now.');
     }
-    if (s.regime === 'democracy' && ((s.year === s.nextElection && s.q === 2) || s.snap)) {
+    if (judged(s) && ((s.year === s.nextElection && s.q === (L ? L.electionQ : 2)) || s.snap)) {
       s.snap = false;
       const R = rng(0); R.state = s.rngState;
-      const tpp = 50 + (s.approval - 45) * 0.45 + 1.5 * gauss(R);
+      const tpp = (L ? L.vote(s) : 50 + (s.approval - 45) * 0.45) + 1.5 * gauss(R);
       s.rngState = R.state;
       s.lastElection = { year: s.year, tpp: round(tpp, 1), won: tpp >= 50 };
-      s.log.push(note(s, `Election: you got ${round(tpp, 1)}% of the two-party vote. ${tpp >= 50 ? 'Re-elected.' : 'The government is out. You stay.'}`));
+      s.log.push(note(s, L ? L.voted(round(tpp, 1)) : `Election: you got ${round(tpp, 1)}% of the two-party vote. ${tpp >= 50 ? 'Re-elected.' : 'The government is out. You stay.'}`));
       s.nextElection = s.year + s.termYears;
       if (tpp < 50) { s.falling = s.falling || 'newgov'; s.termsWon = 0; s.govsLost = (s.govsLost || 0) + 1; return; }
       s.termsWon = (s.termsWon || 0) + 1;
       s.politicalCapital = clamp(s.politicalCapital + 3, 0, 10); // fresh mandate
     }
-    if (s.regime === 'one-party' && s.approval < 18 && s.unrest > 70)
+    if (!judged(s) && s.regime === 'one-party' && s.approval < 18 && s.unrest > 70)
       return end(s, 'Removed by the Party', 'The Politburo replaced you.');
   }
   function end(s, title, text) { s.gameOver = { title, text, score: round(score(s), 1) }; }
@@ -1684,5 +1720,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, hdi, target, TARGETS, scored, whatMoves, decide, jobSafety, BILL_CAMPS, voters, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, scored, whatMoves, decide, jobSafety, BILL_CAMPS, voters, rank, SALARY, salaryOf, dialOf, targetsOf, backing, judged, landOf, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
 });

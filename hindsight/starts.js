@@ -2,9 +2,9 @@
    public sources (ABS, RBA, Treasury budget papers), rounded for play.
    ghost: what really happened, drawn as a faint line ("you vs history"). */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.HindsightStarts = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./china.js'));
+  else root.HindsightStarts = factory(root.HindsightChina);
+})(typeof self !== 'undefined' ? self : this, function (China) {
   'use strict';
 
   const STARTS = [
@@ -62,7 +62,8 @@
         carbonIntensity: 1, renewables: 42, emissionsMt: 430, lifeExp: 84.3, meanSchool: 13.05, expSchool: 20.6, gni: 59000, giniStart: 0.33, approval: 46, unrest: 16, politicalCapital: 4
       },
       scripted: []
-    }
+    },
+    China.START
   ];
 
   return { STARTS };

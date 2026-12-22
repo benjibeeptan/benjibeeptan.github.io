@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const H = window.Hindsight, Face = window.HindsightFace, STARTS = window.HindsightStarts.STARTS;
+  const LANDS = window.HindsightLands || {};
+  let land = null;      // the words, papers and pictures of the country on screen. Null means Australia
   const SAVE_KEY = 'hindsight-v1';
   const $ = id => document.getElementById(id);
   const el = (tag, attrs = {}, ...kids) => {
@@ -19,12 +21,40 @@
   const qName = (y, q) => `Q${q} ${y}`;
 
   let g = null;        // the game state
+
+  // ---------- the country's own words ----------
+  // Most text is shared. While another country is on screen, its dictionary swaps the words that would be wrong there,
+  // as they are written, and puts the originals back when you leave.
+  const WORDED = ['game', 'creator', 'career'], NAMES = ['title', 'aria-label', 'placeholder'], was = new Map();
+  const skip = n => n.nodeType === 3 && n.parentElement && n.parentElement.closest('[data-as-is]');
+  function word(n) {
+    if (!land || skip(n)) return;
+    const t = n.nodeValue, s = t && land.tr(t); if (t && s !== t) { was.set(n, [t, s]); n.nodeValue = s; }
+  }
+  function wordTree(root) {
+    if (root.nodeType === 3) return word(root);
+    if (root.nodeType !== 1) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) word(w.currentNode);
+    [root, ...root.querySelectorAll('[title],[aria-label],[placeholder]')].forEach(e => NAMES.forEach(a => { const t = e.getAttribute(a), s = t && land.tr(t); if (t && s !== t) { const o = was.get(e) || {}; o[a] = [t, s]; was.set(e, o); e.setAttribute(a, s); } }));
+  }
+  const watcher = new MutationObserver(list => { if (land) list.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(wordTree); else if (m.type === 'attributes') wordTree(m.target); else word(m.target); }); });
+  function setLand(id) {
+    const next = LANDS[id] || null; if (next === land) return;
+    watcher.disconnect();
+    was.forEach((o, n) => { if (Array.isArray(o)) { if (n.nodeValue === o[1]) n.nodeValue = o[0]; } else for (const a in o) if (n.getAttribute(a) === o[a][1]) n.setAttribute(a, o[a][0]); }); was.clear();
+    land = next; document.body.dataset.land = land ? id : '';
+    if (!land) return;
+    WORDED.forEach(k => { wordTree($(k)); watcher.observe($(k), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: NAMES }); });
+  }
+  const landIdOf = start => (STARTS.find(x => x.id === start) || {}).land || '';
+  const inWords = (start, t) => { const L = LANDS[landIdOf(start)]; return L ? L.tr(t) : t; };
+  const campName = k => land ? land.camps[k] : { unions: 'Unions', business: 'Business', treasury: 'Treasury' }[k];
   let draft = {};      // dial moves not yet locked in
   let lastApproval = null;
 
   // ---------- start screen ----------
   function showStart() {
-    $('game').hidden = true; $('start').hidden = false;
+    setLand(''); $('game').hidden = true; $('start').hidden = false;
     document.title = 'Hindsight: run a country\'s economy to 2040';
     const list = $('startList'); list.textContent = '';
     STARTS.forEach(st => {
@@ -50,7 +80,7 @@
     const st = STARTS.find(x => x.id === r.start), who = nameOf(r), pic = el('canvas', { class: 'mug-shot' }); Face.draw(pic, r.you && r.you.look);
     return el('div', { class: 'filecard' + (r.how ? ' closed' : '') },
       el('button', { class: 'fileopen', type: 'button', title: word, 'aria-label': `${word}: ${who}`, onclick: () => { Sound.play('paper'); open(); } }, pic,
-        el('span', { class: 'fileinfo' }, el('b', { text: who }), el('span', { text: `${H.rank(r.legacy).title} · ${r.legacy}` }),
+        el('span', { class: 'fileinfo' }, el('b', { text: who }), el('span', { text: `${inWords(r.start, H.rank(r.legacy).title)} · ${r.legacy}` }),
           el('small', { text: `${st ? st.title : 'Old file'} · ${r.how ? (HOW[r.how] || 'gone') + ' in' : 'now in'} ${qName(r.year, r.q)}` })),
         el('em', { class: 'filestamp', text: r.how ? 'Closed' : 'Ongoing' })),
       binButton('Delete', `Delete ${who}'s file`, bin));
@@ -75,18 +105,21 @@
 
   // ---------- your Treasurer ----------
   const nameOf = r => (r.you && r.you.name) || 'A Treasurer with no name';
-  const surname = () => { const n = g && g.you && g.you.name && g.you.name.trim().split(/\s+/).pop(); return n && n.length <= 14 ? n : null; };
+  const surname = () => { const f = g && g.you && g.you.name, n = f && (land && land.names.includes(f) ? f.split(' ')[0] : f.trim().split(/\s+/).pop()); return n && n.length <= 14 ? n : null; };
   const named = t => surname() ? t.replace(/\b([Tt]he )?Treasurer\b(?!\s+(in the world|of the))/, surname()) : t;      // the papers use your name, once a headline
   const drawYou = () => { Face.draw($('youPic'), g.you && g.you.look); $('youName').textContent = g.you ? g.you.name : 'You'; };
   const SUGGEST = ['Penny Surplus', 'Cash Ledgerwood', 'Wilma Banks', 'Bill Passmore', 'Iris Levy', 'Grant Funding', 'Rhoda Budget', 'Max Bonds', 'Dolly Float', 'Frank Audit', 'Anita Loan', 'Norm Deviation'];
   let form = null;      // { start | game | edit, look, idea }
   function signUp(o) {
     const had = o.game && o.game.you, st = STARTS.find(x => x.id === (o.start || o.game.startId));
-    form = { ...o, look: Face.fix(had ? had.look : Face.random()), idea: SUGGEST[Math.floor(Math.random() * SUGGEST.length)] };
+    setLand(landIdOf(o.start || o.game.startId));
+    const names = land ? land.names : SUGGEST;
+    form = { ...o, look: Face.fix(had ? had.look : dressed(Face.random())), idea: names[Math.floor(Math.random() * names.length)] };
     $('cvName').value = had ? had.name : ''; $('cvName').placeholder = form.idea; $('cvFor').textContent = st ? st.title : '';
     $('cvSign').textContent = o.edit ? 'Save changes' : 'Sign and start'; $('creator').hidden = false; $('start').inert = true;
     buildForm(); Sound.play('paper'); $('creator').scrollTop = 0; if (matchMedia('(hover: hover)').matches) $('cvName').focus({ preventScroll: true });
   }
+  const dressed = look => { if (land && land.suit) look.suit = Math.max(0, Face.PARTS.suit.names.indexOf(land.suit)); if (land && land.hair && !land.hair.includes(look.hairColour)) look.hairColour = land.hair[Math.floor(Math.random() * land.hair.length)]; return look; };
   function buildForm() {
     const box = $('cvParts'); box.textContent = '';
     for (const k in Face.PARTS) {
@@ -105,9 +138,9 @@
     drawForm();
   }
   function drawForm() { Face.draw($('cvPic'), form.look); $('cvEcho').textContent = $('cvName').value.trim() || form.idea; }
-  function closeForm() { $('creator').hidden = true; $('start').inert = false; form = null; }
+  function closeForm() { if ($('game').hidden) setLand(''); $('creator').hidden = true; $('start').inert = false; form = null; }
   $('cvName').addEventListener('input', drawForm);
-  $('cvRandom').addEventListener('click', () => { form.look = Face.random(); Sound.play('small'); buildForm(); });
+  $('cvRandom').addEventListener('click', () => { form.look = dressed(Face.random()); Sound.play('small'); buildForm(); });
   $('cvBack').addEventListener('click', closeForm);
   $('creator').addEventListener('submit', e => {
     e.preventDefault(); if (!form) return;
@@ -120,10 +153,11 @@
   function recordOf(s) {
     const h = s.history, a = h[0], z = h[h.length - 1];
     return { run: s.run, start: s.startId, how: s.gameOver ? s.gameOver.title : null, year: s.year, q: s.q, legacy: Math.round(s.legacy), you: s.you || null, country: s.name, years: Math.round((z.t - a.t) * 4) / 4, from: a.year + (a.q === 4 ? 1 : 0),
-      won: s.log.filter(l => /Re-elected/.test(l.text)).length, lost: s.govsLost || 0, riots: s.riots || 0, bills: Object.keys(s.flags).filter(k => k.startsWith('done_')).length, awards: Object.keys(s.awards || {}).length, purse: s.purse,
+      won: s.log.filter(l => /Re-elected|front row/.test(l.text)).length, lost: s.govsLost || 0, riots: s.riots || 0, bills: Object.keys(s.flags).filter(k => k.startsWith('done_')).length, awards: Object.keys(s.awards || {}).length, purse: s.purse,
       rank0: H.rankOf(s, a), rank1: H.rankOf(s, z), best: (s.reviews || []).reduce((m, r) => !m || r.months > m.months ? { grade: r.grade, year: r.year, months: r.months } : m, null), pay: Math.round((s.realWage / (s.startRealWage || 100) - 1) * 100), jobs: z.unemployment };
   }
   function showCareer(r) {
+    setLand(landIdOf(r.start));
     const k = H.rank(r.legacy), box = $('crStats'); box.textContent = '';
     Face.draw($('crPic'), r.you && r.you.look); $('crName').textContent = nameOf(r);
     $('crRole').textContent = `Treasurer of ${r.country || 'Australia'}${r.from ? ', ' + r.from + (r.how ? ' to ' + r.year : ' to now') : ''}`;
@@ -139,12 +173,14 @@
     $('career').hidden = false; $('crClose').focus({ preventScroll: true }); Sound.play('paper');
   }
   $('youBtn').addEventListener('click', () => showCareer(recordOf(g)));
-  $('crClose').addEventListener('click', () => { $('career').hidden = true; });
-  $('career').addEventListener('click', e => { if (e.target === $('career')) $('career').hidden = true; });
+  const closeCareer = () => { $('career').hidden = true; if ($('game').hidden) setLand(''); };
+  $('crClose').addEventListener('click', closeCareer);
+  $('career').addEventListener('click', e => { if (e.target === $('career')) closeCareer(); });
   $('crEdit').addEventListener('click', () => { $('career').hidden = true; signUp({ game: g, edit: true }); });
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('creator').hidden) closeForm(); else if (!$('career').hidden) $('career').hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('creator').hidden) closeForm(); else if (!$('career').hidden) closeCareer(); });
 
   function openGame() {
+    setLand(g.land);
     draft = {}; glassBroken = false; lastApproval = null; campsWas = {}; closeGuide();
     $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true; $('review').hidden = true; $('slips').textContent = '';
     Object.keys(shownVal).forEach(k => delete shownVal[k]);
@@ -246,7 +282,8 @@
     countUp(a, v => Math.round(v) + '%', shownVal._appr, g.approval); shownVal._appr = g.approval;
     a.className = lastApproval == null ? '' : g.approval > lastApproval + 0.5 ? 'up' : g.approval < lastApproval - 0.5 ? 'down' : '';
     renderPips();
-    if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = g.snap ? 'This quarter' : 'Q2 ' + g.nextElection; }
+    if (land) { $('electionLabel').textContent = land.election[0]; $('election').textContent = land.election[1](g); }
+    else if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = g.snap ? 'This quarter' : 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
     const place = H.rankOf(g, last);
     $('score').textContent = place + H.nth(place);
@@ -276,7 +313,7 @@
   }
 
   // ---------- how the country, and you, are doing ----------
-  const money = v => !v ? '$0' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'm' : '$' + Math.round(v / 1000) + 'k';
+  const money = v => land ? land.money(v) : !v ? '$0' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'm' : '$' + Math.round(v / 1000) + 'k';
   const place = n => n + H.nth(n);
 
   // the headline number: human development, its ingredients, and who is just ahead
@@ -296,7 +333,7 @@
     const num = el('span', {});
     countUp(num, v => v.toFixed(3), shownVal._hdi, row.hdi); shownVal._hdi = row.hdi;
     const change = row.hdi - start.hdi;
-    const parts = [
+    const parts = land ? land.hdiParts(g, row) : [
       ['Health', (g.lifeExp - 60) / 28, `${g.lifeExp.toFixed(1)} years`],
       ['Schooling', (g.meanSchool - 5) / 10, `${g.meanSchool.toFixed(1)} years`],
       ['Income', Math.log(g.gni / 10000) / Math.log(7.5), `$${Math.round(g.gni / 1000)}k a head`],
@@ -320,7 +357,7 @@
     const items = [
       ['Of world output', row.gdpShare.toFixed(2) + '%', arrow(row.gdpShare, s0.gdpShare, 0.005)],
       ['Of world exports', row.exportShare.toFixed(2) + '%', arrow(row.exportShare, s0.exportShare, 0.005)],
-      ['Of world wealth', row.wealthShare.toFixed(2) + '%', arrow(row.wealthShare, s0.wealthShare, 0.005)],
+      ...(land ? land.world(g, row, s0, arrow) : [['Of world wealth', row.wealthShare.toFixed(2) + '%', arrow(row.wealthShare, s0.wealthShare, 0.005)]]),
       ['Foreign debt', Math.round(row.nfl) + '% of GDP', arrow(-row.nfl, -s0.nfl, 0.5)],
       ['Credit rating', row.rating, '']
     ];
@@ -330,8 +367,8 @@
   // what you told voters you'd fix, with the score so far
   function renderPledge(row) {
     const p = g.pledge, box = $('pledge'); box.hidden = !p; if (!p) return;
-    const v = { inflation: row.inflationYoY, jobs: row.unemployment, housing: row.homes, debt: row.debt, climate: row.emissionsMt }[p.kind];
-    const ok = v <= p.goal + (p.kind === 'debt' || p.kind === 'climate' ? 0.49 : 0.05), say = { inflation: pct(v), jobs: pct(v), housing: 'homes ' + (v > p.from ? 'rising' : 'steady'), debt: Math.round(v) + '%', climate: Math.round(v) + ' Mt' }[p.kind];
+    const v = { inflation: row.inflationYoY, jobs: row.unemployment, housing: row.homes, debt: row.debt, climate: row.emissionsMt, queues: row.queues }[p.kind];
+    const ok = v <= p.goal + (p.kind === 'debt' || p.kind === 'climate' ? 0.49 : 0.05), say = { inflation: pct(v), jobs: pct(v), housing: 'homes ' + (v > p.from ? 'rising' : 'steady'), debt: Math.round(v) + '%', climate: Math.round(v) + ' Mt', queues: Math.round(v || 0) + ' minutes' }[p.kind];
     box.textContent = '';
     box.append(el('b', { text: p.bold ? 'You promised' : 'Voters want' }), el('p', { text: `${p.text[0].toUpperCase()}${p.text.slice(1)} by December ${p.year}.` }), el('p', { class: ok ? 'good' : 'bad', text: `Now: ${say}${ok ? ', on track' : ', not yet'}` }));
   }
@@ -342,15 +379,16 @@
     [3200000, 'globe', 'An antique globe'], [4800000, 'bust', 'A marble bust of yourself'], [7500000, 'goldphone', 'A gold telephone']
   ];
   function renderShelf() {
-    const box = $('shelf'), own = SHELF.filter(x => g.purse >= x[0]);
+    const box = $('shelf'), own = (land ? land.shelf : SHELF).filter(x => g.purse >= x[0]);
     if (g.shelf != null && own.length > g.shelf) { const n = own[own.length - 1]; g.bulletins.push({ kind: 'award', title: 'Bought with your bonus', text: `${n[2]} for the windowsill.` }); }
     g.shelf = own.length;
-    if (box.childElementCount === own.length) return;
+    const kind = land ? 'land' : 'home'; if (box.childElementCount === own.length && box.dataset.kind === kind) return; box.dataset.kind = kind;
     box.textContent = '';
     own.forEach(([, id, name]) => { const c = el('canvas', { width: 18, height: 20, title: name }); box.append(c); drawTrophy(id, c.getContext('2d')); });
   }
   function drawTrophy(id, c) {
     const P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    if (land) return land.trophy(id, P);
     if (id === 'fern') { P('#8a4b3a', 5, 14, 8, 6); P('#b5654c', 5, 14, 3, 6); P('#6e3a2c', 4, 13, 10, 2); [[8, 3, 2, 10], [4, 5, 2, 7], [12, 5, 2, 7], [2, 7, 2, 4], [14, 7, 2, 4], [6, 4, 2, 9], [10, 4, 2, 9]].forEach((r, i) => P(i % 2 ? '#4d6a3a' : '#7c9a50', ...r)); }
     if (id === 'radio') { P('#5a3620', 1, 7, 16, 13); P('#8a5a34', 2, 8, 14, 11); P('#d9b45a', 3, 10, 7, 7); P('#8a5a34', 3, 12, 7, 1); P('#8a5a34', 3, 14, 7, 1); P('#ebe2c8', 11, 10, 4, 3); P('#b23a2a', 13, 10, 1, 3); P('#231f1c', 11, 15, 2, 2); P('#231f1c', 14, 15, 2, 2); }
     if (id === 'clock') { P('#c9a04a', 3, 5, 12, 15); P('#f0d080', 3, 5, 3, 15); P('#8a6a2a', 13, 5, 2, 15); P('#c9a04a', 7, 2, 4, 3); P('#2a211b', 8, 3, 2, 1); P('#f3eee0', 5, 8, 8, 8); P('#231f1c', 9, 9, 1, 4); P('#231f1c', 9, 12, 3, 1); P('#8a6a2a', 2, 18, 14, 2); }
@@ -389,12 +427,12 @@
   };
   const MASTHEADS = ['The Daily Ledger', 'Morning Radio', 'The Evening Post-Mortem'];
   function press(box, marks, badAt, goodAt, most) {
-    const low = g.history[g.history.length - 1].inflationYoY < 2;
-    const bad = marks.filter(x => x.mark <= badAt).sort((a, b) => a.mark - b.mark).map(x => x.key === 'prices' && low ? 'Prices have stopped moving. So has everybody else.' : PRESS[x.key][0]);
-    const good = marks.filter(x => x.mark >= goodAt).sort((a, b) => b.mark - a.mark).map(x => PRESS[x.key][1]);
+    const low = g.history[g.history.length - 1].inflationYoY < g.target - g.band, PR = land ? land.press : PRESS, heads = land ? land.mastheads : MASTHEADS;
+    const bad = marks.filter(x => x.mark <= badAt).sort((a, b) => a.mark - b.mark).map(x => x.key === 'prices' && low ? land ? land.flat : 'Prices have stopped moving. So has everybody else.' : PR[x.key][0]);
+    const good = marks.filter(x => x.mark >= goodAt).sort((a, b) => b.mark - a.mark).map(x => PR[x.key][1]);
     const list = bad.slice(0, good.length ? most - 1 : most).concat(good.slice(0, bad.length ? 1 : most - 1));
     box.textContent = ''; box.hidden = !list.length;
-    list.forEach((t, i) => box.append(el('blockquote', {}, `\u201c${t}\u201d`, el('cite', { text: MASTHEADS[i % 3] }))));
+    list.forEach((t, i) => box.append(el('blockquote', {}, `\u201c${t}\u201d`, el('cite', { text: heads[i % 3] }))));
   }
   function reviewWords(r) {
     const m = Object.fromEntries(r.marks.map(x => [x.key, x])), top = r.marks.filter(x => x.mark === 2).map(x => x.key);
@@ -436,8 +474,8 @@
       x.you && r.place !== r.was ? el('em', { class: r.place < r.was ? 'good' : 'bad', text: r.place < r.was ? `up ${r.was - r.place}` : `down ${r.place - r.was}` }) : null, el('b', { text: x.v.toFixed(3) }))));
     const pay = $('rvPay'); pay.textContent = '';
     const line = (k, v, c) => { const dd = el('dd', { class: c || '' }); pay.append(el('div', {}, el('dt', { text: k }), dd)); return dd; };
-    line('Salary').textContent = '$' + H.SALARY.toLocaleString('en-AU');
-    const dol = v => '$' + (Math.round(v / 100) * 100).toLocaleString('en-AU');
+    const sign$ = land ? land.dollar : '$', unit = land ? land.unit : 100, dol = v => sign$ + (Math.round(v / unit) * unit).toLocaleString('en-AU');
+    line('Salary').textContent = dol(H.salaryOf(g));
     countUp(line(`Performance pay, ${r.months} month${r.months === 1 ? '' : 's'}`, '', 'good'), dol, 0, r.bonus);
     countUp(line('Your savings'), dol, r.purse - r.bonus, r.purse);
     press($('rvPress'), r.marks.map(x => ({ key: x.key, mark: x.mark, got: x.got })), r.months < 2.9 ? 0.5 : 0, 2, r.months < 2 ? 3 : 2);
@@ -461,9 +499,9 @@
   function keepBest() { try { const b = readBest(); if (g.legacy > 0 && (!b || g.legacy > b.legacy)) localStorage.setItem('hindsight-best', JSON.stringify({ legacy: g.legacy, purse: g.purse, start: g.startId })); } catch (e) {} }
 
   // ---------- what your decision did ----------
-  // Pops up over the street once you've chosen, one line at a time, then clears itself.
+  // A small slip in the corner of the window once you've chosen. It clears itself, or goes as soon as you stamp the next quarter.
   const FEED = {
-    unions: ['Unions'], business: ['Business'], treasury: ['Treasury'], legacy: ['Legacy'],
+    unions: ['Unions'], business: ['Business'], treasury: ['Treasury'], legacy: ['Legacy'], queues: ['Queues', v => sign(v, 0) + ' min'], poverty: ['Poverty', v => sign(v, 1) + ' pts'],
     deficit: ['Budget', v => sign(-v, Math.abs(v) < 0.095 ? 2 : 1) + '% of GDP'], approval: ['Approval', v => sign(v, 0)], unrest: ['Unrest', v => sign(v, 0)], unemployment: ['Unemployment', v => sign(v, 1) + ' pts'], inflationYoY: ['Inflation', v => sign(v, 1) + ' pts'],
     growth4: ['Growth', v => sign(v, 1) + ' pts'], realWage: ['Real wages', v => sign(v, 1) + '%'], debt: ['Government debt', v => sign(v, 1) + '% of GDP'], cab: ['Current account', v => sign(v, 1) + '% of GDP'], usd: ['The dollar', v => sign(v * 100, 1) + 'c'],
     homes: ['Home prices', v => sign(v, 1) + '%'], inequality: ['Inequality', v => sign(v, 1) + ' pts'], emissionsMt: ['Emissions', v => sign(v, 0) + ' Mt'], supply: ['Supply', v => sign(v, 1) + '%'], hdi: ['HDI', v => sign(v, 3)]
@@ -473,16 +511,18 @@
   function showFeed(title, note, list) {
     const box = $('feed'); clearTimeout(feedTimer); box.textContent = ''; box.classList.remove('going');
     box.append(el('p', { class: 'feedhead' }, el('b', { text: title }), note ? el('span', { text: note }) : null));
-    list.forEach((x, i) => {
-      const [name, say] = FEED[x.key], v = say ? say(x.d) : sign(x.d, 0);
-      box.append(el('p', { class: 'feedrow ' + (x.good == null ? '' : x.good ? 'good' : 'bad'), style: `--i:${i}` }, name + ' ', el('b', { text: v }), x.later ? el('small', { text: 'in a few years' }) : null));
-      if (i < 8) setTimeout(() => Sound.play('key'), 160 + i * 130);
+    // who it pleased goes on one line, then a line for each number
+    const camps = list.filter(x => x.kind === 'camp'), rows = list.filter(x => x.kind !== 'camp');
+    if (camps.length) box.append(el('p', { class: 'feedrow camps', style: '--i:0' }, ...camps.map(x => el('span', { class: x.good ? 'good' : 'bad' }, campName(x.key) + ' ', el('b', { text: sign(x.d, 0) })))));
+    rows.forEach((x, i) => {
+      let [name, say] = FEED[x.key], v = say ? say(x.d) : sign(x.d, 0);
+      if (land && x.key === 'usd') { name = 'The yuan'; v = sign(x.d / g.usd * 100, 0) + '%'; }
+      box.append(el('p', { class: 'feedrow ' + (x.good == null ? '' : x.good ? 'good' : 'bad'), style: `--i:${i + 1}` }, name + ' ', el('b', { text: v }), x.later ? el('small', { text: 'in a few years' }) : null));
+      if (i < 3) setTimeout(() => Sound.play('key'), 160 + i * 130);
     });
     if (!list.length) box.append(el('p', { class: 'feedrow', style: '--i:0' }, 'Nothing much changes'));
-    const w = $('window').getBoundingClientRect(), roomy = window.innerWidth > 760;      // over the street on a big screen, at the top of a phone
-    box.style.left = (roomy ? w.left + w.width / 2 : window.innerWidth / 2) + 'px'; box.style.top = (roomy ? Math.max(12, w.top + 48) : 10) + 'px';
     const clear = () => { box.classList.add('going'); feedTimer = setTimeout(() => { box.textContent = ''; box.classList.remove('going'); }, 500); };
-    feedTimer = setTimeout(clear, 5200 + list.length * 450);
+    feedTimer = setTimeout(clear, 6000 + list.length * 450);
   }
   $('feed').addEventListener('click', () => { clearTimeout(feedTimer); $('feed').textContent = ''; });
 
@@ -501,9 +541,9 @@
       ev.choices.forEach((c, i) => box.append(el('button', { onclick: () => { const did = H.decide(g, s => H.choose(s, i)); save(); render(); showFeed(c.label, ev.id === 'poll' ? null : c.hint, did); } },
         c.label, ev.id === 'poll' && c.hint ? el('small', { text: c.hint }) : null)));      // only a promise to voters states its terms: everything else is a judgement call
       const burning = H.EVENTS.find(e => e.id === ev.id && e.step);
-      const kin = H.EVENTS.find(e => e.id === ev.id), paper = !!kin && (kin.paper || kin.deck === 'news');
+      const kin = H.EVENTS.find(e => e.id === ev.id), paper = !!kin && (kin.paper || kin.deck.endsWith('news'));
       $('event').classList.toggle('crisis', !!burning && !paper); $('event').classList.toggle('newsprint', paper);
-      $('eventFrom').textContent = paper ? 'The Daily Ledger' : 'Telegram'; $('eventUrgent').textContent = paper ? 'late edition' : 'urgent';
+      $('eventFrom').textContent = paper ? 'The Daily Ledger' : 'Telegram'; $('eventUrgent').textContent = kin && kin.sober ? '' : paper ? ' · late edition' : ' · urgent';
     }
     $('summary').textContent = summary(last);
     const adv = $('advisers'); adv.textContent = '';
@@ -522,14 +562,15 @@
   function summary(h) {
     if (g.quarter === 0) return 'Nothing has happened yet. Read the briefing, set your levers and stamp your orders.';
     const grow = h.gdpGrowth;
-    const growth = Math.abs(grow) < 0.05 ? 'The economy stood still.' : grow < 0 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > 4 ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
+    const growth = Math.abs(grow) < 0.05 ? 'The economy stood still.' : grow < 0 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > (land ? 11 : 4) ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
     const cb = g.cbIndependent ? `The Reserve Bank has the cash rate at ${pct(h.cash, 2)}.` : `You have the cash rate at ${pct(h.cash, 2)}.`;
-    return `${growth} Unemployment is ${pct(h.unemployment)} and prices are up ${pct(h.inflationYoY)} on a year ago. ${cb} ${Math.abs(h.deficit) < 0.05 ? 'The budget is balanced.' : `The budget ${h.deficit > 0 ? 'deficit' : 'surplus'} is ${pct(Math.abs(h.deficit))} of GDP.`}${Math.abs(h.gap) >= 1 ? ` Demand is ${pct(Math.abs(h.gap))} ${h.gap > 0 ? 'above' : 'below'} what the country can make.` : ''}`;
+    return `${growth} Unemployment is ${pct(h.unemployment)} and prices are up ${pct(h.inflationYoY)} on a year ago. ${cb} ${Math.abs(h.deficit) < 0.05 ? 'The budget is balanced.' : `The budget ${h.deficit > 0 ? 'deficit' : 'surplus'} is ${pct(Math.abs(h.deficit))} of GDP.`}${Math.abs(h.gap) >= 1 ? ` Demand is ${pct(Math.abs(h.gap))} ${h.gap > 0 ? 'above' : 'below'} what the country can make.` : ''}${land ? land.summary(g, h) : ''}`;
   }
 
   // three advisers who never agree
   function advisers(s) {
     const h = s.history, last = h[h.length - 1], yearAgo = h[Math.max(0, h.length - 5)];
+    if (land) return land.advisers(s, last, yearAgo);
     const out = [];
     const t = s.home;
     // Treasury
@@ -574,13 +615,13 @@
   const ICONS = {   // 11 by 11 pixels, one hex number a row
     supply: '006 006 006 126 36e 7ff 7ff 5b7 5b7 7ff 7ff', growth4: '00f 007 00f 01d 238 670 7e0 5c0 080 000 7ff', inflationYoY: '020 060 060 0f0 1f0 1f8 3d8 39c 30c 198 0f0', cash: '020 0f8 3fe 7ff 000 2da 2da 2da 2da 000 7ff',
     unemployment: '000 0f8 088 7ff 7ff 7ff 7df 000 7df 7ff 7ff', realWage: '000 7ff 401 571 489 4a9 489 571 401 7ff 000', usd: '020 0f8 1fc 320 320 1f8 0fc 026 026 1fc 0f8',
-    cab: '010 030 070 0f0 1f0 3f0 010 7ff 3fe 1fc 000', debt: '000 03f 021 0ff 081 3ff 201 7ff 401 401 7ff', emissionsMt: '0c6 1ce 08c 000 088 088 19c 19c 7fe 7fe 7fe'
+    cab: '010 030 070 0f0 1f0 3f0 010 7ff 3fe 1fc 000', debt: '000 03f 021 0ff 081 3ff 201 7ff 401 401 7ff', queues: '000 318 318 000 7bd 7bd 7bd 7bd 294 294 294', poverty: '124 092 124 000 7ff 7ff 3fe 3fe 1fc 0f8 1fc', emissionsMt: '0c6 1ce 08c 000 088 088 19c 19c 7fe 7fe 7fe'
   };
   function icon(key) {
     const ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); let d = '';
     ICONS[key].split(' ').forEach((h, y) => { const b = parseInt(h, 16); for (let x = 0; x < 11; x++) if (b >> (10 - x) & 1) d += `M${x} ${y}h1v1h-1z`; });
     p.setAttribute('d', d); v.setAttribute('viewBox', '0 0 11 11'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('shape-rendering', 'crispEdges'); v.append(p);
-    return el('span', { class: 'tab', title: GROUPS[CHARTS.find(c => c.key === key).group] }, v);
+    return el('span', { class: 'tab', title: key === 'poverty' ? 'Poverty' : GROUPS[CHARTS.find(c => c.key === key).group] }, v);
   }
   const CHARTS = [
     { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
@@ -594,8 +635,12 @@
     { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'deficit too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
     { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => v < -0.5 ? Math.round(-v) + '% saved' : Math.round(Math.abs(v)) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
     { key: 'emissionsMt', group: 'planet', kind: 'area', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' },
+    { key: 'queues', group: 'money', kind: 'area', title: 'Queues', span: 12, fmt: v => Math.round(v) + ' min', aim: t => `under ${Math.round(t.hi)} minutes`, words: { high: 'too long' }, tip: 'The average wait for meat, cloth and soap. Queues grow when goods are short and prices are fixed' },
+    { key: 'poverty', group: 'planet', kind: 'area', title: 'Poverty', span: 6, fmt: v => pct(v), aim: t => `under ${pct(t.hi)}`, tip: 'Share of people living on less than US$1.90 a day in 2011 prices, the World Bank measure' },
     { key: 'gini', title: 'Inequality (Gini)', span: 0.04, fmt: v => v.toFixed(3), aim: t => `under ${t.hi.toFixed(2)}`, tip: '0 is equal, 1 is one person with it all' }
   ];
+  // the sheets this country is judged on, with its own words where they differ
+  const charts = () => CHARTS.filter(c => H.targetsOf(g).includes(c.key)).map(c => land && land.aims[c.key] ? { ...c, ...land.aims[c.key] } : c);
   const shownVal = {};   // last value shown on each sheet, so numbers can count up
 
   const series = key => g.history.map(x => ({ t: x.t, v: key === 'gini' ? x.inequality / 100 : x[key] }));
@@ -619,7 +664,7 @@
     const box = $('charts'); box.textContent = '';
     const hist = g.history, row = hist[hist.length - 1];
     const t0 = hist[0].t, tNow = row.t, t1 = Math.max(t0 + 4, tNow + 0.5);
-    CHARTS.filter(c => c.key !== 'hdi' && c.key !== 'gini').forEach(c => {
+    charts().filter(c => c.key !== 'hdi' && c.key !== 'gini').forEach(c => {
       const a = series(c.key);
       const bands = hist.map(r => H.target(g, c.key, r)), aim = bands[bands.length - 1];
       const gh = ghostSeries(st, c.ghost);
@@ -680,7 +725,7 @@
         if (Math.abs(is - was) >= 0.3) moved = ` (was ${pct(was, c.key === 'debt' ? 0 : 1)})`;
       }
       const theirs = c.key === 'cash' && g.cbIndependent;      // the Reserve Bank's number, not yours
-      const above = c.key === 'growth4' && aim.status === 'ok' && now > row.trend + 1;
+      const above = !land && c.key === 'growth4' && aim.status === 'ok' && now > row.trend + 1;
       const word = above ? 'above trend' : theirs ? 'Reserve Bank\'s call' : (c.words || {})[aim.status] || { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
       box.append(el('div', { class: `chart ${theirs ? 'theirs' : aim.status} g-${c.group}`, title: c.tip }, icon(c.key),
         el('div', { class: 'read' },
@@ -699,13 +744,14 @@
   }
 
   // ---------- syllabus notes ----------
+  const noteFor = key => (land && land.notes[key]) || (window.HindsightNotes && HindsightNotes.get(key));
   function noteButton(key) {
-    const n = window.HindsightNotes && HindsightNotes.get(key);
+    const n = noteFor(key);
     if (!n) return null;
     return el('button', { class: 'notebtn', type: 'button', 'aria-label': 'Syllabus note: ' + n.t, title: 'Syllabus note', onclick: e => { e.stopPropagation(); openNote(key, e.currentTarget); } }, '?');
   }
   function openNote(key, from) {
-    const n = HindsightNotes.get(key), box = $('note');
+    const n = noteFor(key), box = $('note');
     $('noteTitle').textContent = n.t;
     $('noteText').textContent = n.x;
     $('noteSyl').textContent = `HSC syllabus (2009): ${n.s[0]}. New syllabus (2025): ${n.s[1]}.`;
@@ -737,7 +783,7 @@
     emissionsMt: 'Growth adds to it. A carbon price and renewables cut the pollution in each dollar, a little more every year.'
   };
   const COST_WORDS = { unemployment: ['', 'more unemployment'], inflationYoY: ['prices too flat', 'higher inflation'], supply: ['less supply', ''], cab: ['a weaker current account', ''], debt: ['', 'more government debt'],
-    realWage: ['lower real wages', ''], inequality: ['', 'a wider income gap'], emissionsMt: ['', 'more emissions'], hdi: ['a lower HDI', ''] };
+    queues: ['', 'longer queues'], poverty: ['', 'more poverty'], realWage: ['lower real wages', ''], inequality: ['', 'a wider income gap'], emissionsMt: ['', 'more emissions'], hdi: ['a lower HDI', ''] };
   let guideFrom = null;
   function closeGuide() {
     const box = $('guide'); if (box.hidden) return; box.hidden = true;
@@ -752,11 +798,11 @@
     if (billArea) { billArea = ''; renderReforms(); }
     const box = $('guide'), body = $('guideBody'), st = H.target(g, c.key).status, theirs = c.key === 'cash' && g.cbIndependent;
     box.className = 'guide g-' + (c.group || 'growth');
-    $('guideTitle').textContent = 'What moves ' + ({ hdi: 'human development', gini: 'inequality', usd: 'the dollar', cab: 'the current account' }[c.key] || c.title.toLowerCase());
-    $('guideText').textContent = (c.key === 'supply' ? (Math.abs(g.gap) < 0.15 ? 'Demand matches supply right now. ' : `Demand (the dashed line) is ${pct(Math.abs(g.gap))} ${g.gap > 0 ? 'above supply, which pushes prices up' : 'below supply, which leaves people out of work'}. `) : '') + HOW_TO[c.key];
+    $('guideTitle').textContent = 'What moves ' + ({ hdi: 'human development', gini: 'inequality', usd: land ? 'the yuan' : 'the dollar', cab: 'the current account' }[c.key] || c.title.toLowerCase());
+    $('guideText').textContent = (c.key === 'supply' ? (Math.abs(g.gap) < 0.15 ? 'Demand matches supply right now. ' : `Demand (the dashed line) is ${pct(Math.abs(g.gap))} ${g.gap > 0 ? 'above supply, which pushes prices up' : 'below supply, which leaves people out of work'}. `) : '') + ((land && land.howTo[c.key]) || HOW_TO[c.key]);
     const all = H.whatMoves(g, c.key), top = Math.max(1e-9, ...all.map(m => Math.abs(m.d)));
     const real = all.filter(m => Math.abs(m.d) >= top * 0.16);
-    const goodUp = !['unemployment', 'inflationYoY', 'debt', 'gini', 'emissionsMt', 'cash'].includes(c.key);
+    const goodUp = !['unemployment', 'inflationYoY', 'debt', 'gini', 'emissionsMt', 'cash', 'queues', 'poverty'].includes(c.key);
     const first = st === 'low' ? 1 : st === 'high' ? -1 : goodUp ? 1 : -1, have = support();
     body.textContent = '';
     [first, -first].forEach((way, n) => {
@@ -771,7 +817,7 @@
         ul.append(el('li', {}, el('button', { type: 'button', onclick: () => { closeGuide(); if (node) { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); node.classList.add('hint-up'); setTimeout(() => node.classList.remove('hint-up'), 2500); } } },
           el('b', { text: bill ? m.name : `${m.dir > 0 ? 'Raise' : 'Cut'} ${m.name[0].toLowerCase()}${m.name.slice(1)}`.replace('jobSeeker', 'JobSeeker') }),
           el('span', { class: 'force', 'aria-label': ['small', 'medium', 'big'][force - 1] + ' effect' }, ...[1, 2, 3].map(i => el('i', { class: i <= force ? 'on' : '' }))),
-          bill && need > have ? el('small', { text: `Needs ${need}% approval to pass` }) : null,
+          bill && need > have ? el('small', { text: land ? `Needs ${need}% backing to pass` : `Needs ${need}% approval to pass` }) : null,
           m.costs.length ? el('small', { class: 'cost', text: 'Costs you: ' + m.costs.slice(0, 2).map(x => COST_WORDS[x.key][x.up ? 1 : 0]).join(', ') }) : null)));
       });
       body.append(ul);
@@ -844,7 +890,8 @@
   }
   function renderDials() {
     const box = $('dials'); box.textContent = '';
-    Object.entries(H.DIALS).forEach(([key, d]) => {
+    Object.keys(H.DIALS).forEach(key => {
+      const d = H.dialOf(g, key), help = (land && land.dialHelp[key]) || DIAL_HELP[key];
       const cur = key in draft ? draft[key] : g[key];
       const out = el('output', {});
       const label = v => {   // the old setting stays, struck out, until you stamp the change
@@ -867,13 +914,13 @@
       });
       const glass = key === 'cash' && g.cbIndependent && !glassBroken && !g.gameOver ? glassBox(input) : null;
       box.append(el('div', { class: 'dial' + (glass ? ' cased' : key === 'cash' && glassBroken ? ' smashed' : '') },
-        el('div', { class: 'dialrow' }, el('label', { for: 'dial-' + key, title: DIAL_HELP[key](g) }, el('span', { text: d.label }), out), noteButton(key)),
-        input, key === 'cash' ? el('p', { class: 'why', id: 'why-' + key, text: DIAL_HELP[key](g) }) : el('span', { class: 'sr', id: 'why-' + key, text: DIAL_HELP[key](g) }), glass));
+        el('div', { class: 'dialrow' }, el('label', { for: 'dial-' + key, title: help(g) }, el('span', { text: d.label }), out), noteButton(key)),
+        input, key === 'cash' ? el('p', { class: 'why', id: 'why-' + key, text: help(g) }) : el('span', { class: 'sr', id: 'why-' + key, text: help(g) }), glass));
     });
   }
   function fmtDial(key, v) { return key === 'cash' ? pct(v, 2) : key === 'tariff' ? Math.round(v) + '%' : pct(v); }
   // what parliament will let through at your approval (after the moves you've lined up)
-  const support = () => g.approval - H.costOf(g, draft);
+  const support = () => H.backing(g) - H.costOf(g, draft) * (land ? 0.5 : 1);
   function renderPips() {
     const a = support();
     const job = H.jobSafety(g);
@@ -908,6 +955,7 @@
     if (Math.abs(sum.productivity) >= 0.05) out.push([`Supply ${say(sum.productivity * 6)}%`, sum.productivity > 0]);      // roughly, after ten years
     if (r.id === 'migration-up') out.push(['Supply +6%', true], ['Skill gaps close', true], [g.flags.housing ? 'Rents up a bit' : 'Rents up', false]);
     if (r.id === 'migration-down') out.push(['Supply −6%', false], ['Jobs go unfilled', false], ['Rents ease', true]);
+    if (land) { if (land.budget[r.id]) out.push(land.budget[r.id]); const cost = (r.mods || []).filter(m => m.add > 0 && m.quarters > 40).reduce((a, m) => a + m.add, 0); if (cost) out.push([`Budget −${cost}% a year`, false]); }
     const lim = { 'sovereign-fund': 10, gst: 5, politicise: -15, cbi: 15 }[r.id];
     if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
     if (Math.abs(sum.tradeShift) >= 0.2) out.push([`Current account ${say(sum.tradeShift)}`, sum.tradeShift > 0]);
@@ -916,7 +964,8 @@
     if (['education', 'dental', 'infra'].includes(r.id)) out.unshift(['HDI up', true]);
     if (sum.carbonIntensity) out.push(['Emissions fall', true]);
     const by = H.BILL_CAMPS[r.id] || {};
-    for (const [k, w] of [['unions', 'Unions'], ['business', 'Business'], ['treasury', 'Treasury']]) if (Math.abs(by[k]) >= 8) out.push([`${w} ${by[k] > 0 ? 'happy' : 'angry'}`, by[k] > 0]);
+    for (const [k, w] of ['treasury', 'unions', 'business'].map(k => [k, campName(k)])) if (Math.abs(by[k]) >= 8) out.push([`${w} ${by[k] > 0 ? 'happy' : 'angry'}`, by[k] > 0]);
+    if (land) out.unshift(...land.chips(r));
     if (r.id === 'rent-freeze') out.unshift(['Rents down, then up', false]);
     if (r.id === 'minwage') out.unshift(['Low pay up', true], ['Prices up', false]);
     if (r.id === 'infra') out.push(['Prices up, then down', true]);
@@ -935,12 +984,12 @@
     const areas = [...new Set(avail.map(r => r.area))].sort(), bar = $('billsBar'); if (!areas.includes(billArea)) billArea = '';
     bar.textContent = ''; ['', ...areas].forEach(a => bar.append(el('button', { type: 'button', 'aria-pressed': String(a === billArea), onclick: () => { billArea = a; Sound.play('key'); renderReforms(); $('reforms').scrollTop = 0; const on = bar.querySelector('[aria-pressed="true"]'); if (on) on.focus({ preventScroll: true }); } }, a || 'All')));
     const passable = avail.filter(r => H.needs(r) <= have).length;
-    $('billsNote').textContent = `${passable} of ${avail.length} would pass today`; $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
+    $('billsNote').textContent = land ? `Backing ${Math.round(have)}%. ${passable} of ${avail.length} would pass today` : `${passable} of ${avail.length} would pass today`; $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
     H.REFORMS.filter(r => avail.includes(r) && (!billArea || r.area === billArea)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
       const b = el('button', { onclick: () => { const did = H.decide(g, s => H.enact(s, r.id)); Sound.play('small'); save(); render(); showFeed(r.name, null, did); },
-        title: short ? `Needs ${need}% approval to get through parliament` : H.voters(r) > 0 ? `Lifts approval by about ${H.voters(r)} points` : H.voters(r) < 0 ? `Costs about ${-H.voters(r)} points of approval` : 'Voters will not notice' },
+        title: short ? land ? `Needs ${need}% backing. Half of it is your approval, half is what the planners think of you` : `Needs ${need}% approval to get through parliament` : H.voters(r) > 0 ? `Lifts approval by about ${H.voters(r)} points` : H.voters(r) < 0 ? `Costs about ${-H.voters(r)} points of approval` : 'Voters will not notice' },
         short ? `Needs ${need}%` : 'Pass it');
       b.disabled = short || !!g.gameOver || !!g.pending;
       box.append(el('li', { class: short ? 'short' : '', 'data-id': r.id }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));
@@ -953,6 +1002,7 @@
 
   // ---------- turns ----------
   function advance(quarters) {
+    clearTimeout(feedTimer); $('feed').textContent = '';      // the last decision's results don't cover the next one
     campsWas = { ...g.camps };
     for (const k in draft) H.setDial(g, k, draft[k]);
     draft = {}; glassBroken = false; closeGuide();
@@ -974,13 +1024,14 @@
   // what the street needs to know
   // which tune: jazz when it's booming, calm when it's about right, blues in a slump, chaos in ruin
   function tuneFor(m, row) {
-    if (g.unrest > 65 || m < -0.8 || row.inflationYoY > 11) return 'ruin';
+    if (g.pending && (H.EVENTS.find(e => e.id === g.pending.id) || {}).sober) return 'slump';
+    if (g.unrest > 65 || m < -0.8 || row.inflationYoY > (land ? 14 : 11)) return 'ruin';
     return m > 0.35 ? 'boom' : m < -0.25 ? 'slump' : 'calm';
   }
   function moodOf(s) {
     const h = s.history, last = h[h.length - 1];
     const w = h.slice(-4);
-    return { gap: s.gap, unemployment: s.unemployment, realWageGrowth: s.realWageGrowth || 0,
+    return { land: s.land, state: s, sober: !!(s.pending && (H.EVENTS.find(e => e.id === s.pending.id) || {}).sober), gap: s.gap, unemployment: s.unemployment, realWageGrowth: s.realWageGrowth || 0,
       inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, last.homes / 100 - 1.1),
       emissions: s.emissions, growth: w.reduce((a, x) => a + x.gdpGrowth, 0) / w.length };
   }
@@ -1021,7 +1072,7 @@
         const mine = h.slice(0, n);
         const real = k => st.ghost[k].slice(0, n);
         const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-        const rows = [
+        const by = { mean, max: a => Math.max(...a) }, rows = land ? land.history.map(([w, mk, rk, how]) => [w, pct(by[how](mine.map(x => x[mk]))), pct(by[how](real(rk)))]) : [
           ['Average unemployment', pct(mean(mine.map(x => x.unemployment))), pct(mean(real('unemployment')))],
           ['Peak unemployment', pct(Math.max(...mine.map(x => x.unemployment))), pct(Math.max(...real('unemployment')))],
           ['Peak inflation', pct(Math.max(...mine.map(x => x.inflationYoY))), pct(Math.max(...real('inflation')))],
@@ -1048,17 +1099,18 @@
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
   $('btnShare').addEventListener('click', async () => {
     const o = g.gameOver;
-    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and finished as "${H.rank(g.legacy).title}" (legacy ${g.legacy}). ${place(H.rankOf(g))} in the world for human development, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
+    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and finished as "${inWords(g.startId, H.rank(g.legacy).title)}" (legacy ${g.legacy}). ${place(H.rankOf(g))} in the world for human development, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
     try { await navigator.clipboard.writeText(text); $('shareNote').textContent = 'Copied. Paste it anywhere.'; }
     catch (e) { $('shareNote').textContent = text; }
   });
 
   // ---------- the walkthrough: Harriet shows you around ----------
   const TOUR_KEY = 'hindsight-tour-done';
-  function tourDone() { try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; } }
+  function tourDone() { try { return localStorage.getItem(land ? land.tourKey : TOUR_KEY) === '1'; } catch (e) { return false; } }
   function tourLines() {
     const st = STARTS.find(x => x.id === g.startId);
     const ghost = st && st.ghost;
+    if (land) return land.tour(g, g.you ? g.you.name : 'Vice-Premier', st ? st.brief : '');
     return [
       [null, `Congratulations, ${g.you ? g.you.name.split(" ")[0] : "Treasurer"}. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive.`],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
@@ -1077,18 +1129,35 @@
   function startTour() {
     lines = tourLines(); tourI = 0;
     $('tour').hidden = false;
-    if (!dim) { dim = el('div', { class: 'tourdim' }); }
-    document.body.append(dim);
+    if (!dim) dim = el('div', { class: 'tourdim' }, el('i'));
+    document.body.append(dim); followSpot();
     drawPortrait();
     showLine();
     $('tourNext').focus();
   }
-  function clearSpot() { document.querySelectorAll('.spot').forEach(n => n.classList.remove('spot')); }
+  // The dark is the shadow of a clear box laid over whatever is being talked about, so every section lights up
+  // wherever it sits on the page. It is measured each frame because the page may still be scrolling.
+  let lit = null, spotRun = 0;
+  function followSpot() {
+    cancelAnimationFrame(spotRun);
+    const go = () => {
+      if (!dim || !dim.isConnected) return;
+      const hole = dim.firstChild, W = innerWidth, H1 = innerHeight; let [x, y, x1, y1] = [W / 2, -40, W / 2, -40];
+      if (lit) {
+        const r = lit.getBoundingClientRect(), pad = 6; [x, y, x1, y1] = [r.left - pad, r.top - pad, r.right + pad, r.bottom + pad];
+        for (let n = lit.parentElement; n && n !== document.body; n = n.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(n).overflowY)) { const c = n.getBoundingClientRect(); y = Math.max(y, c.top - pad); y1 = Math.min(y1, c.bottom + pad); }
+        x = Math.max(4, x); y = Math.max(4, y); x1 = Math.min(W - 4, x1); y1 = Math.min(H1 - 4, y1);
+      }
+      hole.style.cssText = `left:${x}px;top:${y}px;width:${Math.max(0, x1 - x)}px;height:${Math.max(0, y1 - y)}px`; hole.classList.toggle('on', !!lit);
+      spotRun = requestAnimationFrame(go);
+    };
+    go();
+  }
   function showLine() {
-    clearSpot();
     const [target, text] = lines[tourI];
     const t = target && $(target);
-    if (t) { t.classList.add('spot'); t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    lit = t || null;
+    if (t) { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     // keep the box out of the way of what it points at
     const box = document.querySelector('.tourbox');
     box.classList.toggle('top', !!t && t.getBoundingClientRect().bottom > window.innerHeight - 220 && t.getBoundingClientRect().top > 260);
@@ -1106,8 +1175,8 @@
     }, 16);
   }
   function endTour() {
-    clearInterval(typing); clearSpot(); $('tour').hidden = true; if (dim) dim.remove();
-    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+    clearInterval(typing); lit = null; $('tour').hidden = true; if (dim) dim.remove();
+    try { localStorage.setItem(land ? land.tourKey : TOUR_KEY, '1'); } catch (e) {}
     $('btnNext').focus();
   }
   $('tourNext').addEventListener('click', () => {
@@ -1170,6 +1239,7 @@
   function drawPortrait() {
     const c = $('portrait').getContext('2d');
     const P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    if (land) return land.portrait(P);
     P('#7d8c99', 0, 0, 32, 32); P('#6f7e8b', 0, 22, 32, 10);
     // cardigan and blouse
     P('#2f3d55', 6, 23, 20, 9); P('#3b4c69', 7, 23, 6, 9); P('#e9e0c9', 13, 23, 6, 9);

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hindsight: run a country's economy to 2040</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="A strategy game about running an economy. Start in 2020 or today, pull the levers, ride out the shocks and see how you compare with what really happened.">
+<meta name="description" content="A strategy game about running an economy. Start in Australia in 2020, today, or in China in 1978, pull the levers, ride out the shocks and see how you compare with what really happened.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e9e0c9'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23b23a2a' stroke-width='3'/%3E%3Cpath d='M8 21 L13 15 L17 18 L24 10' stroke='%23231f1c' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
     </p>
     <p class="best" id="best" hidden></p>
     <p class="fine" id="loadNote" aria-live="polite"></p>
-    <p class="fine">Every chart and lever has a note for the NSW HSC Economics syllabus. A game by <a href="/">Benji Tan</a>. World rankings use the UN Human Development Report 2026. The music was written for the game and played on MuseScore's free instruments (MIT). Fire effects use pixelfx (MIT).</p>
+    <p class="fine">Every chart and lever has a note for the NSW HSC Economics syllabus. A game by <a href="/">Benji Tan</a>. World rankings use the UN Human Development Report 2026. The music was written for the game and played on MuseScore's free instruments (MIT). Fire effects use pixelfx (MIT). Chinese signs use Fusion Pixel Font (OFL).</p>
   </div>
 
   <!-- the pile the last Treasurer left behind. Set dressing, so screen readers skip it -->
@@ -131,7 +131,7 @@
 <div id="game" class="game" hidden>
   <header class="topbar">
     <button class="brandbtn" id="btnHome" title="Back to your files">Hindsight</button>
-    <button class="mefile" id="youBtn" type="button" title="Your career so far"><canvas id="youPic" width="36" height="42"></canvas><span id="youName"></span></button>
+    <button class="mefile" id="youBtn" type="button" title="Your career so far"><canvas id="youPic" width="36" height="42"></canvas><span id="youName" data-as-is></span></button>
     <div class="when"><span id="country"></span><b id="date"></b></div>
     <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
     <div class="tag" id="tagCapital"><span>Your job</span><b id="pc"></b></div>
@@ -175,6 +175,7 @@
         <div class="shelf" id="shelf"></div>
         <p class="ticker" id="ticker" aria-live="polite" hidden></p>
         <figcaption id="streetCaption"></figcaption>
+        <div class="feed" id="feed" aria-live="polite"></div>
       </figure>
 
       <section class="orders sheet" id="orders" aria-label="Treasurer's orders">
@@ -200,7 +201,7 @@
       </section>
 
       <div id="event" class="telegram" hidden role="dialog" aria-labelledby="eventTitle">
-        <p class="tghead"><b id="eventFrom">Telegram</b> · <span id="eventWhen"></span> · <span id="eventUrgent">urgent</span></p>
+        <p class="tghead"><b id="eventFrom">Telegram</b> · <span id="eventWhen"></span><span id="eventUrgent"> · urgent</span></p>
         <h2 id="eventTitle"></h2>
         <p id="eventText"></p>
         <div id="eventChoices" class="choices"></div>
@@ -214,8 +215,6 @@
       <div class="chartsgrid" id="charts"></div>
     </section>
   </div>
-
-  <div class="feed" id="feed" aria-live="polite"></div>
   <div class="slips" id="slips" aria-live="polite"></div>
 
   <!-- December: the financial paper marks your year -->
@@ -249,7 +248,7 @@
   <aside class="note" id="note" hidden role="dialog" aria-labelledby="noteTitle">
     <p class="memohead">Study note</p>
     <h2 id="noteTitle"></h2>
-    <p id="noteText"></p>
+    <p id="noteText" data-as-is></p>
     <p class="notesyl" id="noteSyl"></p>
     <button class="plainbtn" id="noteClose" type="button">Close</button>
   </aside>
@@ -269,7 +268,7 @@
       <canvas id="portrait" width="32" height="32" aria-hidden="true"></canvas>
       <div class="tourtext">
         <p class="tourwho" id="tourWho">Harriet Vance, Permanent Secretary</p>
-        <p id="tourLine" aria-live="polite"></p>
+        <p id="tourLine" data-as-is aria-live="polite"></p>
         <div class="tourbtns">
           <button class="plainbtn" id="tourSkip">Skip the tour</button>
           <span id="tourStep"></span>
@@ -300,14 +299,17 @@
   </div>
 </div>
 
-<script src="pfx.js?v=16"></script>
-<script src="sound.js?v=16"></script>
-<script src="notes.js?v=16"></script>
-<script src="street.js?v=16"></script>
-<script src="face.js?v=16"></script>
-<script src="news.js?v=16"></script>
-<script src="engine.js?v=16"></script>
-<script src="starts.js?v=16"></script>
-<script src="ui.js?v=16"></script>
+<script src="pfx.js?v=17"></script>
+<script src="sound.js?v=17"></script>
+<script src="notes.js?v=17"></script>
+<script src="street-china.js?v=17"></script>
+<script src="street.js?v=17"></script>
+<script src="face.js?v=17"></script>
+<script src="news.js?v=17"></script>
+<script src="china.js?v=17"></script>
+<script src="engine.js?v=17"></script>
+<script src="starts.js?v=17"></script>
+<script src="china-ui.js?v=17"></script>
+<script src="ui.js?v=17"></script>
 </body>
 </html>

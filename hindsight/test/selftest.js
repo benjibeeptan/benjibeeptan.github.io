@@ -348,5 +348,29 @@ console.log('\n19. Decisions report back, and a Treasurer is someone');
   const old = JSON.parse(H.save(g)); delete old.you; delete old.riots; delete old.lean; delete old.wageTrend; delete old.tariffSlow; const b = H.load(JSON.stringify(old), STARTS[1].state); H.step(b); ok(b.you === null && isFinite(b.realWage) && isFinite(b.gap) && isFinite(b.inflation), 'a save from before all this still plays');
 }
 
+console.log('\n20. China, 1978');
+{
+  const CN = STARTS.find(x => x.id === 'chn1978'), quiet = { ...CN, decks: [], state: { ...CN.state, scripted: [] } }, last = s => s.history[s.history.length - 1];
+  const play = (act, n = 40, st = quiet) => { const s = H.newGame(st, { seed: 9 }); act(s); while (s.quarter < n && !s.gameOver) { H.step(s); while (s.pending) H.choose(s, 0); } return s; };
+  const base = play(() => {}), law = (...ids) => s => ids.forEach(i => { const r = H.enact(s, 'cn-' + i, true); if (r && r.ok === false) throw Error(i + ': ' + r.why); });
+  ok(H.landOf(base) && H.availableReforms(base).every(r => r.id.startsWith('cn-')), 'only Chinese bills come before the Politburo');
+  ok(H.availableReforms(H.newGame(STARTS[1], { seed: 1 })).every(r => !r.id.startsWith('cn-')), 'and none of them reach Canberra');
+  const farms = play(law('farms')); ok(last(farms).supply > last(base).supply + 2 && last(farms).poverty < last(base).poverty - 1 && last(farms).queues < last(base).queues, `family farming feeds people (poverty ${last(base).poverty.toFixed(0)}% to ${last(farms).poverty.toFixed(0)}%)`);
+  const bang = play(law('bang'), 6), slow = play(() => {}, 6); ok(last(bang).inflationYoY > last(slow).inflationYoY + 5 && last(bang).queues < last(slow).queues / 2, `freeing every price at once ends the queues and lets the inflation out (${last(bang).inflationYoY.toFixed(0)}%)`);
+  const zones = play(law('zones')); ok(last(zones).supply > last(base).supply, 'the zones raise supply');
+  const deval = play(law('devalue'), 8), same = play(() => {}, 8); ok(last(deval).usd < last(same).usd * 0.9 || last(deval).usd > last(same).usd * 1.1, 'a devaluation moves the yuan'); ok(last(deval).cab > last(same).cab, 'and helps the current account');
+  let bad = 0, n = 0; for (const e of H.EVENTS.filter(e => e.id.startsWith('cn-'))) (e.choices || []).forEach((c, i) => { const s = H.newGame(CN, { seed: 3 }); H.step(s); s.pending = { id: e.id, title: '', choices: e.choices }; n++; try { const r = H.decide(s, x => H.choose(x, i)); if (!Array.isArray(r)) bad++; for (let k = 0; k < 4; k++) { H.step(s); while (s.pending) H.choose(s, 0); } if (Object.values(last(s)).some(v => typeof v === 'number' && !isFinite(v))) bad++; } catch (x) { bad++; console.log('    ' + e.id, x.message); } });
+  ok(!bad && n > 90, `all ${n} choices in China run cleanly`);
+  const seen = new Set(), full = H.newGame(CN, { seed: 21 }); let congress = 0;
+  while (!full.gameOver) { const was = full.nextElection; H.step(full); while (full.pending) { seen.add(full.pending.id); H.choose(full, 0); } if (full.nextElection !== was) congress++; if (full.quarter % 3 === 0) { const r = H.availableReforms(full).find(r => H.backing(full) >= H.needs(r)); if (r && !full.gameOver) H.enact(full, r.id); } }
+  ok(seen.has('cn-xiaogang') && (full.year < 1990 || seen.has('cn-june')), 'the history that happened, happens'); ok(congress >= 1, `the Party Congress comes round (${congress})`);
+  const half = H.newGame(CN, { seed: 5 }); for (let i = 0; i < 20; i++) { H.step(half); while (half.pending) H.choose(half, 0); }
+  const back = H.load(H.save(half), CN.state), a = JSON.parse(JSON.stringify(back)); for (let i = 0; i < 8; i++) for (const s of [half, a]) { H.step(s); while (s.pending) H.choose(s, 0); }
+  ok(last(half).gdpGrowth === last(a).gdpGrowth && last(half).queues === last(a).queues, 'a saved game carries on exactly where it stopped');
+  let quietDay = null; for (let k = 1; k < 40 && quietDay === null; k++) { const s = H.newGame(CN, { seed: k }); while (!s.gameOver && !(s.pending && s.pending.id === 'cn-june')) { while (s.pending) H.choose(s, 0); H.step(s); } if (!s.gameOver) quietDay = s.wire === null; }
+  ok(quietDay === true, 'no joke headline runs above it');
+  const june = H.EVENTS.find(e => e.id === 'cn-june'); ok(june.sober && !/joke|lol/i.test(june.text), 'June 1989 is marked to be told straight');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);

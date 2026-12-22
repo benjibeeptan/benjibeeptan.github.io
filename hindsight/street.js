@@ -56,7 +56,8 @@
   // ---------- the buffer ----------
   const buf = new Uint32Array(W * H);
   let base = new Uint32Array(W * H);  // sky, ground and buildings, redrawn only when the mood changes
-  const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = c; };
+  let rec = null;                     // while a sprite is being recorded, every pixel drawn is noted here
+  const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) { buf[y * W + x] = c; if (rec) rec.push(y * W + x, c); } };
   const blend = (x, y, c, a) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; buf[i] = mix(buf[i], c, a); };
   const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
   // fill a convex polygon column by column, so edges stay pixel-exact
@@ -137,6 +138,8 @@
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
   // ---------- mood ----------
+  // Another country brings its own street: buildings, vehicles, trees and habits, drawn with these tools (see street-china.js).
+  const kit = () => (mood.land && (window.StreetKits || {})[mood.land]) || null;
   let mood = { riot: false, m: 0, unemp: 5, unrest: 10, housing: 0, smog: 0, inflation: 2.5, growth: 2 };
   let moodKey = '';
 
@@ -262,6 +265,15 @@
 
   // ---------- people, cars and props ----------
   let people = [], cars = [], props = [], fires = [], light = null, smoke = [];
+  const sprites = new Map();
+  // draw something intricate once, then stamp it
+  function sprite(key, draw) {
+    let s = sprites.get(key);
+    if (!s) { rec = []; draw(); s = Uint32Array.from(rec.map(v => v >>> 0)); rec = null; sprites.set(key, s); return; }
+    for (let i = 0; i < s.length; i += 2) buf[s[i]] = s[i + 1];
+  }
+  const tools = { W, H, C, BACK, hex, mix, px, blend, rect, poly, box, tile, onFront, onSide, P, text, textW, sprite, person, pick: a => pick(a), rnd: () => rnd(), seed: v => { seed = v; }, clamp01: x => clamp01(x), riot: () => riot(), drawSky: () => drawSky(), drawGround: () => drawGround(),
+    get mood() { return mood; }, get people() { return people; }, get cars() { return cars; }, get props() { return props; }, get fires() { return fires; } };
   function pick(a) { return a[Math.floor(rnd() * a.length)]; }
   function person(kind, gx, gy, extra = {}) {
     const poor = kind === 'sleep' || kind === 'sit' || kind === 'queue';
@@ -271,6 +283,7 @@
   function populate() {
     seed = 99; people = []; cars = []; props = []; fires = []; smoke = [];
     const m = mood.m, u = mood.unemp;
+    if (kit()) { kit().populate(tools); if (mood.riot) lightMap(); else light = null; return; }
     furniture();
     if (mood.riot) { riot(); lightMap(); return; }
     light = null;
@@ -495,7 +508,8 @@
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function rebuildBase() {
-    drawSky(); drawGround(); drawBack(); drawBuildings();
+    sprites.clear();
+    if (kit()) kit().base(tools); else { drawSky(); drawGround(); drawBack(); drawBuildings(); }
     base = buf.slice();
   }
 
@@ -511,10 +525,10 @@
     });
     cars.forEach(c => { c.gx += c.speed * dt; if (c.gx > 14) c.gx = -5; if (c.gx < -5) c.gx = 14; });
     // painter's order: things further back first
-    const things = [];
-    people.forEach(p => things.push({ z: p.gx + p.gy, draw: () => drawPerson(p, t) }));
-    cars.forEach(c => things.push({ z: c.gx + (c.lane ? 1.25 : 2.2) + 0.5, draw: () => drawCar(c) }));
-    props.forEach(o => things.push({ z: o.gx + o.gy, draw: () => drawProp(o, t) }));
+    const things = [], k = kit();
+    people.forEach(p => things.push({ z: p.gx + p.gy, draw: () => { if (!(k && k.person(tools, p, t))) drawPerson(p, t); } }));
+    cars.forEach(c => things.push({ z: c.gx + (c.lane ? 1.25 : 2.2) + 0.5, draw: () => { if (!(k && k.vehicle(tools, c, t))) drawCar(c); } }));
+    props.forEach(o => things.push({ z: o.gx + o.gy, draw: () => { if (!(k && k.prop(tools, o, t))) drawProp(o, t); } }));
     glows = [];
     if (!mood.riot) fires.forEach(f => things.push({ z: f.gx + f.gy, draw: () => drawFire(f) }));
     things.sort((a, b) => a.z - b.z).forEach(o => o.draw());
@@ -577,15 +591,18 @@
       const s = { gap: n(raw.gap, 0), unemployment: n(raw.unemployment, 5), realWageGrowth: n(raw.realWageGrowth, 0),
         inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 2) };
       // the economy only: jobs, output, pay and prices. Your popularity is not on this street.
+      if (raw.land === 'china') { s.growth = (s.growth - 7) * 0.7 + 2; s.realWageGrowth -= 2.5; s.inflation = Math.max(2.5, s.inflation - 3); }      // ordinary looks different in a country growing this fast
       const m = Math.max(-1, Math.min(1, s.gap * 0.2 - (s.unemployment - 5) * 0.22 + (s.growth - 2) * 0.1 + s.realWageGrowth * 0.08 - Math.max(0, s.inflation - 4) * 0.1));
-      mood = { riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
-      const key = [mood.riot, Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');
+      mood = { land: raw.land || null, state: raw.state || null, sober: !!raw.sober, riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
+      if (kit()) kit().settle(mood);
+      const key = [mood.land, kit() ? kit().key(mood) : '', mood.riot, Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');
       if (key !== moodKey) { moodKey = key; if (canvas) { rebuildBase(); populate(); frame(0); } }
       return m;
     },
     celebrate,
     describe() { // for screen readers
       const m = mood.m;
+      if (kit()) return kit().describe(mood);
       if (mood.riot) return 'The street is burning: a general strike, barricades and a police line.';
       return m > 0.35 ? 'The street is packed: people shopping, cheering and dancing.' :
         m < -0.3 ? 'The street is grim: shops boarded up, a long line outside the jobs office, people sleeping rough by campfires.' :
