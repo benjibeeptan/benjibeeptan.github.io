@@ -416,3 +416,38 @@ h1,h2,h3{margin:0;font-weight:400}
 @media (min-width:1181px){.topbar{flex-wrap:nowrap;gap:clamp(8px,1.4vw,24px)}.topbar>*{flex:none}}
 @media (min-width:1181px) and (max-width:1400px){.go .stampbtn{font-size:16px;padding:12px 14px}.gobtns{gap:12px;flex-wrap:nowrap}}
 @media (max-width:1180px){.chartsgrid{flex:none;grid-auto-rows:auto;align-content:start}.chart{min-height:58px;max-height:96px}}
+
+/* colour coding: one colour a group, one icon a number */
+.g-growth{--c:#a3620c}.g-money{--c:#7d3a78}.g-people{--c:#1f5f94}.g-world{--c:#13716a}.g-budget{--c:#5a4636}.g-planet{--c:#5d7016}
+.chart{grid-template-columns:30px minmax(0,1.45fr) minmax(0,1fr);padding-left:0;
+  background:linear-gradient(color-mix(in srgb,var(--c) 9%,transparent) 1px,transparent 1px) 0 0/100% 11px,linear-gradient(90deg,color-mix(in srgb,var(--c) 9%,transparent) 1px,transparent 1px) 0 0/11px 100%,linear-gradient(100deg,color-mix(in srgb,var(--c) 17%,#f1ebd9),#eee7d3 70%)}
+.chart .tab{align-self:stretch;margin:-1px 0;background:var(--c);display:grid;place-items:center;box-shadow:inset -3px 0 0 rgba(0,0,0,.14)}
+.chart .tab svg{width:22px;height:22px;fill:#f6efdc}
+.chart h3{color:var(--c)}
+.chart .line{stroke:var(--c);stroke-width:2.6}.chart .band{fill:var(--c);opacity:.2}
+.chart .bar{fill:var(--c)}.chart .pile{fill:var(--c);opacity:.38}
+.chart .zero{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.5}
+#legend i.b{background:linear-gradient(90deg,#c79a55 33%,#a77fa5 33% 66%,#6f9cbd 66%)}
+/* the cash rate behind glass */
+.dial{position:relative}
+.dial.cased .notebtn{z-index:3;position:relative}
+.glass{position:absolute;inset:1px -3px 2px;z-index:2;border:3px solid #6b6f70;border-radius:3px;cursor:pointer;overflow:hidden;padding:0;font:inherit;
+  background:linear-gradient(112deg,transparent 12%,rgba(255,255,255,.55) 13% 21%,transparent 22% 26%,rgba(255,255,255,.4) 27% 30%,transparent 31% 74%,rgba(255,255,255,.35) 75% 80%,transparent 81%),rgba(190,214,218,.2);
+  box-shadow:inset 0 0 0 1px #b9bfc0,inset 0 0 14px rgba(60,90,100,.35),0 3px 6px -2px rgba(0,0,0,.6)}
+.glass::before,.glass::after{content:"";position:absolute;top:3px;width:5px;height:5px;border-radius:50%;background:#8d9293;box-shadow:0 0 0 1px #3d4142}
+.glass::before{left:3px}.glass::after{right:3px}
+.glass:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.glass .sign{position:absolute;left:50%;bottom:5px;transform:translateX(-50%) rotate(-1.2deg);background:var(--red);color:#fbf3df;padding:4px 12px 3px;white-space:nowrap;text-align:center;border:1px solid #6d1d13;box-shadow:0 0 0 2px var(--red),1px 3px 5px rgba(0,0,0,.4)}
+.glass .sign b{display:block;font:14px/1.1 var(--type);text-transform:uppercase;letter-spacing:.04em}
+.glass .sign i{display:block;font:12px/1.3 var(--mono);font-style:normal}
+.glass svg{position:absolute;inset:0;width:100%;height:100%}
+.glass path{fill:none;stroke:#fff;stroke-width:1.6;filter:drop-shadow(1px 1px 0 rgba(30,50,60,.75))}
+.glass:hover .sign{transform:translateX(-50%) rotate(-1.2deg) scale(1.03)}
+.glass.cracked{animation:knock .25s}
+@keyframes knock{25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,1px)}}
+.dial.smashed{box-shadow:inset 0 0 0 2px rgba(107,111,112,.55)}
+.shard{position:absolute;z-index:4;pointer-events:none;background:linear-gradient(130deg,#fff,#b7d0d4 60%,#e9f4f5);animation:fall .9s cubic-bezier(.3,0,.9,.6) forwards}
+@keyframes fall{to{transform:translate(var(--x),190px) rotate(var(--r));opacity:.1}}
+@media (prefers-reduced-motion:reduce){.shard{display:none}.glass.cracked{animation:none}}
+.saverow.closed{opacity:.92}.saverow.closed b{font:16px/1 var(--type);text-transform:uppercase;letter-spacing:.08em;color:#9c2a1b;border:2px solid #9c2a1b;padding:6px 10px 4px;transform:rotate(-3deg);display:inline-block}
+@media (max-width:640px){.chart{grid-template-columns:28px minmax(0,1.5fr) minmax(0,1fr);gap:6px}}

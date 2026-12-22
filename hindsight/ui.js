@@ -33,27 +33,33 @@
     });
     $('startView').append($('street'));
     Street.setMood({ riot: true, gap: -3, unemployment: 7.4, approval: 20, realWageGrowth: -2, inflation: 3.8, unrest: 90, housing: 0.2, emissions: 105, growth: -1 });
+    Sound.setMood(-0.5, 0.5, 'slump');
     const best = readBest();
     $('best').hidden = !best;
     if (best) $('best').textContent = `Best legacy so far: ${best.legacy}, ${H.rank(best.legacy).title}`;
-    const saves = allSaves();
-    const box = $('continue'); box.textContent = ''; box.hidden = !saves.length;
+    const saves = allSaves(), gone = readClosed()[0];
+    const box = $('continue'); box.textContent = ''; box.hidden = !saves.length && !gone;
     saves.forEach(sv => {
       const st = STARTS.find(x => x.id === sv.game.startId);
       box.append(el('div', { class: 'saverow' },
         el('button', { class: 'stampbtn small', onclick: () => { g = sv.game; openGame(); } }, 'Continue'),
         el('span', { text: `${st ? st.title : sv.game.name}, up to ${qName(sv.game.year, sv.game.q)}` })));
     });
+    if (gone) {
+      const st = STARTS.find(x => x.id === gone.start);
+      box.append(el('div', { class: 'saverow closed' }, el('b', { text: 'Closed' }),
+        el('span', { text: `${st ? st.title : 'Last file'}: ${HOW[gone.how] || 'gone'} in ${qName(gone.year, gone.q)}, legacy ${gone.legacy}` })));
+    }
   }
 
   function newGame(id) {
     const st = STARTS.find(x => x.id === id);
-    g = H.newGame(st);
+    g = H.newGame(st); g.run = newRun();
     g.log.push({ year: g.year, q: g.q, text: st.brief });
     openGame();
   }
   function openGame() {
-    draft = {}; lastApproval = null;
+    draft = {}; glassBroken = false; lastApproval = null;
     $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true; $('review').hidden = true; $('slips').textContent = '';
     Object.keys(shownVal).forEach(k => delete shownVal[k]);
     document.title = 'Hindsight: ' + g.name;
@@ -69,6 +75,7 @@
   // A save is { v, at, game }; the old v1 key held the bare game. The last good save is kept as .bak.
   const SAVE_VERSION = 2;
   const keyFor = id => 'hindsight-save-' + id;
+  const newRun = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   function migrate(data) {
     if (data && !('v' in data) && Array.isArray(data.history)) data = { v: 1, at: 0, game: data };
     if (!data || typeof data.v !== 'number') throw new Error('it is not a Hindsight save');
@@ -77,10 +84,22 @@
     if (!s || !Array.isArray(s.history) || !s.history.length || !s.startId || typeof s.year !== 'number') throw new Error('the save is missing its history');
     if (!STARTS.some(x => x.id === s.startId)) throw new Error('it is for a starting file this version does not have');
     H.repair(s, (STARTS.find(x => x.id === s.startId) || {}).state);
+    if (!s.run) s.run = newRun();
     return { v: SAVE_VERSION, at: data.at || Date.now(), game: s };
   }
+  // Voted out means out: the file is closed for good, along with its backup and any older copy.
+  const CLOSED_KEY = 'hindsight-closed';
+  function readClosed() { try { const c = JSON.parse(localStorage.getItem(CLOSED_KEY)); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
+  function closeFile(s) {
+    clearSave(s.startId);
+    const list = readClosed().filter(c => c.run !== s.run);
+    list.unshift({ run: s.run, start: s.startId, how: s.gameOver.title, year: s.year, q: s.q, legacy: s.legacy });
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(list.slice(0, 40))); } catch (e) {}
+  }
+  const HOW = { 'Made it': 'retired', 'Lost the election': 'voted out', 'Default': 'gone after the default', 'Hyperinflation': 'gone after prices spiralled', 'Uprising': 'driven out by protests' };
   function save() {
     keepBest();
+    if (g.gameOver) return closeFile(g);
     try {
       const k = keyFor(g.startId), prev = localStorage.getItem(k);
       if (prev) localStorage.setItem(k + '.bak', prev);
@@ -94,7 +113,8 @@
     return null;
   }
   function allSaves() {
-    const out = STARTS.map(st => loadSaveFor(st.id)).filter(x => x && !x.game.gameOver);
+    // a finished file from an earlier version is closed here too, so an old copy can't bring it back
+    const out = STARTS.map(st => loadSaveFor(st.id)).filter(x => { if (x && x.game.gameOver) { closeFile(x.game); return false; } return x; });
     try { const old = localStorage.getItem(SAVE_KEY); if (old) { const m = migrate(JSON.parse(old)); if (!m.game.gameOver && !out.some(x => x.game.startId === m.game.startId)) out.push(m); } } catch (e) {}
     return out.sort((a, b) => b.at - a.at);
   }
@@ -113,7 +133,9 @@
     if (!f) return;
     try {
       if (f.size > 5e6) throw new Error('the file is too big to be a save');
-      g = migrate(JSON.parse(await f.text())).game;
+      const s = migrate(JSON.parse(await f.text())).game, over = readClosed().find(c => c.run === s.run);
+      if (over || s.gameOver) throw new Error(`that Treasurer is ${HOW[(over || s.gameOver).how || s.gameOver.title] || 'gone'} and the file is closed`);
+      g = s;
       g._endShown = false;
       save(); openGame();
     } catch (err) { $('loadNote').textContent = `That file didn't load: ${err.message}. Pick a .json file you saved from Hindsight.`; }
@@ -142,7 +164,7 @@
     $('ordersFor').textContent = g.gameOver ? '' : `For ${qName(g.year, g.q)}`;
     $('memoDate').textContent = qName(g.year, g.q);
     const sm = Street.setMood(moodOf(g));
-    Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)));
+    Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)), tuneFor(sm, last));
     $('streetCaption').textContent = Street.describe();
 
     renderBrief(last);
@@ -383,19 +405,32 @@
   // Each sheet: the number, its target in words, and the target drawn on the chart.
   // Targets come from the engine, and many of them move with your reforms.
   const cents = v => Math.round(v * 100) + 'c';
-  const signed = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  const signed = v => { const r = Math.round(v * 10) / 10; return r === 0 ? '0.0%' : (r > 0 ? '+' : '−') + Math.abs(r).toFixed(1) + '%'; };
+  // Each group has a colour, and each number its own icon and way of being drawn.
+  const GROUPS = { growth: 'Growth', money: 'Prices and money', people: 'Jobs and pay', world: 'Trade and the world', budget: 'The budget', planet: 'Climate' };
+  const ICONS = {   // 11 by 11 pixels, one hex number a row
+    growth4: '00f 007 00f 01d 238 670 7e0 5c0 080 000 7ff', inflationYoY: '020 060 060 0f0 1f0 1f8 3d8 39c 30c 198 0f0', cash: '020 0f8 3fe 7ff 000 2da 2da 2da 2da 000 7ff',
+    unemployment: '000 0f8 088 7ff 7ff 7ff 7df 000 7df 7ff 7ff', realWage: '000 7ff 401 571 489 4a9 489 571 401 7ff 000', usd: '020 0f8 1fc 320 320 1f8 0fc 026 026 1fc 0f8',
+    cab: '010 030 070 0f0 1f0 3f0 010 7ff 3fe 1fc 000', debt: '000 03f 021 0ff 081 3ff 201 7ff 401 401 7ff', emissionsMt: '0c6 1ce 08c 000 088 088 19c 19c 7fe 7fe 7fe'
+  };
+  function icon(key) {
+    const ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); let d = '';
+    ICONS[key].split(' ').forEach((h, y) => { const b = parseInt(h, 16); for (let x = 0; x < 11; x++) if (b >> (10 - x) & 1) d += `M${x} ${y}h1v1h-1z`; });
+    p.setAttribute('d', d); v.setAttribute('viewBox', '0 0 11 11'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('shape-rendering', 'crispEdges'); v.append(p);
+    return el('span', { class: 'tab', title: GROUPS[CHARTS.find(c => c.key === key).group] }, v);
+  }
   const CHARTS = [
     { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
-    { key: 'unemployment', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
-    { key: 'inflationYoY', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
-    { key: 'growth4', title: 'Growth', fmt: v => pct(v), aim: (t, r) => `trend ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
-    { key: 'realWage', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
-    { key: 'cash', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
-    { key: 'usd', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `fair value ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
-    { key: 'cab', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or better' : `above ${signed(t.lo)}`, tip: '% of GDP. Above the line, foreign debt stops growing' },
-    { key: 'debt', title: 'Government debt', fmt: v => Math.round(v) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
-    { key: 'gini', title: 'Inequality (Gini)', span: 0.04, fmt: v => v.toFixed(3), aim: t => `under ${t.hi.toFixed(2)}`, tip: '0 is equal, 1 is one person with it all' },
-    { key: 'emissionsMt', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' }
+    { key: 'growth4', group: 'growth', kind: 'bars', title: 'Growth', fmt: v => pct(v), aim: (t, r) => `trend ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
+    { key: 'inflationYoY', group: 'money', kind: 'line', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
+    { key: 'cash', group: 'money', kind: 'step', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
+    { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
+    { key: 'realWage', group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
+    { key: 'usd', group: 'world', kind: 'line', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `worth ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
+    { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or better' : `above ${signed(t.lo)}`, tip: '% of GDP. Above the line, foreign debt stops growing' },
+    { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => Math.round(v) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
+    { key: 'emissionsMt', group: 'planet', kind: 'area', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' },
+    { key: 'gini', title: 'Inequality (Gini)', span: 0.04, fmt: v => v.toFixed(3), aim: t => `under ${t.hi.toFixed(2)}`, tip: '0 is equal, 1 is one person with it all' }
   ];
   const shownVal = {};   // last value shown on each sheet, so numbers can count up
 
@@ -442,7 +477,16 @@
       top.push([100, top[top.length - 1][1]]); bot.push([100, bot[bot.length - 1][1]]);
       add('polygon', { class: 'band', points: top.concat(bot.reverse()).map(p => p.map(v => v.toFixed(2)).join(',')).join(' ') });
       if (ghVis.length > 1) add('path', { class: 'ghost', d: path(ghVis) });
-      add('path', { class: 'line', d: path(a) });
+      if (c.kind === 'bars') {        // growth and the current account: up or down from zero
+        const w = Math.max(0.6, Math.min(5, 25 / (t1 - t0) * 0.72)), z = Y(Math.max(lo, Math.min(hi, 0)));
+        a.forEach(p => { const y = Y(p.v); add('rect', { class: 'bar', x: (X(p.t) - (p === a[0] ? 0 : w / 2)).toFixed(2), width: w.toFixed(2), y: Math.min(y, z).toFixed(2), height: Math.max(0.8, Math.abs(y - z)).toFixed(2) }); });
+        if (lo < 0 && hi > 0) add('line', { class: 'zero', x1: 0, x2: 100, y1: z, y2: z });
+      } else if (c.kind === 'area') { // debt and emissions: a pile
+        add('path', { class: 'pile', d: `${path(a)}L${X(a[a.length - 1].t).toFixed(2)} 60L0 60Z` });
+        add('path', { class: 'line', d: path(a) });
+      } else if (c.kind === 'step') { // the cash rate moves in steps
+        add('path', { class: 'line', d: a.map((p, i) => i ? `H${X(p.t).toFixed(2)}V${Y(p.v).toFixed(2)}` : `M${X(p.t).toFixed(2)} ${Y(p.v).toFixed(2)}`).join('') });
+      } else add('path', { class: 'line', d: path(a) });
       const cursor = add('line', { class: 'cursor', x1: 0, x2: 0, y1: 0, y2: 60, visibility: 'hidden' });
       const now = a[a.length - 1].v;
       svg.setAttribute('aria-label', `${c.title}: ${c.fmt(now)}, target ${c.aim(aim, row)}`);
@@ -471,7 +515,7 @@
         if (Math.abs(is - was) >= 0.3) moved = ` (was ${pct(was, c.key === 'debt' ? 0 : 1)})`;
       }
       const word = { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
-      box.append(el('div', { class: 'chart ' + aim.status, title: c.tip },
+      box.append(el('div', { class: `chart ${aim.status} g-${c.group}`, title: c.tip }, icon(c.key),
         el('div', { class: 'read' },
           el('h3', {}, c.title, noteButton(c.key)),
           el('p', { class: 'val' }, num, el('span', { class: 'mark', text: word })),
@@ -520,6 +564,38 @@
     tariff: () => 'Taxes on imports.'
   };
   let billTimer = 0;
+  // The cash rate belongs to the Reserve Bank. It sits behind glass: one click cracks it
+  // and says what it costs, a second breaks it. A new pane goes in every quarter.
+  let glassBroken = false;
+  function glassBox(input) {
+    input.disabled = true;
+    const sign = el('span', { class: 'sign' }, el('b', { text: 'Reserve Bank only' }), el('i', { text: 'Break glass to override' }));
+    const pane = el('button', { class: 'glass', type: 'button', 'aria-label': 'The cash rate is behind glass. Break it to override the Reserve Bank' }, sign);
+    pane.addEventListener('click', e => {
+      if (!pane.classList.contains('cracked')) {
+        pane.classList.add('cracked'); Sound.play('crack');
+        const r = pane.getBoundingClientRect(), x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); let d = '';
+        for (let i = 0; i < 11; i++) {
+          let px = x, py = y, an = i / 11 * 6.28 + Math.random() * 0.4; d += `M${x} ${y}`;
+          for (let k = 0; k < 4; k++) { an += (Math.random() - 0.5) * 0.7; const l = 12 + Math.random() * 38; px += Math.cos(an) * l; py += Math.sin(an) * l; d += `L${px.toFixed(1)} ${py.toFixed(1)}`; }
+        }
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d); svg.append(path); pane.prepend(svg);
+        sign.textContent = ''; sign.append(el('b', { text: 'This will cost you credibility' }), el('i', { text: 'Click again to break it' }));
+        pane.setAttribute('aria-label', 'Overriding the Reserve Bank costs you credibility on inflation. Press again to break the glass');
+      } else {
+        glassBroken = true; Sound.play('smash'); input.disabled = false;
+        const row = pane.parentElement; row.classList.replace('cased', 'smashed');
+        for (let i = 0; i < 16; i++) {
+          const sh = el('i', { class: 'shard' }), w = 8 + Math.random() * 20;
+          sh.style.cssText = `left:${Math.random() * 94}%;top:${Math.random() * 70}%;width:${w}px;height:${w * (0.6 + Math.random())}px;--x:${(Math.random() - 0.5) * 120}px;--r:${(Math.random() - 0.5) * 540}deg;clip-path:polygon(${Math.random() * 50}% 0,100% ${Math.random() * 70}%,${Math.random() * 60}% 100%)`;
+          row.append(sh); setTimeout(() => sh.remove(), 1000);
+        }
+        pane.remove(); input.focus({ preventScroll: true });
+      }
+    });
+    return pane;
+  }
   function renderDials() {
     const box = $('dials'); box.textContent = '';
     Object.entries(H.DIALS).forEach(([key, d]) => {
@@ -543,9 +619,10 @@
         renderCost(); renderPips(); clearTimeout(billTimer); billTimer = setTimeout(renderReforms, 150);
         Sound.play('tick');
       });
-      box.append(el('div', { class: 'dial' },
+      const glass = key === 'cash' && g.cbIndependent && !glassBroken && !g.gameOver ? glassBox(input) : null;
+      box.append(el('div', { class: 'dial' + (glass ? ' cased' : key === 'cash' && glassBroken ? ' smashed' : '') },
         el('div', { class: 'dialrow' }, el('label', { for: 'dial-' + key, title: DIAL_HELP[key](g) }, el('span', { text: d.label }), out), noteButton(key)),
-        input, key === 'cash' ? el('p', { class: 'why', id: 'why-' + key, text: DIAL_HELP[key](g) }) : el('span', { class: 'sr', id: 'why-' + key, text: DIAL_HELP[key](g) })));
+        input, key === 'cash' ? el('p', { class: 'why', id: 'why-' + key, text: DIAL_HELP[key](g) }) : el('span', { class: 'sr', id: 'why-' + key, text: DIAL_HELP[key](g) }), glass));
     });
   }
   function fmtDial(key, v) { return key === 'cash' ? pct(v, 2) : key === 'tariff' ? Math.round(v) + '%' : pct(v); }
@@ -612,7 +689,7 @@
   // ---------- turns ----------
   function advance(quarters) {
     for (const k in draft) H.setDial(g, k, draft[k]);
-    draft = {};
+    draft = {}; glassBroken = false;
     lastApproval = g.approval;
     const wins = g.termsWon || 0, wasBoom = moodOf(g).gap > 1.5;
     for (let i = 0; i < quarters && !g.gameOver; i++) { H.step(g); if (g.pending) break; }
@@ -629,6 +706,11 @@
     const s = $('stampfx'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
   }
   // what the street needs to know
+  // which tune: jazz when it's booming, calm when it's about right, blues in a slump, chaos in ruin
+  function tuneFor(m, row) {
+    if (g.unrest > 65 || m < -0.8 || row.inflationYoY > 11) return 'ruin';
+    return m > 0.35 ? 'boom' : m < -0.25 ? 'slump' : 'calm';
+  }
   function moodOf(s) {
     const h = s.history, last = h[h.length - 1];
     const w = h.slice(-4);
@@ -712,8 +794,8 @@
       [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
-      ['tagPurse', "The job is hard, and people won't always love you for it. We understand that, so we pay for results, the way Singapore does. Every December your year is marked. Hit the targets and the bonus is three months' pay; beat them and it's six. Some choices are ugly. If they're right for the economy, they'll be worth it."],
-      ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
+      ['tagPurse', "The job is hard, and people won't always love you for it. We understand that, so we pay for results. Every December your year is marked. Hit the targets and the bonus is three months' pay; beat them and it's six. Some choices are ugly. If they're right for the economy, they'll be worth it."],
+      ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. It's behind glass for a reason: you can break it and set the rate yourself, but markets will stop believing your promises on inflation."],
       ['ledger', "Start with human development at the top: how long people live, how much they learn and what they can afford. It ranks us against the world, and we count how fairly it's shared. Below it, the yellow zone is the target, and the black line is you. Fixing one usually knocks another out. Press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
       ['reformcol', "Bills are the big moves, and they can shift the targets themselves. Labour reform lowers the unemployment rate you can live with; competition lifts trend growth. They take years to pay off, so don't leave them too late."],
       ['tagCapital', "You can pull any lever whenever you like, but tax rises and cuts cost approval. Big reforms need enough support to get through parliament, so this shows what you can pass right now. You can be unpopular and still run a good economy. That trade-off is yours."],

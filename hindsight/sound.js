@@ -1,4 +1,4 @@
-/* Hindsight: sound. Everything is synthesised with Web Audio, so there are no files to load.
+/* Hindsight: sound. The effects are synthesised with Web Audio; the music is four MP3s in music/.
    Three layers: music that follows the economy, street ambience under the window,
    and office sound effects (typewriter, stamp, telegram, crowd). */
 (function () {
@@ -8,7 +8,7 @@
   try { const p = localStorage.getItem(PREF); if (p != null) on = p === '1'; } catch (e) {}
   let a = null, master, music, sfx, noiseBuf, verb;
   let mood = 0, busy = 0.5;       // -1 slump .. 1 boom, street busyness 0..1
-  let musicTimer = 0, nextBeat = 0, beat = 0;
+  let started = false;
   const amb = {};
 
   function ctx() {
@@ -19,7 +19,7 @@
     master = a.createGain(); master.gain.value = on ? 0.9 : 0;
     const comp = a.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
     master.connect(comp); comp.connect(a.destination);
-    music = gain(0.32, master); ambBus = gain(0.5, master); sfx = gain(0.7, master);
+    music = gain(0.62, master); ambBus = gain(0.5, master); sfx = gain(0.7, master);
     // a short room so the office doesn't sound like a vacuum
     verb = a.createConvolver(); verb.buffer = impulse(1.6); const wet = gain(0.18, master); verb.connect(wet);
     // one second of white noise, reused for every noisy sound
@@ -62,6 +62,12 @@
       noise(0.08, { type: 'lowpass', freq: 900, vol: 0.35 });            // rubber on paper
       noise(0.25, { freq: 3000, q: 0.6, vol: 0.05, at: 0.04, sweep: 0.5 }); // the sheet settles
     },
+    crack() { noise(0.05, { type: 'highpass', freq: 3500, vol: 0.4 }); for (let i = 0; i < 5; i++) noise(0.03, { type: 'highpass', freq: 5000 + Math.random() * 2500, vol: 0.12, at: 0.03 + i * 0.03 }); },
+    smash() {   // a hit, then glass falling on the desk
+      noise(0.18, { type: 'highpass', freq: 2500, vol: 0.5 }); tone(110, 0.12, { vol: 0.3, slide: 0.5 });
+      for (let i = 0; i < 16; i++) tone(2200 + Math.random() * 4200, 0.12 + Math.random() * 0.25, { vol: 0.035, at: 0.05 + Math.random() * 0.7, wet: 0.3 });
+      for (let i = 0; i < 10; i++) noise(0.03, { type: 'highpass', freq: 6000, vol: 0.09, at: 0.1 + Math.random() * 0.8 });
+    },
     small() { tone(140, 0.1, { vol: 0.25, slide: 0.6 }); noise(0.05, { type: 'lowpass', freq: 1200, vol: 0.2 }); },
     paper() { noise(0.3, { freq: 2500, q: 0.5, vol: 0.06, sweep: 1.8, attack: 0.08 }); },
     tick() { noise(0.02, { type: 'highpass', freq: 5000, vol: 0.04 }); },
@@ -79,47 +85,59 @@
     groan() { noise(1.6, { freq: 300, q: 1.2, vol: 0.08, attack: 0.3, sweep: 0.6 }); }
   };
 
-  // ---------- music: a slow archive piano that changes key with the economy ----------
-  const MAJOR = [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]];      // I V vi IV
-  const STEADY = [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]];     // I vi IV V
-  const MINOR = [[9, 12, 16], [5, 9, 12], [0, 4, 7], [7, 11, 14]];      // vi IV I V, sits in A minor
-  const SCALE_MAJ = [0, 2, 4, 7, 9, 12, 14, 16], SCALE_MIN = [9, 11, 12, 16, 19, 21, 24];
-  const ROOT = 196; // G3
-  const hz = n => ROOT * Math.pow(2, n / 12);
-  function piano(freq, t, dur, vol) {
-    // two detuned partials and a soft attack: an old upright through a radio
-    [1, 2.001, 3.003].forEach((m, i) => {
-      const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
-      o.type = i ? 'sine' : 'triangle'; o.frequency.value = freq * m;
-      f.type = 'lowpass'; f.frequency.value = 1400 + mood * 900;
-      const v = vol / (1 + i * 2.5);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(f); f.connect(g); g.connect(music); const w = gain(0.5, verb); g.connect(w);
-      o.start(t); o.stop(t + dur + 0.05);
-    });
+  // ---------- music: four original tunes that share one melody ----------
+  // Written for the game (sources in music/src). Each file has half a second of the loop
+  // repeated at both ends, so an MP3 decoder's padding can't be heard at the join.
+  const PAD = 0.5;
+  const TUNES = {
+    boom: { len: 117.73585, bar: 240 / 106, cues: [0, 4, 20, 36] },        // Surplus: funky jazz
+    calm: { len: 142.7027, bar: 240 / 74, cues: [0, 4, 20] },              // Quiet quarter: felt piano
+    slump: { len: 139.35483, bar: 240 / 62, cues: [0, 12, 24] },           // Closing down sale: slow blues
+    ruin: { len: 74.21052, bar: 240 / 152, cues: [0, 8, 31] }              // Run on the banks: chaos
+  };
+  const LADDER = ['ruin', 'slump', 'calm', 'boom'];
+  const files = {}, bufs = {};
+  let want = 'calm', now = null, changing = 0, wantTimer = 0;
+  function fetchTune(name) {
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=5`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+    return files[name];
   }
-  function schedule() {
-    if (!a) return;
-    const spb = 60 / (66 + mood * 14);        // slower and heavier in a slump
-    while (nextBeat < a.currentTime + 1.2) {
-      const prog = mood > 0.3 ? MAJOR : mood < -0.25 ? MINOR : STEADY;
-      const bar = Math.floor(beat / 4) % 4, b = beat % 4, chord = prog[bar];
-      if (b === 0) { // the chord, low and soft
-        piano(hz(chord[0] - 12), nextBeat, spb * 4, 0.05);
-        chord.forEach((n, i) => piano(hz(n), nextBeat + i * 0.03, spb * 3.5, 0.03));
-      }
-      // a sparse melody: busier when times are good
-      const p = 0.25 + Math.max(0, mood) * 0.4;
-      if (Math.random() < p) {
-        const sc = mood < -0.25 ? SCALE_MIN : SCALE_MAJ;
-        const n = sc[Math.floor(Math.random() * sc.length)] + 12;
-        piano(hz(n), nextBeat + (Math.random() < 0.3 ? spb / 2 : 0), spb * 2, 0.035);
-      }
-      // a brushed shaker on the off-beat in a boom
-      if (mood > 0.35) noise(0.06, { type: 'highpass', freq: 6000, vol: 0.015, at: nextBeat - a.currentTime + spb / 2, to: music });
-      nextBeat += spb; beat++;
+  async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
+    if (bufs[name]) return bufs[name];
+    const data = await fetchTune(name), b = await a.decodeAudioData(data.slice(0));
+    Object.keys(bufs).forEach(k => { if (!now || k !== now.name) delete bufs[k]; });
+    return (bufs[name] = b);
+  }
+  async function playTune(name) {
+    const ticket = ++changing;
+    let b; try { b = await tune(name); } catch (e) { return; }      // no music offline: the rest still works
+    if (ticket !== changing || (now && now.name === name)) return;
+    const T = TUNES[name], t = a.currentTime, old = now;
+    let at = t + 0.15;
+    if (old) {
+      const O = TUNES[old.name], worse = LADDER.indexOf(name) < LADDER.indexOf(old.name), g = old.g.gain;
+      at = old.t0 + Math.max(1, Math.ceil((t - old.t0 + 0.5) / O.bar)) * O.bar;         // wait for the bar line
+      g.cancelScheduledValues(t); g.setValueAtTime(1, t);
+      if (worse) {        // bad news: the record drags to a stop
+        const stop = Math.max(t + 0.1, at - 0.4);
+        old.src.playbackRate.setValueAtTime(1, stop); old.src.playbackRate.linearRampToValueAtTime(0.05, stop + 1.1);
+        g.setValueAtTime(1, stop + 0.6); g.linearRampToValueAtTime(0, stop + 1.15);
+        old.src.stop(stop + 1.2); at = stop + 1.3;
+      } else { g.setTargetAtTime(0, Math.max(t, at - 0.3), 0.7); old.src.stop(at + 4); }
     }
+    const src = a.createBufferSource(), g = gain(0, music); src.buffer = b; src.loop = true;
+    src.loopStart = PAD; src.loopEnd = PAD + T.len; src.connect(g);
+    const cue = T.cues[Math.floor(Math.random() * T.cues.length)] * T.bar;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' ? 1.5 : 0.08));
+    src.start(at, PAD + cue);
+    now = { name, src, g, t0: at };
+  }
+  function setTune(name) {
+    if (!TUNES[name] || (name === want && now)) return;
+    want = name;
+    if (!started) return;
+    // wait a moment, so clicking through quarters fast doesn't chop the music up
+    clearTimeout(wantTimer); wantTimer = setTimeout(() => { if (on && !document.hidden) playTune(want); }, now ? 1800 : 0);
   }
 
   // ---------- street ambience ----------
@@ -156,19 +174,23 @@
     wake() {
       if (!on) return;
       if (!ctx()) return;
-      if (!musicTimer) { nextBeat = a.currentTime + 0.3; musicTimer = setInterval(schedule, 250); startAmbience(); }
+      if (!started) {
+        started = true; startAmbience(); playTune(want);
+        setTimeout(() => LADDER.reduce((p, n) => p.then(() => fetchTune(n)).catch(() => {}), Promise.resolve()), 4000);   // fetch the others while you read
+      }
     },
     toggle() {
       on = !on;
       try { localStorage.setItem(PREF, on ? '1' : '0'); } catch (e) {}
-      if (on) { Sound.wake(); master.gain.setTargetAtTime(0.9, a.currentTime, 0.2); }
+      if (on) { Sound.wake(); if (a && now && now.name !== want) playTune(want); master.gain.setTargetAtTime(0.9, a.currentTime, 0.2); }
       else if (a) master.gain.setTargetAtTime(0, a.currentTime, 0.1);
       return on;
     },
     play(name) { if (!on || !a) return; try { FX[name](); } catch (e) { /* sound is optional */ } },
-    setMood(m, b) { mood = m; busy = b; if (a) setAmbience(); },
+    setMood(m, b, name) { mood = m; busy = b; if (a) setAmbience(); if (name) setTune(name); },
+    get tune() { return now ? now.name : null; },
     pause() { if (a && a.state === 'running') a.suspend(); },
-    resume() { if (a && on && a.state === 'suspended') a.resume(); }
+    resume() { if (a && on && a.state === 'suspended') a.resume(); if (a && on && now && now.name !== want) playTune(want); }
   };
   document.addEventListener('visibilitychange', () => document.hidden ? Sound.pause() : Sound.resume());
   window.Sound = Sound;
