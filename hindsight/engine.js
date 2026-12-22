@@ -163,7 +163,7 @@
       when: s => !s.flags.privatised,
       blurb: 'A one-off cash windfall and leaner firms, but job losses in the towns that host them.',
       now: s => { s.flags.privatised = true; s.debt = Math.max(0, s.debt - 6); s.temp.approval -= 4; },
-      mods: [{ key: 'productivity', per: 0.03, quarters: 12 }, { key: 'nairu', per: 0.05, quarters: 6 }] },
+      mods: [{ key: 'productivity', per: 0.02, quarters: 12 }, { key: 'nairu', per: 0.03, quarters: 6 }] },
     { id: 'wages-accord', area: 'Jobs', name: 'Wages accord with the unions', cost: 2,
       when: s => s.regime === 'democracy' && !s.flags.accord,
       blurb: 'Unions hold back pay claims in return for a social wage. Inflation cools without a recession.',
@@ -176,13 +176,13 @@
         const slack = Math.max(0, s.unemployment - s.nairu);      // it bites when workers are easy to replace
         s.lastMinWage = s.quarter; s.realWage *= 1.006; s.inequality -= 0.35; s.temp.approval += 1.2;
         s.temp.supply += 0.35 + 0.15 * clamp(s.inflation - 3, 0, 4);     // when prices are already running, other wages chase it
-        s.nairu += 0.03 + 0.06 * Math.min(3, slack);
+        s.nairu += 0.01 + 0.06 * Math.min(3, slack);
       } },
     { id: 'labour-dereg', area: 'Jobs', name: 'Enterprise bargaining (looser labour laws)', cost: 3,
       when: s => !s.flags.labourDereg,
       blurb: 'Easier to hire and fire. More jobs over time, weaker pay for the bottom.',
       now: s => { s.flags.labourDereg = true; s.temp.approval -= 5; },
-      mods: [{ key: 'nairu', per: -0.06, quarters: 16 }, { key: 'inequality', per: 0.08, quarters: 16 }] },
+      mods: [{ key: 'nairu', per: -0.04, quarters: 16 }, { key: 'productivity', per: 0.012, quarters: 12, delay: 2 }, { key: 'inequality', per: 0.08, quarters: 16 }] },
     { id: 'jobguarantee', area: 'Jobs', name: 'Wage subsidy scheme (JobKeeper)', cost: 1,
       when: s => s.gap < -3 && !s.flags.wageSubsidy,
       blurb: 'Pay firms to keep workers on during a crisis. Expensive, and it keeps people attached to jobs.',
@@ -190,8 +190,8 @@
     { id: 'tariff-cut', area: 'Trade', name: 'Free trade deal', cost: 2,
       when: s => s.tariff > 2,
       blurb: 'Halve tariffs with your biggest partners. Cheaper goods, factories under pressure.',
-      now: s => { s.tariff = Math.round(s.tariff / 2); s.temp.approval -= 2; },
-      mods: [{ key: 'productivity', per: 0.04, quarters: 12 }] },
+      now: s => { const cut = s.tariff - Math.round(s.tariff / 2); s.tariff -= cut; s.temp.approval -= 2;
+        s.mods.push({ key: 'productivity', per: 0.006 * Math.min(8, cut), quarters: 12, delay: 0 }); } },
     { id: 'infra', area: 'Build', name: 'Infrastructure blitz', cost: 1,
       when: s => !s.flags.infra,
       blurb: 'Roads, rail and power. Costs 1.5% of GDP a year for four years, lifts growth after. Prices rise while you build and ease once it is finished.',
@@ -218,11 +218,11 @@
       blurb: 'Retrain people whose industries are shrinking and match them to vacancies. Costs 0.3% of GDP a year for five years.',
       now: s => { s.flags.skills = true; s.temp.approval += 0.4; },
       mods: [{ key: 'govSpend', per: 0, add: 0.3, quarters: 20, label: 'skills' },
-             { key: 'nairu', per: -0.04, quarters: 14, delay: 2 }] },
+             { key: 'nairu', per: -0.03, quarters: 14, delay: 2 }] },
     { id: 'carbon', area: 'Planet', name: 'Carbon price', cost: 3,
       when: s => !s.flags.carbon,
       blurb: 'Make polluters pay. Emissions fall, power bills rise, revenue comes in.',
-      now: s => { s.flags.carbon = true; s.taxRate += 1; s.temp.supply += 0.6; s.temp.approval -= 4; },
+      now: s => { s.flags.carbon = true; s.taxRate += 1; s.temp.supply += 1; s.temp.approval -= 4; },
       mods: [{ key: 'carbonIntensity', per: -0.007, quarters: 40 }] },
     { id: 'renewables', area: 'Planet', name: 'Renewables build-out', cost: 1,
       when: s => !s.flags.renewables,
@@ -233,29 +233,27 @@
              { key: 'carbonIntensity', per: -0.004, quarters: 30, delay: 4 }] },
     { id: 'housing', area: 'Build', name: 'Zoning reform and public housing', cost: 2,
       when: s => !s.flags.housing,
-      blurb: 'Let cities build up. House prices stop running ahead of wages, eventually.',
+      blurb: 'Let cities build up. Rents and prices ease over a decade, and more people can live near good jobs.',
       now: s => { s.flags.housing = true; s.temp.approval -= 0.8; },
-      mods: [{ key: 'housePriceDrift', per: -0.15, quarters: 16, delay: 4 }] },
-    { id: 'migration-up', area: 'People', name: 'Raise migration', cost: 1,
-      when: s => s.popGrowth < 2.2,
-      blurb: 'More workers, more demand, more pressure on rents.',
-      now: s => { s.popGrowth += 0.5; s.temp.approval -= 1; },
-      mods: [{ key: 'housePriceDrift', per: 0.2, quarters: 4 }] },
-    { id: 'migration-down', area: 'People', name: 'Cut migration', cost: 1,
-      when: s => s.popGrowth > 0.4,
-      blurb: 'Fewer arrivals. Rents ease, labour shortages bite.',
-      now: s => { s.popGrowth -= 0.5; s.temp.approval += 1; },
-      mods: [{ key: 'housePriceDrift', per: -0.2, quarters: 4 }, { key: 'nairu', per: -0.03, quarters: 4 }] },
+      mods: [{ key: 'housePriceDrift', per: -0.06, quarters: 16, delay: 4 }, { key: 'productivity', per: 0.01, quarters: 16, delay: 4 }, { key: 'inequality', per: -0.02, quarters: 24, delay: 6 }] },
+    { id: 'migration-up', area: 'People', name: 'Raise migration', cost: 1, repeat: true,
+      when: s => s.popGrowth < 2.2 && intakeOpen(s),
+      blurb: 'More young, skilled workers. The economy can make more, and skill gaps close. They also spend and need homes from day one, so rents rise first, less so if you have already let cities build. Once a year.',
+      now: s => intake(s, 1) },
+    { id: 'migration-down', area: 'People', name: 'Cut migration', cost: 1, repeat: true,
+      when: s => s.popGrowth > 0.4 && intakeOpen(s),
+      blurb: 'Fewer arrivals. Rents ease and voters approve. Then jobs go unfilled, the workforce ages faster and the economy can make less. Once a year.',
+      now: s => intake(s, -1) },
     { id: 'gst', area: 'Tax', name: 'Introduce a GST', cost: 3,
       when: s => !s.flags.gst,
       blurb: 'A broad tax on spending, with income tax cuts and extra welfare to soften it. Prices jump once, and the tax system wastes less.',
       now: s => { s.flags.gst = true; s.taxRate += 1.2; s.transfers += 0.5; s.temp.supply += 2.5; s.temp.approval -= 6; },
-      mods: [{ key: 'productivity', per: 0.02, quarters: 12, delay: 2 }] },
+      mods: [{ key: 'productivity', per: 0.015, quarters: 12, delay: 2 }] },
     { id: 'competition', area: 'Markets', name: 'National competition policy', cost: 2,
       when: s => !s.flags.competition,
       blurb: 'Open protected industries (power, ports, telcos) to competition. Lower prices and faster productivity over a decade.',
       now: s => { s.flags.competition = true; s.expInflation -= 0.2; s.temp.approval -= 1; },
-      mods: [{ key: 'productivity', per: 0.03, quarters: 16, delay: 2 }] },
+      mods: [{ key: 'productivity', per: 0.022, quarters: 16, delay: 2 }] },
     { id: 'qe', area: 'Money', name: 'Quantitative easing', cost: 1,
       when: s => s.cash <= 0.5 && s.gap < -1 && !s.flags.qe,
       blurb: 'The cash rate is at the floor, so the central bank buys government bonds instead. Cheaper loans and a lower dollar, and asset prices rise.',
@@ -275,6 +273,16 @@
       blurb: 'Bank part of resource revenue. Steadier currency, a nest egg for later.',
       now: s => { s.flags.fund = true; } }
   ];
+
+  // Migration. The evidence: more migrants raise output and, a little, output per person (IMF WEO April 2020, ch. 4;
+  // Productivity Commission 2016; Treasury, Shaping a Nation, 2018), with no clear effect on inflation overall because
+  // they add to demand and supply together (RBA, November 2023). The strain is on housing.
+  const intakeOpen = s => s.lastIntake == null || s.quarter - s.lastIntake >= 4;
+  function intake(s, d) {
+    s.lastIntake = s.quarter; s.popGrowth += 0.5 * d; s.temp.approval -= d; s.temp.demand += 0.2 * d;
+    s.mods.push({ key: 'housePriceDrift', per: (s.flags.housing ? 0.04 : 0.1) * d, quarters: 4, delay: 0 },
+      { key: 'nairu', per: -0.015 * d, quarters: 6, delay: 2 }, { key: 'productivity', per: 0.005 * d, quarters: 10, delay: 3 });
+  }
 
   // Big reforms need enough approval to get through parliament.
   const NEEDS = { 1: 30, 2: 38, 3: 45 };
@@ -509,7 +517,9 @@
     // supply side: growth of potential output
     const ageing = s.year > 2030 ? 0.15 : 0.05;
     const tech = (s.techBoost || 0);
-    s.potentialGrowth = s.popGrowth * 0.6 + s.productivity + tech - ageing
+    // Extra arrivals are mostly of working age, so they add a bit more than their share to what the country can make.
+    s.productivity += 0.02 * (s.home.productivity - s.productivity);   // a reform is a big step up, not faster growth for ever
+    s.potentialGrowth = s.home.popGrowth * 0.6 + 1.1 * (s.popGrowth - s.home.popGrowth) + s.productivity + tech - ageing
                       - 0.02 * Math.max(0, s.tariff - 5) - 0.01 * Math.max(0, s.taxRate - 35) * 2;
     s.potential *= 1 + s.potentialGrowth / 400;
     s.population *= 1 + s.popGrowth / 400;
@@ -525,7 +535,8 @@
                   + clamp((86 - ratingPoints(s)) * 0.015, -0.2, 1);   // a better credit rating means cheaper debt
     s.debtRate = 0.94 * s.debtRate + 0.06 * (Math.max(s.cash, 0.5) + 0.8 + premium);
     s.interest = s.debt * s.debtRate / 100;
-    s.deficit = spend + trans + autoTransfers + s.interest - revenue;
+    s.deficit = spend + trans + autoTransfers + s.interest - revenue
+              - 0.2 * (s.popGrowth - s.home.popGrowth);      // young workers pay more tax than they draw
     if (s.flags.fund && s.tot > 105) s.deficit -= 0.03 * (s.tot - 105);  // fund banks the windfall
     const nomGrowth = s.gdpGrowth + s.inflation;
     s.debt = Math.max(0, s.debt + s.deficit / 4 - s.debt * nomGrowth / 400);
@@ -616,7 +627,7 @@
   };
 
   function record(s) {
-    if (!s.home) s.home = { govSpend: s.govSpend, transfers: s.transfers, taxRate: s.taxRate, nairu: s.nairu, tariff: s.tariff,
+    if (!s.home) s.home = { govSpend: s.govSpend, transfers: s.transfers, taxRate: s.taxRate, nairu: s.nairu, tariff: s.tariff, popGrowth: s.popGrowth, productivity: s.productivity,
       tradeBal: s.cab + s.nfl * (s.worldRate + 1.5) / 100, nfl: s.nfl };
     if (s.quarter === 0 && !s.history.length) s.tradeBal = s.home.tradeBal;
     if (!ok(s.startTrade)) s.startTrade = s.tradeBal;
@@ -634,7 +645,7 @@
       cab: round(s.cab, 2), tradeBal: round(s.tradeBal, 2), nfl: round(s.nfl, 1),
       usd: round(s.usdPer100 * s.fx / 100, 3), tot: round(s.tot, 1),
       fair: round(fairHdi(s), 4), ...worldShares(s), rating: rating(s),
-      nairu: round(s.nairu, 2), trend: round(s.potentialGrowth, 2), rule: round(ruleRate(s), 2),
+      supply: round(s.potential, 2), nairu: round(s.nairu, 2), trend: round(s.potentialGrowth, 2), rule: round(ruleRate(s), 2),
       hdi: round(hdi(s), 4), homes: round(homesVsWages(s), 1),
       debtLimit: debtLimit(s), emissionsMt: round(s.emissions / 100 * (s.emissionsMt || 500), 0)
     });
@@ -777,7 +788,7 @@
   // What good looks like for each number. Most of them move: reforms lower the
   // unemployment rate the economy can live with, lift trend growth or raise the
   // safe debt limit, and a long slump does the opposite.
-  const TARGETS = ['hdi', 'unemployment', 'inflationYoY', 'growth4', 'cash', 'usd', 'cab', 'debt', 'realWage', 'gini', 'emissionsMt'];
+  const TARGETS = ['hdi', 'unemployment', 'inflationYoY', 'growth4', 'supply', 'cash', 'usd', 'cab', 'debt', 'realWage', 'gini', 'emissionsMt'];
 
   // The cash rate is the Reserve Bank's job, so it only counts once you have taken it over.
   const scored = s => s.cbIndependent ? TARGETS.filter(k => k !== 'cash') : TARGETS;
@@ -876,6 +887,10 @@
     else if (key === 'inflationYoY') { lo = s.target - 0.5; hi = s.target + 0.5; }
     else if (key === 'growth4') {       // fast growth is only a worry once the economy has run out of spare workers
       lo = row.trend - 0.6; hi = ok(row.gap) && row.gap < 1 ? null : row.trend + 1;
+    }
+    else if (key === 'supply') {        // keep the economy's capacity growing a touch faster than it was the day you arrived
+      lo = s.history[0].supply * Math.pow(1 + (s.history[0].trend + 0.1) / 100, row.t - s.history[0].t) - 0.2;
+      if (s.eventsSeen && s.eventsSeen.covid) lo -= 2.2 * clamp((row.t - 2020.25) / 1.5, 0, 1);      // closed borders cost workers, and that wasn't you
     }
     else if (key === 'cash') { lo = Math.max(0, row.rule - 0.75); hi = row.rule + 0.75; }
     else if (key === 'usd') {
@@ -1231,7 +1246,7 @@
     // history deck: scripted events, mostly
     { id: 'covid', deck: 'history', scriptedOnly: true, title: 'COVID-19 lockdowns',
       text: 'A new virus spreads worldwide. Borders close and cities lock down. Economists expect the sharpest fall in output since the Great Depression.',
-      effects: { demand: -7, worldGap: -5, add: { popGrowth: -1.2 }, mods: [{ key: 'popGrowth', per: 0.12, quarters: 10, delay: 4 }] },
+      effects: { demand: -7, worldGap: -5, add: { popGrowth: -1.2 }, mods: [{ key: 'popGrowth', per: 0.22, quarters: 10, delay: 5 }, { key: 'popGrowth', per: -0.2, quarters: 5, delay: 17 }] },   // borders shut, then the students and workers came back at once
       choices: [
         { label: 'JobKeeper, double JobSeeker, HomeBuilder', hint: 'About 10% of GDP over two years', effects: { mods: [{ key: 'transfers', add: 5, quarters: 4, label: 'wage subsidy' }, { key: 'transfers', add: 1.5, quarters: 3, delay: 4 }, { key: 'govSpend', add: 1.5, quarters: 8 }], approval: 6, flags: { wageSubsidy: true } } },
         { label: 'Double JobSeeker only', hint: 'About 2% of GDP for a year', effects: { mods: [{ key: 'transfers', add: 2, quarters: 4 }], approval: 2 } },
@@ -1379,8 +1394,8 @@
     if (s.usd === undefined || !ok(s.usd)) s.usd = s.usdPer100 * s.fx / 100;
     if (s.home && typeof s.home === 'object') {
       const h = s.home;
-      for (const k of ['govSpend', 'transfers', 'taxRate', 'nairu', 'tariff'])
-        if (!ok(h[k])) { h[k] = ok(src[k]) ? src[k] : s[k]; fixed.push('home.' + k); }
+      for (const k of ['govSpend', 'transfers', 'taxRate', 'nairu', 'tariff', 'popGrowth', 'productivity'])
+        if (!ok(h[k])) { h[k] = ok(src[k]) ? src[k] : k === 'productivity' ? BASE[k] : s[k]; fixed.push('home.' + k); }
       if (!ok(h.nfl)) { h.nfl = ok(src.nfl) ? src.nfl : s.nfl; fixed.push('home.nfl'); }
       if (!ok(h.tradeBal)) {
         const cab0 = ok(src.cab) ? src.cab : s.cab;
@@ -1393,6 +1408,9 @@
     if (!ok(s.startGni)) s.startGni = ok(src.gni) ? src.gni : BASE.gni;
     if (!ok(s.startTrade)) s.startTrade = s.tradeBal;
     if (hist.length && !ok(hist[0].nairu)) backfill(s, src);
+    if (hist.length && !ok(hist[hist.length - 1].supply)) {      // rebuild the supply line from trend growth, ending where the game is now
+      let v = s.potential; for (let i = hist.length - 1; i >= 0; i--) { hist[i].supply = round(v, 2); v /= 1 + (ok(hist[i].trend) ? hist[i].trend : s.potentialGrowth) / 400; }
+    }
     if (hist.length && !ok(hist[0].fair)) {      // columns added with the world table
       const now = { fair: round(fairHdi(s), 4), ...worldShares(s), rating: rating(s) };
       hist.forEach(r => { Object.assign(r, now); if (ok(r.hdi)) r.fair = round(r.hdi * now.fair / hdi(s), 4); });

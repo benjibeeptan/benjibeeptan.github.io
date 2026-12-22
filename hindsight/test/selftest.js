@@ -191,8 +191,8 @@ console.log('\n11. Targets and the HDI');
   ok(poor > 0.4 && poor < 0.65, `a poor new country starts far lower (${poor.toFixed(3)})`);
   const run = ids => { let n = 0, d = 0, t = 0; for (let k = 1; k <= 20; k++) { const g = noElections(H.newGame(st, { seed: k })); g.approval = 90; ids.forEach(id => { g.approval = 90; H.enact(g, id); }); H.fastForward(g, 24, () => 0); const r = g.history[g.history.length - 1]; n += r.nairu / 20; d += r.debtLimit / 20; t += r.trend / 20; } return { n, d, t }; };
   const none = run([]), jobs = run(['labour-dereg', 'skills']), money = run(['gst', 'competition']);
-  ok(jobs.n < none.n - 0.8, `labour reforms lower full employment (${none.n.toFixed(1)}% to ${jobs.n.toFixed(1)}%)`);
-  ok(money.d > none.d && money.t > none.t + 0.3, 'tax and competition reform lift the debt limit and trend growth');
+  ok(jobs.n < none.n - 0.6, `labour reforms lower full employment (${none.n.toFixed(1)}% to ${jobs.n.toFixed(1)}%)`);
+  ok(money.d > none.d && money.t > none.t + 0.2, 'tax and competition reform lift the debt limit and trend growth');
   const g = noElections(H.newGame(st, { seed: 9 })); H.fastForward(g, 40, () => 0);
   const hs = g.history.map(r => r.hdi);
   ok(Math.max(...hs) - Math.min(...hs) < 0.03, `Australia's HDI barely moves in ten years (${hs[0].toFixed(3)} to ${hs[hs.length - 1].toFixed(3)})`);
@@ -251,8 +251,24 @@ console.log('\n14. What voters think, and what reform does to prices');
   for (const id of ['gst', 'privatise', 'carbon', 'labour-dereg']) { const c = copy(); c.approval = 60; H.enact(c, id); ok(c.approval < 57, `${id} costs you`); }
   ok(H.REFORMS.every(r => isFinite(H.voters(r))), 'every bill has a voter verdict');
   const m = H.whatMoves(s, 'inflationYoY'), of = id => m.find(x => x.id === id);
-  for (const id of ['competition', 'privatise', 'labour-dereg', 'dereg-finance', 'skills']) ok(of(id).later < -0.02 && of(id).later > -0.8, `${id} eases prices by year six (${of(id).later.toFixed(2)})`);
+  for (const id of ['competition', 'labour-dereg', 'dereg-finance', 'skills']) ok(of(id).later < -0.02 && of(id).later > -0.8, `${id} eases prices by year six (${of(id).later.toFixed(2)})`);
   ok(of('infra').d > 0 && of('infra').later < 0, 'infrastructure heats prices first and cools them later');
+}
+
+console.log('\n15. Migration and aggregate supply');
+{
+  const base = noElections(H.newGame(STARTS[1], { seed: 2 })); H.fastForward(base, 4, () => 1);
+  const go = (id, n) => { const c = JSON.parse(JSON.stringify(base)); c.dry = true; c.approval = 60; if (id) ok(H.enact(c, id).ok, id + ' passes'); for (let i = 0; i < n; i++) H.step(c); return c.history[c.history.length - 1]; };
+  const no = go(null, 40), up = go('migration-up', 40), cut = go('migration-down', 40), up1 = go('migration-up', 4), no1 = go(null, 4);
+  ok(up.supply > no.supply * 1.03 && cut.supply < no.supply * 0.97, `more migrants, more supply (${(up.supply / no.supply * 100 - 100).toFixed(1)}% after ten years)`);
+  ok(up.gdpPerHead > no.gdpPerHead && cut.gdpPerHead < no.gdpPerHead, `and a little more per person (${(up.gdpPerHead / no.gdpPerHead * 100 - 100).toFixed(1)}%)`);
+  ok(up.debt < no.debt && cut.debt > no.debt, 'cutting migration leaves more debt');
+  ok(up.unemployment <= no.unemployment + 0.05 && cut.unemployment >= no.unemployment - 0.05, 'migrants do not cost jobs');
+  ok(Math.abs(up.inflationYoY - no.inflationYoY) < 0.3 && Math.abs(up1.inflationYoY - no1.inflationYoY) < 0.3, 'inflation barely moves either way');
+  ok(up.homes > no.homes, 'homes get dearer unless you build');
+  ok(H.target(base, 'supply', { ...no, supply: 100 }).status === 'low', 'supply that stops growing is off target');
+  const old = JSON.parse(JSON.stringify(base)); old.history.forEach(r => delete r.supply); delete old.home.popGrowth; delete old.home.productivity; H.repair(old, STARTS[1].state);
+  ok(old.history.every(r => isFinite(r.supply)) && Math.abs(old.history[0].supply - 100) < 0.5, 'older saves get their supply line rebuilt');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');

@@ -391,9 +391,9 @@
   function summary(h) {
     if (g.quarter === 0) return 'Nothing has happened yet. Read the briefing, set your levers and stamp your orders.';
     const grow = h.gdpGrowth;
-    const growth = grow < -1 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > 4 ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
+    const growth = Math.abs(grow) < 0.05 ? 'The economy stood still.' : grow < 0 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > 4 ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
     const cb = g.cbIndependent ? `The Reserve Bank has the cash rate at ${pct(h.cash, 2)}.` : `You have the cash rate at ${pct(h.cash, 2)}.`;
-    return `${growth} Unemployment is ${pct(h.unemployment)} and prices are up ${pct(h.inflationYoY)} on a year ago. ${cb} The budget ${h.deficit > 0 ? 'deficit' : 'surplus'} is ${pct(Math.abs(h.deficit))} of GDP.`;
+    return `${growth} Unemployment is ${pct(h.unemployment)} and prices are up ${pct(h.inflationYoY)} on a year ago. ${cb} ${Math.abs(h.deficit) < 0.05 ? 'The budget is balanced.' : `The budget ${h.deficit > 0 ? 'deficit' : 'surplus'} is ${pct(Math.abs(h.deficit))} of GDP.`}${Math.abs(h.gap) >= 1 ? ` Demand is ${pct(Math.abs(h.gap))} ${h.gap > 0 ? 'above' : 'below'} what the country can make.` : ''}`;
   }
 
   // three advisers who never agree
@@ -441,7 +441,7 @@
   // Each group has a colour, and each number its own icon and way of being drawn.
   const GROUPS = { growth: 'Growth', money: 'Prices and money', people: 'Jobs and pay', world: 'Trade and the world', budget: 'The budget', planet: 'Climate' };
   const ICONS = {   // 11 by 11 pixels, one hex number a row
-    growth4: '00f 007 00f 01d 238 670 7e0 5c0 080 000 7ff', inflationYoY: '020 060 060 0f0 1f0 1f8 3d8 39c 30c 198 0f0', cash: '020 0f8 3fe 7ff 000 2da 2da 2da 2da 000 7ff',
+    supply: '006 006 006 126 36e 7ff 7ff 5b7 5b7 7ff 7ff', growth4: '00f 007 00f 01d 238 670 7e0 5c0 080 000 7ff', inflationYoY: '020 060 060 0f0 1f0 1f8 3d8 39c 30c 198 0f0', cash: '020 0f8 3fe 7ff 000 2da 2da 2da 2da 000 7ff',
     unemployment: '000 0f8 088 7ff 7ff 7ff 7df 000 7df 7ff 7ff', realWage: '000 7ff 401 571 489 4a9 489 571 401 7ff 000', usd: '020 0f8 1fc 320 320 1f8 0fc 026 026 1fc 0f8',
     cab: '010 030 070 0f0 1f0 3f0 010 7ff 3fe 1fc 000', debt: '000 03f 021 0ff 081 3ff 201 7ff 401 401 7ff', emissionsMt: '0c6 1ce 08c 000 088 088 19c 19c 7fe 7fe 7fe'
   };
@@ -454,6 +454,7 @@
   const CHARTS = [
     { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
     { key: 'growth4', group: 'growth', kind: 'bars', title: 'Growth', fmt: v => pct(v), words: { high: 'risking a bust' }, bare: true, aim: (t, r) => `Trend: ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
+    { key: 'supply', group: 'growth', kind: 'line', title: 'Aggregate supply', fmt: v => (v >= 100 ? '+' : '') + pct(v - 100), words: { low: 'falling behind' }, aim: t => `at least +${pct(Math.max(0, t.lo - 100))}`, tip: 'Everything the economy could make with full employment, compared with the day you started. The dashed line is demand: what it is actually making' },
     { key: 'inflationYoY', group: 'money', kind: 'line', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
     { key: 'cash', group: 'money', kind: 'step', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
     { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, words: { low: 'stoking inflation' }, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
@@ -492,7 +493,7 @@
       const bands = hist.map(r => H.target(g, c.key, r)), aim = bands[bands.length - 1];
       const gh = ghostSeries(st, c.ghost);
       const ghVis = gh ? gh.filter(p => p.t >= t0 && p.t <= tNow + 1e-6) : [];   // no peeking at the future
-      const vals = a.map(p => p.v).concat(ghVis.map(p => p.v), c.key === 'cash' && g.cbIndependent ? [] : [aim.lo ?? [], aim.hi ?? []].flat());
+      const vals = a.map(p => p.v).concat(c.key === 'supply' ? hist.map(r => r.supply * (1 + r.gap / 100)) : []).concat(ghVis.map(p => p.v), c.key === 'cash' && g.cbIndependent ? [] : [aim.lo ?? [], aim.hi ?? []].flat());
       let lo = Math.min(...vals), hi = Math.max(...vals);
       const minSpan = c.span || 2;
       if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
@@ -519,6 +520,7 @@
       } else if (c.kind === 'step') { // the cash rate moves in steps
         add('path', { class: 'line', d: a.map((p, i) => i ? `H${X(p.t).toFixed(2)}V${Y(p.v).toFixed(2)}` : `M${X(p.t).toFixed(2)} ${Y(p.v).toFixed(2)}`).join('') });
       } else add('path', { class: 'line', d: path(a) });
+      if (c.key === 'supply') add('path', { class: 'demand', d: path(hist.map(r => ({ t: r.t, v: r.supply * (1 + r.gap / 100) }))) });
       const cursor = add('line', { class: 'cursor', x1: 0, x2: 0, y1: 0, y2: 60, visibility: 'hidden' });
       const now = a[a.length - 1].v;
       svg.setAttribute('aria-label', `${c.title}: ${c.fmt(now)}, target ${c.aim(aim, row)}`);
@@ -534,7 +536,7 @@
         const p = a[i], y = Math.floor(p.t + 1e-6), q = Math.round((p.t - y) * 4) + 1;
         cursor.setAttribute('x1', X(p.t)); cursor.setAttribute('x2', X(p.t)); cursor.setAttribute('visibility', 'visible');
         const real = gh && gh.find(x => Math.abs(x.t - p.t) < 0.01);
-        readout.textContent = `${qName(y, q)}: ${c.fmt(p.v)}` + (real ? `, really ${c.fmt(real.v)}` : '');
+        readout.textContent = `${qName(y, q)}: ${c.fmt(p.v)}` + (real ? `, really ${c.fmt(real.v)}` : '') + (c.key === 'supply' ? `, demand ${c.fmt(p.v * (1 + hist[i].gap / 100))}` : '');
         readout.classList.add('on');
       };
       const hide = () => { cursor.setAttribute('visibility', 'hidden'); readout.classList.remove('on'); };
@@ -591,6 +593,7 @@
   // changed, one at a time, then lists what matters most from where you are now.
   const HOW_TO = {
     hdi: 'Longer lives, more schooling and higher real incomes. It moves slowly, so start early.',
+    supply: 'It grows with more workers, more skills, more capital and better ways of working. Spending cannot buy it directly.',
     growth4: 'Demand gives a quick lift that fades. Education, infrastructure, skills and competition raise the trend, and that lasts.',
     inflationYoY: 'Prices rise when demand outruns supply. Cool demand, or make the economy able to produce more.',
     cash: 'The Reserve Bank lifts it when inflation is high and cuts it when jobs are scarce. Fix those and the rate follows.',
@@ -616,7 +619,7 @@
     const box = $('guide'), body = $('guideBody'), st = H.target(g, c.key).status, theirs = c.key === 'cash' && g.cbIndependent;
     box.className = 'guide g-' + (c.group || 'growth');
     $('guideTitle').textContent = 'What moves ' + ({ hdi: 'human development', gini: 'inequality', usd: 'the dollar', cab: 'the current account' }[c.key] || c.title.toLowerCase());
-    $('guideText').textContent = HOW_TO[c.key];
+    $('guideText').textContent = (c.key === 'supply' ? (Math.abs(g.gap) < 0.15 ? 'Demand matches supply right now. ' : `Demand (the dashed line) is ${pct(Math.abs(g.gap))} ${g.gap > 0 ? 'above supply, which pushes prices up' : 'below supply, which leaves people out of work'}. `) : '') + HOW_TO[c.key];
     const all = H.whatMoves(g, c.key), top = Math.max(1e-9, ...all.map(m => Math.abs(m.d)));
     const real = all.filter(m => Math.abs(m.d) >= top * 0.16);
     const goodUp = !['unemployment', 'inflationYoY', 'debt', 'gini', 'emissionsMt', 'cash'].includes(c.key);
@@ -764,7 +767,9 @@
     const sum = {}; (r.mods || []).forEach(m => { if (m.per) sum[m.key] = (sum[m.key] || 0) + m.per * m.quarters; });
     const out = [], say = (v, d = 1) => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
     if (Math.abs(sum.nairu) >= 0.05) out.push([`NAIRU ${say(sum.nairu)}`, sum.nairu < 0]);
-    if (Math.abs(sum.productivity) >= 0.05) out.push([`Trend growth ${say(sum.productivity)}`, sum.productivity > 0]);
+    if (Math.abs(sum.productivity) >= 0.05) out.push([`Supply ${say(sum.productivity * 6)}%`, sum.productivity > 0]);      // roughly, after ten years
+    if (r.id === 'migration-up') out.push(['Supply +6%', true], ['Skill gaps close', true], [g.flags.housing ? 'Rents up a bit' : 'Rents up', false]);
+    if (r.id === 'migration-down') out.push(['Supply −6%', false], ['Jobs go unfilled', false], ['Rents ease', true]);
     const lim = { 'sovereign-fund': 10, gst: 5, politicise: -15, cbi: 15 }[r.id];
     if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
     if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
@@ -775,7 +780,7 @@
     if (r.id === 'minwage') out.unshift(['Low pay up', true], ['Prices up', false]);
     if (r.id === 'infra') out.push(['Prices up, then down', true]);
     else if (r.id === 'gst') out.push(['Prices jump once', false]);
-    else if (['competition', 'privatise', 'labour-dereg', 'dereg-finance', 'tariff-cut', 'skills'].includes(r.id)) out.push(['Prices ease later', true]);
+    else if (['competition', 'labour-dereg', 'dereg-finance', 'tariff-cut', 'skills'].includes(r.id)) out.push(['Prices ease later', true]);
     if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
     const v = H.voters(r);
     if (Math.abs(v) >= 1) out.unshift([v >= 2.5 ? 'Voters love it' : v > 0 ? 'Voters like it' : v <= -4 ? 'Voters hate it' : 'Voters grumble', v > 0]);
@@ -786,7 +791,7 @@
     const box = $('reforms'), keep = box.scrollTop; box.textContent = '';
     const avail = H.availableReforms(g), have = support();
     const passable = avail.filter(r => H.needs(r) <= have).length;
-    $('billsNote').textContent = `${passable} of ${avail.length} would pass today`;
+    $('billsNote').textContent = `${passable} of ${avail.length} would pass today`; $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
     H.REFORMS.filter(r => avail.includes(r)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
