@@ -33,6 +33,9 @@
     });
     $('startView').append($('street'));
     Street.setMood({ riot: true, gap: -3, unemployment: 7.4, approval: 20, realWageGrowth: -2, inflation: 3.8, unrest: 90, housing: 0.2, emissions: 105, growth: -1 });
+    const best = readBest();
+    $('best').hidden = !best;
+    if (best) $('best').textContent = `Best legacy so far: ${best.legacy}, ${H.rank(best.legacy).title}`;
     const saves = allSaves();
     const box = $('continue'); box.textContent = ''; box.hidden = !saves.length;
     saves.forEach(sv => {
@@ -51,7 +54,8 @@
   }
   function openGame() {
     draft = {}; lastApproval = null;
-    $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true;
+    $('start').hidden = true; $('game').hidden = false; $('ending').hidden = true; $('review').hidden = true; $('slips').textContent = '';
+    Object.keys(shownVal).forEach(k => delete shownVal[k]);
     document.title = 'Hindsight: ' + g.name;
     $('pane').append($('street'));
     render();
@@ -76,6 +80,7 @@
     return { v: SAVE_VERSION, at: data.at || Date.now(), game: s };
   }
   function save() {
+    keepBest();
     try {
       const k = keyFor(g.startId), prev = localStorage.getItem(k);
       if (prev) localStorage.setItem(k + '.bak', prev);
@@ -126,7 +131,14 @@
     renderPips();
     if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
-    countUp($('score'), v => v.toFixed(3), shownVal._hdi, last.hdi); shownVal._hdi = last.hdi;
+    const place = H.rankOf(g, last);
+    $('score').textContent = place + H.nth(place);
+    $('score').className = shownVal._place == null || place === shownVal._place ? '' : place < shownVal._place ? 'up' : 'down';
+    shownVal._place = place;
+    countUp($('legacy'), v => String(Math.round(v)), shownVal._leg, g.legacy); shownVal._leg = g.legacy;
+    $('tagLegacy').title = `${H.rank(g.legacy).title}. Points for good years, records and reforms. Voters can't take it away`;
+    countUp($('purse'), money, shownVal._purse, g.purse); shownVal._purse = g.purse;
+    renderWorld(last); renderPledge(last); renderShelf();
     $('ordersFor').textContent = g.gameOver ? '' : `For ${qName(g.year, g.q)}`;
     $('memoDate').textContent = qName(g.year, g.q);
     const sm = Street.setMood(moodOf(g));
@@ -134,14 +146,172 @@
     $('streetCaption').textContent = Street.describe();
 
     renderBrief(last);
+    renderHdi(last);
     renderCharts(st);
     renderDials();
     renderReforms();
     renderCost();
     const busy = !!g.pending || !!g.gameOver;
     $('btnNext').disabled = busy; $('btnYear').disabled = busy;
-    if (g.gameOver) showEnding();
+    showBulletins();
+    if (g.gameOver) showEnding(); else showReview();
   }
+
+  // ---------- how the country, and you, are doing ----------
+  const money = v => !v ? '$0' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'm' : '$' + Math.round(v / 1000) + 'k';
+  const place = n => n + H.nth(n);
+
+  // the headline number: human development, its ingredients, and who is just ahead
+  function renderHdi(row) {
+    const box = $('hdi'), start = g.history[0]; box.textContent = '';
+    const table = H.standings(g, row), me = table.findIndex(x => x.you), fair = H.rankOf(g, row, 'fair');
+    const from = Math.max(0, Math.min(table.length - 3, me - 1));
+    const ladder = el('ol', { class: 'ladder' }, ...table.slice(from, from + 3).map(x =>
+      el('li', { class: x.you ? 'you' : '' }, el('span', { text: x.rank + '. ' + x.name }), el('b', { text: x.v.toFixed(3) }))));
+    const num = el('span', {});
+    countUp(num, v => v.toFixed(3), shownVal._hdi, row.hdi); shownVal._hdi = row.hdi;
+    const change = row.hdi - start.hdi;
+    const parts = [
+      ['Health', (g.lifeExp - 60) / 28, `${g.lifeExp.toFixed(1)} years`],
+      ['Schooling', (g.meanSchool - 5) / 10, `${g.meanSchool.toFixed(1)} years`],
+      ['Income', Math.log(g.gni / 10000) / Math.log(7.5), `$${Math.round(g.gni / 1000)}k a head`],
+      ['Fairness', Math.max(0, 1 - (row.inequality - 22) / 26), `Gini ${(row.inequality / 100).toFixed(3)}`]
+    ];
+    box.append(
+      el('div', { class: 'hdihead' },
+        el('div', {}, el('h3', {}, 'Human Development Index', noteButton('hdi')),
+          el('p', { class: 'big' }, num, el('small', { class: change >= 0 ? 'good' : 'bad', text: g.history.length > 1 ? ` ${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(3)} since you started` : ` ${place(H.rankOf(g))} in the world` }))),
+        ),
+      el('div', { class: 'hdibody' },
+        el('div', { class: 'parts' }, ...parts.map(([n, v, t]) => el('div', { class: 'part', title: t },
+          el('span', { text: n }), el('i', {}, (() => { const f = el('em'); f.style.width = Math.max(3, Math.min(100, v * 100)) + '%'; return f; })()), el('b', { text: t })))),
+        ladder),
+      el('p', { class: 'fairline' }, `Counting inequality: ${row.fair.toFixed(3)}, ${place(fair)}`, noteButton('gini')));
+  }
+
+  function renderWorld(row) {
+    const s0 = g.history[0], box = $('worldList'); box.textContent = '';
+    const arrow = (a, b, eps) => a > b + eps ? 'up' : a < b - eps ? 'down' : '';
+    const items = [
+      ['Of world output', row.gdpShare.toFixed(2) + '%', arrow(row.gdpShare, s0.gdpShare, 0.005)],
+      ['Of world exports', row.exportShare.toFixed(2) + '%', arrow(row.exportShare, s0.exportShare, 0.005)],
+      ['Of world wealth', row.wealthShare.toFixed(2) + '%', arrow(row.wealthShare, s0.wealthShare, 0.005)],
+      ['Foreign debt', Math.round(row.nfl) + '% of GDP', arrow(-row.nfl, -s0.nfl, 0.5)],
+      ['Credit rating', row.rating, '']
+    ];
+    items.forEach(([k, v, d]) => box.append(el('div', {}, el('dt', { text: k }), el('dd', { class: d, text: v }))));
+  }
+
+  // what you told voters you'd fix, with the score so far
+  function renderPledge(row) {
+    const p = g.pledge, box = $('pledge'); box.hidden = !p; if (!p) return;
+    const v = { inflation: row.inflationYoY, jobs: row.unemployment, housing: row.homes, debt: row.debt, climate: row.emissionsMt }[p.kind];
+    const ok = v <= p.goal + (p.kind === 'debt' || p.kind === 'climate' ? 0.49 : 0.05), say = { inflation: pct(v), jobs: pct(v), housing: 'homes ' + (v > p.from ? 'rising' : 'steady'), debt: Math.round(v) + '%', climate: Math.round(v) + ' Mt' }[p.kind];
+    box.textContent = '';
+    box.append(el('b', { text: p.bold ? 'You promised' : 'Voters want' }), el('p', { text: `${p.text[0].toUpperCase()}${p.text.slice(1)} by December ${p.year}.` }), el('p', { class: ok ? 'good' : 'bad', text: `Now: ${say}${ok ? ', on track' : ', not yet'}` }));
+  }
+
+  // things your savings buy, lined up on the windowsill
+  const SHELF = [
+    [600000, 'fern', 'A fern'], [1200000, 'radio', 'A walnut radio'], [2000000, 'clock', 'A brass carriage clock'],
+    [3200000, 'globe', 'An antique globe'], [4800000, 'bust', 'A marble bust of yourself'], [7500000, 'goldphone', 'A gold telephone']
+  ];
+  function renderShelf() {
+    const box = $('shelf'), own = SHELF.filter(x => g.purse >= x[0]);
+    if (g.shelf != null && own.length > g.shelf) { const n = own[own.length - 1]; g.bulletins.push({ kind: 'award', title: 'Bought with your bonus', text: `${n[2]} for the windowsill.` }); }
+    g.shelf = own.length;
+    if (box.childElementCount === own.length) return;
+    box.textContent = '';
+    own.forEach(([, id, name]) => { const c = el('canvas', { width: 18, height: 20, title: name }); box.append(c); drawTrophy(id, c.getContext('2d')); });
+  }
+  function drawTrophy(id, c) {
+    const P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    if (id === 'fern') { P('#8a4b3a', 5, 14, 8, 6); P('#b5654c', 5, 14, 3, 6); P('#6e3a2c', 4, 13, 10, 2); [[8, 3, 2, 10], [4, 5, 2, 7], [12, 5, 2, 7], [2, 7, 2, 4], [14, 7, 2, 4], [6, 4, 2, 9], [10, 4, 2, 9]].forEach((r, i) => P(i % 2 ? '#4d6a3a' : '#7c9a50', ...r)); }
+    if (id === 'radio') { P('#5a3620', 1, 7, 16, 13); P('#8a5a34', 2, 8, 14, 11); P('#d9b45a', 3, 10, 7, 7); P('#8a5a34', 3, 12, 7, 1); P('#8a5a34', 3, 14, 7, 1); P('#ebe2c8', 11, 10, 4, 3); P('#b23a2a', 13, 10, 1, 3); P('#231f1c', 11, 15, 2, 2); P('#231f1c', 14, 15, 2, 2); }
+    if (id === 'clock') { P('#c9a04a', 3, 5, 12, 15); P('#f0d080', 3, 5, 3, 15); P('#8a6a2a', 13, 5, 2, 15); P('#c9a04a', 7, 2, 4, 3); P('#2a211b', 8, 3, 2, 1); P('#f3eee0', 5, 8, 8, 8); P('#231f1c', 9, 9, 1, 4); P('#231f1c', 9, 12, 3, 1); P('#8a6a2a', 2, 18, 14, 2); }
+    if (id === 'globe') { P('#3d6a8a', 4, 3, 10, 10); P('#3d6a8a', 5, 2, 8, 12); P('#5b8fb0', 5, 3, 3, 5); P('#7a8a4a', 6, 5, 4, 3); P('#7a8a4a', 10, 8, 3, 4); P('#c9a04a', 14, 4, 1, 9); P('#c9a04a', 8, 14, 2, 3); P('#5a3620', 4, 17, 10, 3); P('#8a5a34', 4, 17, 10, 1); }
+    if (id === 'bust') { P('#d8d4ca', 6, 2, 6, 8); P('#f3f0e8', 6, 2, 3, 8); P('#a8a49a', 11, 4, 1, 6); P('#a8a49a', 7, 5, 1, 1); P('#a8a49a', 10, 5, 1, 1); P('#a8a49a', 8, 8, 2, 1); P('#d8d4ca', 7, 10, 4, 2); P('#d8d4ca', 3, 12, 12, 4); P('#f3f0e8', 3, 12, 4, 4); P('#6f6a62', 5, 16, 8, 4); P('#8f8a80', 5, 16, 8, 1); }
+    if (id === 'goldphone') { P('#8a6a2a', 3, 10, 12, 9); P('#d9b045', 4, 10, 10, 8); P('#f6dc85', 4, 10, 4, 2); P('#c9a04a', 1, 5, 16, 3); P('#f6dc85', 2, 4, 14, 2); P('#c9a04a', 1, 7, 4, 3); P('#c9a04a', 13, 7, 4, 3); P('#f3eee0', 7, 12, 4, 4); P('#8a6a2a', 8, 13, 2, 2); P('#8a6a2a', 2, 18, 14, 2); }
+  }
+
+  // slips of paper that slide in: records broken, promises kept
+  function showBulletins() {
+    const list = g.bulletins || [], r = (g.reviews || [])[g.reviews.length - 1];
+    if (!list.length || (r && !r.seen && !g.gameOver)) return;   // the yearly review goes first
+    g.bulletins = []; save();
+    list.slice(-3).forEach((b, i) => setTimeout(() => {
+      const slip = el('button', { class: 'slip ' + b.kind, type: 'button', title: 'Put it away', onclick: () => slip.remove() },
+        el('b', { text: b.title }), el('span', { text: b.text }), b.points ? el('em', { text: `+${b.points} legacy` }) : null);
+      $('slips').append(slip);
+      while ($('slips').childElementCount > 3) $('slips').firstChild.remove();
+      Sound.play(b.kind === 'broken' ? 'bad' : 'ding');
+      if (b.points >= 25) { Street.celebrate(b.points >= 50 ? 'fireworks' : 'confetti'); Sound.play('cheer'); }
+      setTimeout(() => slip.remove(), 11000);
+    }, 500 + i * 700));
+  }
+
+  // ---------- December: the paper marks your year ----------
+  const MARK = { 0: ['Missed', 'bad'], 0.5: ['Close', 'meh'], 1: ['Met', 'good'], 2: ['Outstanding', 'great'] };
+  function reviewWords(r) {
+    const m = Object.fromEntries(r.marks.map(x => [x.key, x])), top = r.marks.filter(x => x.mark === 2).map(x => x.key);
+    const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    let head;
+    if (r.place === 1 && r.was > 1) head = `${g.name} is the best place on earth to live`;
+    else if (r.overtook.length && r.months >= 2.9) head = `${g.name} overtakes ${list(r.overtook.slice(0, 2))}`;
+    else if (r.brave) head = 'Unloved, and right';
+    else if (r.months >= 4.8) head = 'Is this the best Treasurer in the world?';
+    else if (top.includes('prices') && r.months >= 2.9) head = `Inflation at ${m.prices.got}, and nobody noticed`;
+    else if (r.months >= 3.9) head = 'The economy is purring';
+    else if (r.months >= 2.9) head = 'A steady hand at Treasury';
+    else if (m.prices.mark === 0) head = m.prices.got.startsWith('-') || parseFloat(m.prices.got) < 2 ? 'Prices stall on the Treasurer\'s watch' : `Prices up ${m.prices.got}, patience down`;
+    else if (m.jobs.mark === 0) head = 'Where did the jobs go?';
+    else if (r.months >= 2) head = 'Could do better';
+    else head = 'Who is running this economy?';
+    const good = r.marks.filter(x => x.mark >= 1).map(x => x.label.toLowerCase()), poor = r.marks.filter(x => x.mark < 1).sort((a, b) => a.mark - b.mark).map(x => x.label.toLowerCase());
+    let text = good.length >= 5 ? `Markets have little to complain about: ${good.length} of 7 marks met.` : good.length ? `There was good news on ${list(good.slice(0, 2))}.` : 'It is hard to find a number that went right.';
+    if (poor.length) text += ` The weak spot${poor.length > 1 ? 's were' : ' was'} ${list(poor.slice(0, 2))}.`;
+    if (r.brave) text += ` Only ${r.approval}% of voters approve. The numbers say they are wrong, so the hard choices loading applies.`;
+    else if (r.approval >= 55 && r.months < 2) text += ` Voters still like you. Economists do not.`;
+    if (r.passed.length) text += ` ${list(r.passed.slice(0, 2))} moved ahead of us in the world table.`;
+    return [head, text];
+  }
+  function showReview() {
+    const r = (g.reviews || [])[g.reviews.length - 1];
+    if (!r || r.seen || !$('review').hidden) return;
+    const row = g.history.filter(h => h.year === r.year).pop();
+    const [head, text] = reviewWords(r);
+    $('rvDate').textContent = `${g.name} · December ${r.year} · Treasurer's report card`;
+    $('rvTitle').textContent = head; $('rvText').textContent = text;
+    const mk = $('rvMarks'); mk.textContent = '';
+    r.marks.forEach(m => mk.append(el('tr', {}, el('td', {}, m.label, m.weight > 1 ? el('small', { text: ' counts double' }) : null), el('td', { text: m.got }), el('td', { class: 'aim', text: 'aim ' + m.aim }), el('td', { class: MARK[m.mark][1], text: MARK[m.mark][0] }))));
+    const tb = $('rvTable'); tb.textContent = '';
+    const table = H.standings(g, row), me = table.findIndex(x => x.you);
+    const from = Math.max(0, Math.min(table.length - 7, me - 3));
+    table.slice(from, from + 7).forEach(x => tb.append(el('li', { class: x.you ? 'you' : '', value: x.rank }, el('span', { text: `${x.rank}. ${x.name}` }),
+      x.you && r.place !== r.was ? el('em', { class: r.place < r.was ? 'good' : 'bad', text: r.place < r.was ? `up ${r.was - r.place}` : `down ${r.place - r.was}` }) : null, el('b', { text: x.v.toFixed(3) }))));
+    const pay = $('rvPay'); pay.textContent = '';
+    const line = (k, v, c) => { const dd = el('dd', { class: c || '' }); pay.append(el('div', {}, el('dt', { text: k }), dd)); return dd; };
+    line('Salary').textContent = '$' + H.SALARY.toLocaleString('en-AU');
+    const dol = v => '$' + (Math.round(v / 100) * 100).toLocaleString('en-AU');
+    countUp(line(`Performance pay, ${r.months} month${r.months === 1 ? '' : 's'}`, '', 'good'), dol, 0, r.bonus);
+    countUp(line('Your savings'), dol, r.purse - r.bonus, r.purse);
+    $('rvGrade').textContent = r.grade; $('rvGrade').className = 'grade ' + (r.months >= 2.9 ? 'good' : r.months >= 2 ? '' : 'bad');
+    const k = H.rank(r.legacy);
+    $('rvNext').textContent = `Legacy ${r.legacy}: ${k.title}.` + (k.next ? ` ${k.next.at - r.legacy} points to "${k.next.title}".` : '');
+    $('review').hidden = false;
+    Sound.play(r.months >= 2.9 ? 'good' : r.months >= 2 ? 'paper' : 'groan');
+    if (r.months >= 3.9) { Street.celebrate('confetti'); Sound.play('cheer'); }
+    $('review').firstElementChild.scrollTop = 0;
+    $('rvGo').focus({ preventScroll: true });
+  }
+  $('rvGo').addEventListener('click', () => {
+    g.reviews[g.reviews.length - 1].seen = true; $('review').hidden = true;
+    Sound.play('stamp'); save(); showBulletins(); $(g.pending ? 'eventChoices' : 'btnNext').focus?.();
+  });
+
+  // your best run on this computer
+  function readBest() { try { return JSON.parse(localStorage.getItem('hindsight-best')); } catch (e) { return null; } }
+  function keepBest() { try { const b = readBest(); if (g.legacy > 0 && (!b || g.legacy > b.legacy)) localStorage.setItem('hindsight-best', JSON.stringify({ legacy: g.legacy, purse: g.purse, start: g.startId })); } catch (e) {} }
 
   function renderBrief(last) {
     const ev = g.pending;
@@ -250,7 +420,7 @@
     const box = $('charts'); box.textContent = '';
     const hist = g.history, row = hist[hist.length - 1];
     const t0 = hist[0].t, tNow = row.t, t1 = Math.max(t0 + 4, tNow + 0.5);
-    CHARTS.forEach(c => {
+    CHARTS.filter(c => c.key !== 'hdi' && c.key !== 'gini').forEach(c => {
       const a = series(c.key);
       const bands = hist.map(r => H.target(g, c.key, r)), aim = bands[bands.length - 1];
       const gh = ghostSeries(st, c.ghost);
@@ -413,6 +583,7 @@
     const lim = { 'sovereign-fund': 10, gst: 5, politicise: -15, cbi: 15 }[r.id];
     if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
     if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
+    if (['education', 'dental', 'infra'].includes(r.id)) out.unshift(['HDI up', true]);
     if (sum.carbonIntensity) out.push(['Emissions fall', true]);
     if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
     return out;
@@ -478,14 +649,18 @@
     $('endDate').textContent = `${g.name} · ${qName(g.year, g.q)} · price one dollar`;
     $('endTitle').textContent = headline(o);
     const years = (g.history[g.history.length - 1].t - g.history[0].t);
-    $('endText').textContent = `${o.text} You ran ${g.name} for ${years.toFixed(years % 1 ? 1 : 0)} years.`;
+    const rv = g.reviews || [], marksAvg = rv.length ? rv.reduce((a, r) => a + r.months, 0) / rv.length : 0;
+    const verdict = o.title === 'Lost the election' && marksAvg >= 2.9 ? ' Economists say the voters got it wrong: your report cards were better than your polls.'
+      : o.title === 'Lost the election' && marksAvg < 1.8 && rv.length ? ' Few economists will miss you.'
+      : marksAvg >= 3.9 ? ' Universities are already teaching your budgets.' : '';
+    $('endText').textContent = `${o.text} You ran ${g.name} for ${years.toFixed(years % 1 ? 1 : 0)} years.${verdict}`;
     const avg = k => h.reduce((a, x) => a + x[k], 0) / Math.max(1, h.length);
     const stats = [
-      ['HDI', `${g.history[0].hdi.toFixed(3)} to ${g.history[g.history.length - 1].hdi.toFixed(3)}`],
-      ['Targets met, on average', `${avg('hits').toFixed(1)} of ${CHARTS.length}`],
+      ['Legacy', `${g.legacy}: ${H.rank(g.legacy).title}`],
+      ['Your savings', money(g.purse)],
+      ['World rank', `${place(H.rankOf(g, g.history[0]))} to ${place(H.rankOf(g))}`],
       ['Average unemployment', pct(avg('unemployment'))],
       ['Average inflation', pct(avg('inflationYoY'))],
-      ['Debt at the end', Math.round(g.debt) + '% of GDP'],
       ['Real wages', (g.realWage >= 100 ? '+' : '') + Math.round(g.realWage - 100) + '%']
     ];
     const box = $('endStats'); box.textContent = '';
@@ -522,7 +697,7 @@
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
   $('btnShare').addEventListener('click', async () => {
     const o = g.gameOver;
-    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and ended with "${o.title}". HDI ${g.history[g.history.length - 1].hdi.toFixed(3)}, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
+    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and finished as "${H.rank(g.legacy).title}" (legacy ${g.legacy}). ${place(H.rankOf(g))} in the world for human development, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
     try { await navigator.clipboard.writeText(text); $('shareNote').textContent = 'Copied. Paste it anywhere.'; }
     catch (e) { $('shareNote').textContent = text; }
   });
@@ -537,13 +712,14 @@
       [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
+      ['tagPurse', "The job is hard, and people won't always love you for it. We understand that, so we pay for results, the way Singapore does. Every December your year is marked. Hit the targets and the bonus is three months' pay; beat them and it's six. Some choices are ugly. If they're right for the economy, they'll be worth it."],
       ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
-      ['ledger', "These are the eleven numbers you'll be judged on. The yellow zone is the target, and the black line is you. Fixing one usually knocks another out. Press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
+      ['ledger', "Start with human development at the top: how long people live, how much they learn and what they can afford. It ranks us against the world, and we count how fairly it's shared. Below it, the yellow zone is the target, and the black line is you. Fixing one usually knocks another out. Press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
       ['reformcol', "Bills are the big moves, and they can shift the targets themselves. Labour reform lowers the unemployment rate you can live with; competition lifts trend growth. They take years to pay off, so don't leave them too late."],
       ['tagCapital', "You can pull any lever whenever you like, but tax rises and cuts cost approval. Big reforms need enough support to get through parliament, so this shows what you can pass right now. You can be unpopular and still run a good economy. That trade-off is yours."],
       ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
       ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
-      ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. Good luck, Treasurer."]
+      ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. They can take your job, but not your legacy. Good luck, Treasurer."]
     ];
   }
   let tourI = 0, typing = 0, lines = [], dim = null;
@@ -649,6 +825,7 @@
   ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => Sound.wake(), { passive: true }));
   document.addEventListener('keydown', e => {
     if ($('game').hidden || e.target.closest('input, textarea') || e.metaKey || e.ctrlKey || e.altKey || !$('tour').hidden) return;
+    if (!$('review').hidden) { if (e.key === 'n' || e.key === 'N') $('rvGo').click(); return; }
     if (g && g.pending && /^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('#eventChoices button')[+e.key - 1]; if (b) b.click(); }
     else if ((e.key === 'n' || e.key === 'N') && !$('btnNext').disabled) $('btnNext').click();
     else if ((e.key === 'y' || e.key === 'Y') && !$('btnYear').disabled) $('btnYear').click();

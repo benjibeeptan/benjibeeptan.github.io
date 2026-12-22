@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -34,8 +34,9 @@
       <label class="plainbtn filebtn">Load a save file<input type="file" id="fileSave" accept=".json,application/json"></label>
       <button class="plainbtn soundbtn" type="button">Sound on</button>
     </p>
+    <p class="best" id="best" hidden></p>
     <p class="fine" id="loadNote" aria-live="polite"></p>
-    <p class="fine">Every chart and lever has a note for the NSW HSC Economics syllabus. A game by <a href="/">Benji Tan</a>. Fire effects use pixelfx (MIT).</p>
+    <p class="fine">Every chart and lever has a note for the NSW HSC Economics syllabus. A game by <a href="/">Benji Tan</a>. World rankings use the UN Human Development Report 2026. Fire effects use pixelfx (MIT).</p>
   </div>
 
   <!-- the pile the last Treasurer left behind. Set dressing, so screen readers skip it -->
@@ -105,7 +106,9 @@
     <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
     <div class="tag" id="tagCapital"><span>Parliament</span><b id="pc"></b></div>
     <div class="tag" id="tagElection"><span id="electionLabel">Next election</span><b id="election"></b></div>
-    <div class="tag" id="tagScore" title="Human Development Index: health, schooling and income, from 0 to 1"><span>HDI</span><b id="score"></b></div>
+    <div class="tag" id="tagScore" title="Where your country ranks for human development"><span>World rank</span><b id="score"></b></div>
+    <div class="tag" id="tagLegacy" title="Points for good years, records and reforms. Voters can't take it away"><span id="legacyRank">Legacy</span><b id="legacy"></b></div>
+    <div class="tag" id="tagPurse" title="Your own savings: salary plus performance pay"><span>Your savings</span><b id="purse"></b></div>
     <button class="topbtn soundbtn" type="button">Sound on</button>
     <button class="topbtn" id="btnExport" type="button" title="Download this game as a file">Save file</button>
     <button class="helpbtn" id="btnTour" title="Walk me through it again">?</button>
@@ -118,6 +121,11 @@
         <p class="memohead">Memo · <span id="memoDate"></span></p>
         <h2>The quarter in brief</h2>
         <p id="summary"></p>
+      </article>
+      <article class="pledge" id="pledge" hidden></article>
+      <article class="sheet world" id="world">
+        <h2>Our share of the world</h2>
+        <dl id="worldList"></dl>
       </article>
       <article class="sheet advice">
         <h2>Your advisers</h2>
@@ -133,6 +141,7 @@
     <section class="middle" id="middle">
       <figure class="window" id="window">
         <div class="pane" id="pane"></div>
+        <div class="shelf" id="shelf"></div>
         <figcaption id="streetCaption"></figcaption>
       </figure>
 
@@ -168,8 +177,36 @@
     <!-- right: the numbers and where they should be -->
     <section class="ledger" id="ledger" aria-label="The numbers and their targets">
       <p class="ledgerhead"><b id="hits"></b> <span id="legend"></span></p>
+      <article class="hdi" id="hdi"></article>
       <div class="chartsgrid" id="charts"></div>
     </section>
+  </div>
+
+  <div class="slips" id="slips" aria-live="polite"></div>
+
+  <!-- December: the financial paper marks your year -->
+  <div id="review" class="ending" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+    <div class="paper pink">
+      <p class="masthead">The Financial Ledger</p>
+      <p class="dateline" id="rvDate"></p>
+      <div class="rvgrid">
+        <div>
+          <h2 id="rvTitle"></h2>
+          <p class="standfirst" id="rvText"></p>
+          <table class="marks"><tbody id="rvMarks"></tbody></table>
+        </div>
+        <div>
+          <h3 class="vsh">Human development, world table</h3>
+          <ol class="table" id="rvTable"></ol>
+          <div class="payslip">
+            <p class="memohead">Payslip · the Treasurer</p>
+            <dl id="rvPay"></dl>
+            <span class="grade" id="rvGrade"></span>
+          </div>
+        </div>
+      </div>
+      <div class="gobtns"><button class="stampbtn" id="rvGo">Bank it and carry on</button><span class="fine" id="rvNext"></span></div>
+    </div>
   </div>
 
   <div class="stampfx" id="stampfx" aria-hidden="true">Approved</div>
@@ -217,12 +254,12 @@
   </div>
 </div>
 
-<script src="pfx.js?v=3"></script>
-<script src="sound.js?v=3"></script>
-<script src="notes.js?v=3"></script>
-<script src="street.js?v=3"></script>
-<script src="engine.js?v=3"></script>
-<script src="starts.js?v=3"></script>
-<script src="ui.js?v=3"></script>
+<script src="pfx.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="notes.js?v=4"></script>
+<script src="street.js?v=4"></script>
+<script src="engine.js?v=4"></script>
+<script src="starts.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body>
 </html>

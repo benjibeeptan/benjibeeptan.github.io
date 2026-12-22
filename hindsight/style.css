@@ -345,3 +345,74 @@ h1,h2,h3{margin:0;font-weight:400}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 @media (max-width:700px){.topbtn{padding:6px 7px;font-size:12px}.topbar .soundbtn{margin-left:0}}
 .tag b.warn{color:#e0a46f}
+
+/* the headline number */
+.hdi{background:linear-gradient(#f6f0dd,#ebe2c8);padding:9px 12px 8px;margin:0 0 6px;box-shadow:0 10px 20px -10px #000,0 0 0 2px var(--brass) inset;flex:none}
+.hdi h3{font:14px/1.1 var(--type);color:var(--ink2)}
+.hdi .big{font:35px/1 var(--type);margin:3px 0 0}
+.hdi .big small{font-size:13px;margin-left:4px}
+.good{color:#3d5a2b}.bad{color:#a5301f}
+.hdibody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin:6px 0 4px}
+.part{display:grid;grid-template-columns:62px 1fr;gap:0 6px;align-items:center;font:12px/1.25 var(--type)}
+.part i{height:7px;background:rgba(35,31,28,.14);border:1px solid rgba(35,31,28,.5);display:block}
+.part em{display:block;height:100%;background:#d9a441}
+.part b{display:none}
+.part:hover b{display:block;grid-column:1/-1;font-weight:400;color:var(--blue)}
+.ladder{list-style:none;margin:0;padding:0;font:12.5px/1.35 var(--type)}
+.ladder li{display:flex;justify-content:space-between;gap:6px;padding:1px 5px;color:var(--ink2);white-space:nowrap}
+.ladder li span{overflow:hidden;text-overflow:ellipsis}
+.ladder b{font-weight:400}
+.ladder .you,.table .you{background:var(--ink);color:var(--paper)}
+.fairline{margin:0;font-size:12px;color:var(--ink2)}
+
+/* the world, and promises */
+.world h2{font:17px/1.2 var(--type);margin:0 0 5px}
+.world dl,.payslip dl{margin:0}
+.world dl div,.payslip dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px dashed rgba(35,31,28,.3);padding:3px 0;font-size:13px}
+.world dd,.payslip dd{margin:0;font:14px/1.2 var(--type);white-space:nowrap}
+.world .up::after{content:" ▲";color:#3d5a2b;font-size:.7em}.world .down::after{content:" ▼";color:#a5301f;font-size:.7em}
+.pledge{background:#f0d96a;padding:10px 12px;transform:rotate(1.2deg);box-shadow:0 8px 14px -8px #000;font-size:13.5px;flex:none}
+.pledge b{font:15px var(--type)}.pledge p{margin:3px 0 0}
+.papers>*{flex:none}
+.shelf{position:absolute;right:12px;bottom:0;display:flex;gap:7px;align-items:flex-end}
+.shelf canvas{width:45px;height:50px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6))}
+
+/* slips */
+.slips{position:fixed;left:18px;bottom:18px;z-index:28;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 36px))}
+.slip{all:unset;box-sizing:border-box;cursor:pointer;background:linear-gradient(#fbf6e6,#efe5c9);color:var(--ink);padding:12px 14px;box-shadow:0 18px 34px -10px #000,0 0 0 2px var(--brass) inset;transform:rotate(-1deg);animation:slide .5s var(--ease)}
+.slip b{display:block;font:20px/1.1 var(--type);font-weight:400;margin:0 0 4px}
+.slip span{font-size:13.5px;line-height:1.35;display:block}
+.slip em{font:14px var(--type);font-style:normal;color:#7a5a12;display:block;margin-top:4px}
+.slip.broken{box-shadow:0 18px 34px -10px #000,0 0 0 2px var(--red) inset}.slip.broken b{color:var(--red)}
+.slip:focus-visible{outline:3px solid var(--brass)}
+@keyframes slide{from{opacity:0;transform:translateX(-60px) rotate(-5deg)}}
+
+/* the yearly review */
+.paper.pink{background:linear-gradient(#f6dcc6,#eccbb0);max-width:940px;transform:none}
+.rvgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;margin-bottom:14px}
+.pink h2{font:clamp(30px,3.6vw,44px)/1 var(--news);text-transform:none}
+.pink .masthead{font-size:clamp(30px,5vw,44px)}
+.marks{width:100%;border-collapse:collapse;font-size:13.5px}
+.marks td{padding:6px 6px 6px 0;border-top:1px solid rgba(35,31,28,.3);vertical-align:baseline}
+.marks td small{display:block;color:var(--ink2);font-size:12px}
+.marks .aim{color:var(--ink2);font-size:12.5px}
+.marks td:last-child{font:15px var(--type);text-align:right;padding-right:0}
+.marks .meh{color:#80590f}.marks .great{color:#24481a;text-decoration:underline double}
+.table{list-style:none;margin:0 0 14px;padding:0;font:14px/1.2 var(--type)}
+.table li{display:flex;gap:8px;padding:4px 7px;border-top:1px solid rgba(35,31,28,.25)}
+.table li span{flex:1}.table b{font-weight:400}
+.table em{font-style:normal}.table .you .good{color:#b7d99a}.table .you .bad{color:#f0a090}
+.payslip{background:#fbf6e6;padding:11px 13px;position:relative;box-shadow:0 8px 16px -10px #000;transform:rotate(-.7deg)}
+.grade{position:absolute;right:-12px;top:-24px;font:44px/1 var(--type);border:4px solid;padding:7px 11px 2px;transform:rotate(10deg);background:rgba(251,246,230,.9);animation:stampin .5s .5s var(--ease) both}
+@keyframes stampin{from{opacity:0;transform:rotate(10deg) scale(2.4)}}
+.best{font:15px var(--type);margin:0 0 6px;color:#6b2a1d}
+#rvGo{background:var(--red);color:var(--paper)}
+@media (max-width:760px){.rvgrid{grid-template-columns:minmax(0,1fr);gap:16px}.marks .aim{display:none}.shelf canvas{width:32px;height:36px}.shelf{right:4px}}
+.payslip{margin-top:32px}
+.chart h3{font-size:12.5px;line-height:14px}.chart .notebtn{height:14px;width:14px;font-size:10px;vertical-align:1px}
+.chart .val{font-size:18px;line-height:18px;margin:0}.chart .aim{line-height:14px}
+.chart{padding-top:1px;padding-bottom:1px}
+@media (min-width:1181px){.slips{width:258px}}
+@media (min-width:1181px){.topbar{flex-wrap:nowrap;gap:clamp(8px,1.4vw,24px)}.topbar>*{flex:none}}
+@media (min-width:1181px) and (max-width:1400px){.go .stampbtn{font-size:16px;padding:12px 14px}.gobtns{gap:12px;flex-wrap:nowrap}}
+@media (max-width:1180px){.chartsgrid{flex:none;grid-auto-rows:auto;align-content:start}.chart{min-height:58px;max-height:96px}}

@@ -58,8 +58,11 @@
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
     rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0,
     // human development: the UN's three ingredients, and how fast voters expect the index to rise
-    lifeExp: 84.2, meanSchool: 13, expSchool: 20.6, gni: 59000, hdiPace: 0.0008,
-    cpi: 100, potentialGrowth: 1.7
+    lifeExp: 84.2, meanSchool: 13, expSchool: 20.6, gni: 59000, hdiPace: 0.0014,
+    cpi: 100, potentialGrowth: 1.7,
+    // your own career: savings, yearly reviews, records, and what voters asked you to fix
+    worldIndex: 100, fxSlow: 100, gdpShare: 1.6, exportShare: 1.3, wealthShare: 2.5,   // % of the world: IMF, WTO and UBS figures, roughly
+    purse: 0, legacy: 0, reviews: [], awards: {}, streaks: {}, pledge: null, lastPoll: 0, bulletins: []
   };
 
   function newGame(start, opts = {}) {
@@ -76,7 +79,7 @@
     s.startGdpPerHead = s.gdpPerHead;
     s.startRealWage = s.realWage;
     s.scripted = (start.scripted || []).map(e => ({ ...e }));
-    s.startGni = s.gni;
+    s.startGni = s.gni; s.fxSlow = s.fx;
     s.potentialGrowth = s.popGrowth * 0.6 + s.productivity - 0.05;
     record(s);
     return s;
@@ -188,6 +191,13 @@
              { key: 'productivity', per: 0.015, quarters: 24, delay: 20 },
              { key: 'nairu', per: -0.02, quarters: 15, delay: 10 },
              { key: 'inequality', per: -0.05, quarters: 24, delay: 12 }] },
+    { id: 'dental', area: 'People', name: 'Dental and mental health in Medicare', cost: 2,
+      when: s => !s.flags.dental,
+      blurb: 'Free check-ups and care for everyone. Costs 0.7% of GDP a year. People live longer and miss less work.',
+      now: s => { s.flags.dental = true; s.temp.approval += 2; },
+      mods: [{ key: 'govSpend', per: 0, add: 0.7, quarters: 60, label: 'dental' },
+             { key: 'productivity', per: 0.006, quarters: 16, delay: 6 },
+             { key: 'inequality', per: -0.04, quarters: 20, delay: 2 }] },
     { id: 'skills', area: 'Jobs', name: 'Retraining and job matching', cost: 1,
       when: s => !s.flags.skills,
       blurb: 'Retrain people whose industries are shrinking and match them to vacancies. Costs 0.3% of GDP a year for five years.',
@@ -268,6 +278,7 @@
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
     if (!r.repeat) s.flags['done_' + id] = s.year + ' Q' + s.q;
+    if (!r.repeat) s.legacy += r.cost * 5;   // history remembers who changed things
     s.log.push(note(s, r.name + '.'));
     return { ok: true, cost: r.cost };
   }
@@ -396,7 +407,8 @@
     // budget
     const revenue = s.taxRate * (1 + 0.012 * s.gap);
     const autoTransfers = 0.35 * Math.max(0, s.unemployment - s.nairu);
-    const premium = Math.max(0, (s.debt - 70) * 0.06) + (s.credibility < 0.3 ? 2 : 0) + (s.flags.default ? 6 : 0);
+    const premium = Math.max(0, (s.debt - 70) * 0.06) + (s.credibility < 0.3 ? 2 : 0) + (s.flags.default ? 6 : 0)
+                  + clamp((86 - ratingPoints(s)) * 0.015, -0.2, 1);   // a better credit rating means cheaper debt
     s.debtRate = 0.94 * s.debtRate + 0.06 * (Math.max(s.cash, 0.5) + 0.8 + premium);
     s.interest = s.debt * s.debtRate / 100;
     s.deficit = spend + trans + autoTransfers + s.interest - revenue;
@@ -439,14 +451,19 @@
 
     // health, schooling and income: slow things, so the HDI is slow too
     const services = clamp(0.01 * (spend - BASE_FISCAL.govSpend(s)), -0.04, 0.03);
-    s.lifeExp = clamp(s.lifeExp + 0.015 + services - 0.012 * Math.max(0, s.unemployment - 7) / 2 - 0.0006 * Math.max(0, s.unrest - 40), 20, 90);
-    s.meanSchool = clamp(s.meanSchool + 0.008 + services * 0.15 + (s.flags.education ? 0.006 : 0), 0, 15);
-    s.gni = s.startGni * s.gdpPerHead / s.startGdpPerHead;
+    s.lifeExp = clamp(s.lifeExp + 0.02 + services - 0.012 * Math.max(0, s.unemployment - 7) / 2 - 0.0006 * Math.max(0, s.unrest - 40) + (s.flags.dental ? 0.012 : 0) + (s.flags.infra ? 0.006 : 0), 20, 90);
+    s.meanSchool = clamp(s.meanSchool + 0.012 + services * 0.15 + (s.flags.education ? 0.012 : 0), 0, 15);
+    // income counts what the country makes and what a wage can buy, so inflation that outruns pay drags the HDI down
+    s.gni = s.startGni * Math.sqrt(s.gdpPerHead / s.startGdpPerHead * s.realWage / s.startRealWage);
+
+    // the rest of the world keeps growing too
+    s.worldIndex *= 1 + (2.5 + 0.4 * s.worldGap) / 400;
+    s.fxSlow = 0.85 * s.fxSlow + 0.15 * s.fx;
 
     // politics
     const misery = s.unemployment + Math.max(0, s.inflation);
     const housingPain = Math.max(0, homesVsWages(s) / 100 - 1) * 25;
-    const approvalTarget = 58 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
+    const approvalTarget = 56.5 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
                          - housingPain - 0.4 * Math.max(0, s.unrest - 30) + s.temp.approval * 4
                          - 2 * (s.termsWon || 0);   // voters tire of any government
     s.approval = clamp(s.approval + 0.3 * (approvalTarget - s.approval) + 1.2 * gauss(R), 5, 90);
@@ -459,13 +476,14 @@
 
     s.rngState = R.state;
     record(s);           // this quarter's results
+    career(s);           // pay, records and, in December, your review
     checkEnd(s);         // elections happen in the quarter just played
 
     // calendar: move on to the next quarter
     s.quarter++;
     s.q++; if (s.q > 4) { s.q = 1; s.year++; }
     if (!s.gameOver && s.year > s.endYear) end(s, 'Made it', 'You reached the end of ' + s.endYear + '.');
-    if (!s.gameOver) drawEvent(s);
+    if (!s.gameOver) { settlePledge(s); if (!poll(s)) drawEvent(s); }
     return s;
   }
 
@@ -479,6 +497,7 @@
     if (!s.home) s.home = { govSpend: s.govSpend, transfers: s.transfers, taxRate: s.taxRate, nairu: s.nairu, tariff: s.tariff,
       tradeBal: s.cab + s.nfl * (s.worldRate + 1.5) / 100, nfl: s.nfl };
     if (s.quarter === 0 && !s.history.length) s.tradeBal = s.home.tradeBal;
+    if (!ok(s.startTrade)) s.startTrade = s.tradeBal;
     // before the first quarter is played, label the row as the quarter before
     let y = s.year, q = s.q;
     if (s.quarter === 0 && !s.history.length) { q--; if (q < 1) { q = 4; y--; } }
@@ -492,6 +511,7 @@
       credibility: round(s.credibility, 2), score: round(score(s), 1),
       cab: round(s.cab, 2), tradeBal: round(s.tradeBal, 2), nfl: round(s.nfl, 1),
       usd: round(s.usdPer100 * s.fx / 100, 3), tot: round(s.tot, 1),
+      fair: round(fairHdi(s), 4), ...worldShares(s), rating: rating(s),
       nairu: round(s.nairu, 2), trend: round(s.potentialGrowth, 2), rule: round(ruleRate(s), 2),
       hdi: round(hdi(s), 4), homes: round(homesVsWages(s), 1),
       debtLimit: debtLimit(s), emissionsMt: round(s.emissions / 100 * (s.emissionsMt || 500), 0)
@@ -508,6 +528,129 @@
     return all.reduce((a, b) => a + b, 0) / all.length;
   }
 
+  // ---------- your career ----------
+  // Pay follows results, not polls. Modelled on Singapore's National Bonus for
+  // ministers: equal-weighted indicators, about three months' pay for hitting
+  // them all, up to six for beating them.
+  const SALARY = 400000;
+  function career(s) {
+    const h = s.history, r = h[h.length - 1], is = k => target(s, k, r).status === 'ok';
+    s.purse += SALARY / 4;
+    // records: how long each number has been where it should be
+    const run = (k, yes) => { s.streaks[k] = yes ? (s.streaks[k] || 0) + 1 : 0; return s.streaks[k]; };
+    const infl = run('inflation', is('inflationYoY')), jobs = run('jobs', r.unemployment <= r.nairu + 0.4);
+    const sweet = run('sweet', is('inflationYoY') && r.unemployment <= r.nairu + 0.4 && r.growth4 >= r.trend - 0.3);
+    const award = (id, yes, title, text, points = 15) => {
+      if (!yes || s.awards[id]) return;
+      s.awards[id] = 'Q' + s.q + ' ' + s.year; s.legacy += points;
+      s.bulletins.push({ kind: 'award', title, text, points });
+      s.log.push(note(s, title + '. ' + text));
+    };
+    if (s.quarter >= 2) {
+      award('sweet', sweet >= 1, 'The sweet spot', `Prices, jobs and growth are all on target in the same quarter: inflation ${round(r.inflationYoY, 1)}%, unemployment ${round(r.unemployment, 1)}%, growth ${round(r.growth4, 1)}%. Most Treasurers never see it.`);
+      award('sweet4', sweet >= 4, 'A golden year', 'Four quarters in a row with prices, jobs and growth on target. Other countries are sending people to take notes.', 40);
+      award('infl8', infl >= 8, 'Two years of steady prices', 'Inflation has sat inside 2 to 3% for eight straight quarters. Economists call it boring. They mean it kindly.', 25);
+      award('jobs8', jobs >= 8, 'Full employment, two years running', 'Anyone who wants a job can find one.', 25);
+      award('surplus', s.quarter >= 4 && r.deficit < 0, 'Back in black', 'The budget is in surplus. There are commemorative mugs.');
+      award('wages10', r.realWage >= 110 * (s.startRealWage || 100) / 100, 'A real pay rise', 'The average wage now buys 10% more than when you took the job.', 25);
+      const place = rankOf(s, r), home = rankOf(s, h[0]);
+      award('up', place < home && s.quarter >= 4, 'Climbing the world table', `Human development now ranks ${place}${nth(place)} in the world, up from ${home}${nth(home)} when you started.`, 20);
+      award('top3', place <= 3, 'Top three in the world', 'Only two countries on earth offer a better life.', 50);
+      award('first', place === 1, 'Best country in the world', 'Number one for human development. Nobody lives longer, learns more and earns more.', 100);
+      award('fair5', rankOf(s, r, 'fair') <= 5, 'Shared by everyone', 'Adjusted for inequality, your country is in the world\'s top five.', 40);
+      award('climate', r.year >= 2030 && is('emissionsMt'), 'Climate target met', 'Emissions are on the path to net zero.', 25);
+      award('all9', r.hits >= 9, 'Nine on target', 'Nine of your eleven numbers are where they should be.', 25);
+    }
+    if (s.q === 4) review(s);
+  }
+
+  // Each December the year's numbers are marked: 0 missed, 0.5 close, 1 met, 2 outstanding.
+  function review(s) {
+    const h = s.history, yr = h.slice(1).filter(r => r.year === s.year);
+    if (!yr.length) return;
+    const last = yr[yr.length - 1], before = h[h.length - 1 - yr.length], avg = k => yr.reduce((a, r) => a + r[k], 0) / yr.length;
+    const infl = avg('inflationYoY'), jobs = avg('unemployment'), full = avg('nairu'), grow = avg('gdpGrowth');
+    const pay = (last.realWage / before.realWage - 1) * 100, def = avg('deficit'), slump = avg('gap') < -2;
+    const lo = s.target - 0.5, hi = s.target + 0.5, inBand = x => x >= lo - 0.05 && x <= hi + 0.05;
+    const full0 = h[0].nairu;   // outstanding means better than the country could manage when you arrived
+    const gain = last.hdi - before.hdi, place = rankOf(s, last), was = rankOf(s, before), owed = last.nfl - before.nfl;
+    const strong = target(s, 'cab', last).status === 'ok';
+    const marks = [
+      { key: 'hdi', label: 'Human development', weight: 2, got: (gain >= 0 ? '+' : '−') + Math.abs(gain).toFixed(4), aim: '+0.0012 or more',
+        mark: gain >= 0.0024 || (place <= was - 2 && gain > 0.001) ? 2 : gain >= 0.00115 ? 1 : gain >= 0.0003 ? 0.5 : 0 },
+      { key: 'jobs', label: 'Unemployment', got: round(jobs, 1) + '%', aim: `${round(full, 1)}% or so`,
+        mark: jobs > full + 1 ? 0 : jobs > full + 0.5 ? 0.5 : infl > hi + 0.5 ? 0.5 : jobs <= full0 - 0.3 && inBand(infl) ? 2 : 1 },
+      { key: 'prices', label: 'Inflation', got: round(infl, 1) + '%', aim: `${lo} to ${hi}%`,
+        mark: yr.every(r => inBand(r.inflationYoY)) ? 2 : inBand(infl) ? 1 : infl > lo - 1 && infl < hi + 1 ? 0.5 : 0 },
+      { key: 'growth', label: 'Growth', got: round(grow, 1) + '%', aim: '2.5% or more',
+        mark: grow >= 3.2 && infl <= hi + 0.5 ? 2 : grow >= 2.45 ? 1 : grow >= 1.2 ? 0.5 : 0 },
+      { key: 'wages', label: 'Real wages', got: (pay > 0 ? '+' : '') + round(pay, 1) + '%', aim: '+1%',
+        mark: pay >= 1.9 ? 2 : pay >= 0.95 ? 1 : pay >= 0.2 ? 0.5 : 0 },
+      { key: 'external', label: 'External stability', got: `${last.rating}, foreign debt ${owed > 0 ? '+' : '−'}${round(Math.abs(owed), 1)}`, aim: 'foreign debt steady',
+        mark: strong && owed <= -1.5 && last.rating === 'AAA' ? 2 : strong && owed <= 0.5 ? 1 : owed <= 2 ? 0.5 : 0 },
+      { key: 'budget', label: 'Budget', got: def > 0 ? round(def, 1) + '% deficit' : round(-def, 1) + '% surplus', aim: slump ? 'support jobs' : 'under 3% deficit',
+        mark: last.debt > last.debtLimit ? 0 : def <= 0 ? 2 : def <= 3 || slump ? 1 : def <= 5 ? 0.5 : 0 }
+    ];
+    let months = marks.reduce((a, m) => a + m.mark * (m.weight || 1) * 3 / 8, 0);
+    // unpopular and right: the department pays extra for it
+    const brave = last.approval < 42 && months >= 2.7;
+    if (brave) months = Math.min(6, months + 1);
+    months = round(months, 1);
+    const grade = months >= 4.8 ? 'A+' : months >= 3.9 ? 'A' : months >= 2.9 ? 'B' : months >= 2 ? 'C' : months >= 1.2 ? 'D' : 'F';
+    const bonus = Math.round(SALARY / 12 * months / 100) * 100;
+    s.purse += bonus; s.legacy += Math.round(months * 10);
+    const table = standings(s, last), then = standings(s, before);
+    const overtook = then.filter(x => x.rank < was && table.find(y => y.name === x.name).rank > place).map(x => x.name);
+    const passed = then.filter(x => x.rank > was && table.find(y => y.name === x.name).rank < place).map(x => x.name);
+    s.reviews.push({ year: s.year, place, was, passed, overtook, marks, months, grade, bonus, brave, approval: round(last.approval, 0), purse: s.purse, legacy: s.legacy, seen: false });
+  }
+  const nth = n => (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+  const RANKS = [[0, 'Unknown quantity'], [70, 'Caretaker'], [170, 'Safe pair of hands'], [330, 'Reformer'], [540, 'Treasurer of the decade'], [780, 'World\'s greatest Treasurer'], [1050, 'On the banknotes']];
+  function rank(points) {
+    let i = 0; while (i + 1 < RANKS.length && points >= RANKS[i + 1][0]) i++;
+    return { title: RANKS[i][1], next: RANKS[i + 1] ? { title: RANKS[i + 1][1], at: RANKS[i + 1][0] } : null };
+  }
+
+  // ---------- what voters are worried about ----------
+  const WORRIES = {
+    inflation: { name: 'the cost of living', now: r => r.inflationYoY, bad: r => (r.inflationYoY - 3.2) * 1.2, goal: r => round(Math.max(3, r.inflationYoY - 1.5), 1), say: v => `inflation at ${round(v, 1)}% or lower` },
+    jobs: { name: 'finding work', now: r => r.unemployment, bad: r => (r.unemployment - r.nairu - 0.6) * 1.6, goal: r => round(Math.max(r.nairu + 0.4, r.unemployment - 0.8), 1), say: v => `unemployment at ${round(v, 1)}% or lower` },
+    housing: { name: 'house prices and rent', now: r => r.homes, bad: r => (r.homes - 107) / 13, goal: r => r.homes * 1.01, say: () => 'home prices rising no faster than wages' },
+    debt: { name: 'government debt', now: r => r.debt, bad: r => (r.debt - r.debtLimit + 4) / 6, goal: r => Math.round(r.debt), say: v => `debt at ${Math.round(v)}% of GDP or lower` },
+    climate: { name: 'climate change', now: r => r.emissionsMt, bad: (r, s) => (r.emissionsMt / Math.max(40, target(s, 'emissionsMt', r).hi) - 1.1) * 1.5, goal: r => Math.round(r.emissionsMt * 0.99), say: v => `emissions at ${v} Mt or lower` }
+  };
+  // Each January, if something is bothering people, a poll lands on your desk.
+  function poll(s) {
+    if (s.q !== 1 || s.regime !== 'democracy' || s.quarter < 4 || s.pledge) return false;
+    if (s.scripted.some(e => !e.done && e.year === s.year && e.q === s.q)) return false;
+    const r = s.history[s.history.length - 1];
+    const ranked = Object.keys(WORRIES).map(k => [k, WORRIES[k].bad(r, s) - (s.lastWorry === k ? 1.2 : 0)]).sort((a, b) => b[1] - a[1]);
+    const [kind, heat] = ranked[0];
+    if (heat < (s.year - s.lastPoll < 2 ? 1 : 0.12)) return false;   // most years, one poll is enough
+    s.lastPoll = s.year;
+    const w = WORRIES[kind], goal = w.goal(r);
+    s.lastWorry = kind;
+    s.offer = { kind, goal, from: w.now(r) };
+    const share = Math.round(clamp(34 + heat * 9, 34, 71));
+    s.pending = { id: 'poll', title: `Voters worry about ${w.name}`,
+      text: `${share}% of ${s.name === 'Australia' ? 'Australians' : 'people'} in the January poll say ${w.name} ${kind === 'housing' ? 'are' : 'is'} what they are most concerned about. The Prime Minister wants to know what you'll do.`,
+      choices: [{ label: 'Promise to fix it this year', hint: `Goal: ${w.say(goal)} by December. Approval up if you do, down if you don't` },
+        { label: 'Say you\'ll do your best', hint: 'A smaller lift if it gets fixed, nothing lost if not' }] };
+    return true;
+  }
+  function settlePledge(s) {
+    const p = s.pledge;
+    if (!p || s.year < p.year + 1) return;
+    const r = s.history[s.history.length - 1], w = WORRIES[p.kind], v = w.now(r), kept = v <= p.goal + (p.kind === 'debt' || p.kind === 'climate' ? 0.49 : 0.05);
+    s.pledge = null;
+    const pts = kept ? (p.bold ? 7 : 3) : (p.bold ? -4 : 0);
+    s.approval = clamp(s.approval + pts, 5, 90); s.temp.approval += pts / 4;
+    if (kept && p.bold) s.legacy += 10;
+    const text = kept ? `Voters asked for ${w.say(p.goal)}, and they got it. Approval up ${pts} points.` : p.bold ? `You promised ${w.say(p.goal)}. It didn't happen, and voters noticed. Approval down ${-pts} points.` : `Voters wanted ${w.say(p.goal)}. It didn't happen.`;
+    s.bulletins.push({ kind: kept ? 'kept' : 'broken', title: kept ? 'Promise kept' : p.bold ? 'Promise broken' : 'Still worried', text });
+    s.log.push(note(s, text));
+  }
+
   // ---------- targets ----------
   // What good looks like for each number. Most of them move: reforms lower the
   // unemployment rate the economy can live with, lift trend growth or raise the
@@ -520,8 +663,63 @@
     const health = clamp((s.lifeExp - 20) / 65, 0, 1);
     const school = (Math.min(1, s.meanSchool / 15) + Math.min(1, s.expSchool / 18)) / 2;
     const income = clamp(Math.log(Math.max(s.gni, 101) / 100) / Math.log(750), 0, 1);
-    return Math.cbrt(health * school * income);
+    return Math.min(0.998, Math.cbrt(health * school * income));
   }
+  // the same index marked down for inequality (the UN's IHDI): a rich country with a high Gini loses more
+  function fairHdi(s) {
+    const income = clamp(0.186 * Math.pow(s.inequality / 33.5, 2), 0, 0.7);
+    return hdi(s) * Math.cbrt(0.97 * 0.97 * (1 - income));
+  }
+
+  // ---------- the rest of the world ----------
+  // Human Development Report 2026: HDI in 2020 and 2025, average yearly growth
+  // since 2010 (%), and how much each country keeps after inequality.
+  const WORLD = [
+    ['Iceland', 0.965, 0.975, 0.27, 0.920], ['Norway', 0.969, 0.973, 0.18, 0.930], ['Switzerland', 0.962, 0.971, 0.18, 0.895], ['Hong Kong', 0.950, 0.970, 0.40, 0.846],
+    ['Denmark', 0.954, 0.964, 0.32, 0.895], ['Germany', 0.955, 0.963, 0.18, 0.876], ['Sweden', 0.951, 0.962, 0.31, 0.888], ['Netherlands', 0.946, 0.960, 0.25, 0.896],
+    ['Belgium', 0.938, 0.956, 0.25, 0.893], ['Ireland', 0.949, 0.956, 0.31, 0.892], ['Finland', 0.946, 0.950, 0.21, 0.895], ['United Arab Emirates', 0.920, 0.950, 0.51, 0.874],
+    ['Singapore', 0.944, 0.949, 0.40, 0.812], ['South Korea', 0.931, 0.948, 0.37, 0.866], ['United Kingdom', 0.929, 0.948, 0.21, 0.873], ['New Zealand', 0.940, 0.941, 0.16, 0.862],
+    ['United States', 0.925, 0.940, 0.15, 0.824], ['Canada', 0.932, 0.938, 0.14, 0.865], ['Luxembourg', 0.929, 0.938, 0.21, 0.852], ['Malta', 0.901, 0.936, 0.54, 0.854],
+    ['Slovenia', 0.918, 0.936, 0.30, 0.889], ['Cyprus', 0.908, 0.935, 0.50, 0.849], ['Japan', 0.922, 0.930, 0.18, 0.859], ['Austria', 0.922, 0.926, 0.11, 0.858],
+    ['Spain', 0.902, 0.926, 0.38, 0.813], ['France', 0.908, 0.924, 0.27, 0.836]
+  ];
+  // real values to 2025, then each country's own trend at half speed (it gets harder near the top)
+  function rivalHdi(c, t) {
+    if (t <= 2025) return c[1] + (c[2] - c[1]) * clamp((t - 2020) / 5, 0, 1);
+    return Math.min(0.997, c[2] + c[2] * c[3] / 100 * 0.5 * (t - 2025) * (1 - 0.012 * (t - 2025)));
+  }
+  // the table for one quarter, best first. kind: 'hdi' or 'fair'
+  function standings(s, row, kind) {
+    row = row || s.history[s.history.length - 1]; kind = kind || 'hdi';
+    const all = WORLD.map(c => ({ name: c[0], v: rivalHdi(c, row.t) * (kind === 'fair' ? c[4] / c[2] : 1) }));
+    all.push({ name: s.name, v: row[kind], you: true });
+    all.sort((a, b) => b.v - a.v);
+    all.forEach((x, i) => { x.rank = i + 1; });
+    return all;
+  }
+  const rankOf = (s, row, kind) => standings(s, row, kind).find(x => x.you).rank;
+
+  // slices of the world economy, as percentages
+  function worldShares(s) {
+    const size = s.potential / 100 * (1 + s.gap / 100), rest = s.worldIndex / 100, fx0 = (s.history[0] || s).fx, dollar = s.fxSlow / fx0;
+    const nfl0 = s.home ? s.home.nfl : s.nfl;
+    return {
+      gdpShare: round(s.gdpShare * size / rest * Math.sqrt(dollar), 3),
+      exportShare: round(s.exportShare * Math.pow(size, 0.8) / rest * (1 + 0.025 * (s.tradeBal - s.startTrade)) * Math.pow(s.tot / 100, 0.4) * Math.pow(dollar, -0.2) * (1 - 0.012 * (s.tariff - s.home.tariff)), 3),
+      wealthShare: round(s.wealthShare * Math.sqrt(size * s.housePrice / s.cpi) / rest * Math.sqrt(dollar) * (1 - (s.nfl - nfl0) / 250), 3)
+    };
+  }
+
+  // how safe lenders think the country is, 0 to 100
+  function ratingPoints(s) {
+    return clamp(100 - 0.8 * Math.max(0, s.debt - 40) - 0.6 * Math.max(0, s.nfl - 50) - 5 * Math.max(0, -s.cab - 2.5)
+      - 50 * Math.max(0, 0.55 - s.credibility) - 2 * Math.max(0, (s.deficit || 0) - 3), 0, 100);
+  }
+  function rating(s) {
+    const p = ratingPoints(s);
+    return p >= 88 ? 'AAA' : p >= 80 ? 'AA+' : p >= 71 ? 'AA' : p >= 60 ? 'A' : p >= 48 ? 'BBB' : p >= 35 ? 'BB' : 'B';
+  }
+
   // what a home costs in wages, with the start as 100
   function homesVsWages(s) {
     const w0 = s.startRealWage || 100;
@@ -610,6 +808,13 @@
 
   function choose(s, index) {
     if (!s.pending) return s;
+    if (s.pending.id === 'poll') {
+      const o = s.offer, bold = index === 0;
+      s.pledge = { kind: o.kind, goal: o.goal, from: o.from, bold, year: s.year, text: WORRIES[o.kind].say(o.goal), name: WORRIES[o.kind].name };
+      s.log.push({ year: s.year, q: s.q, text: s.pending.title + '. ' + (bold ? 'You promised to fix it this year.' : 'You said you would do your best.'), event: 'poll' });
+      s.pending = null; s.offer = null;
+      return s;
+    }
     const ev = EVENTS_BY_ID[s.pending.id];
     const c = ev.choices[index];
     applyEffects(s, c.effects);
@@ -703,6 +908,76 @@
       choices: [
         { label: 'Retaliate with tariffs', hint: 'Popular, costly', effects: { add: { tariff: 5 }, approval: 2 } },
         { label: 'Find new markets', hint: 'Slow and steady', effects: { mods: [{ key: 'worldGap', per: 0.1, quarters: 6 }] } }] },
+
+    // cheap imports: someone is selling below cost, and someone here loses a job over it
+    { id: 'tomatoes', deck: 'world', once: true, weight: 1.4, title: 'Italian tomatoes flood the shelves',
+      text: 'Canned tomatoes from Italy are selling here for less than they cost to make. The last cannery in the valley says it has six months left.',
+      effects: { supply: -0.1 },
+      choices: [
+        { label: 'Put a dumping duty on canned tomatoes', hint: 'Saves the cannery; dinner costs a bit more', effects: { add: { tariff: 1 }, supply: 0.25, approval: 2 } },
+        { label: 'Let shoppers have cheap tomatoes', hint: 'Lower prices; the town loses its biggest employer', effects: { supply: -0.3, approval: -1.5, mods: [{ key: 'nairu', per: 0.02, quarters: 4 }] } },
+        { label: 'Help the cannery modernise', hint: '0.1% of GDP for two years', effects: { approval: 1, mods: [{ key: 'govSpend', add: 0.1, quarters: 8 }, { key: 'productivity', per: 0.01, quarters: 6, delay: 4 }] } }] },
+    { id: 'evs', deck: 'world', once: true, from: 2022, weight: 1.6, title: 'Electric cars at half price',
+      text: 'Ships full of subsidised electric cars are unloading at the docks. Buyers love the price. Local parts makers say nobody can compete with it.',
+      effects: {},
+      choices: [
+        { label: 'Put a 30% duty on them', hint: 'Protects parts makers; cars cost more and emissions fall slower', effects: { add: { tariff: 2 }, supply: 0.4, approval: 1, mods: [{ key: 'carbonIntensity', per: 0.001, quarters: 8 }] } },
+        { label: 'Let them in', hint: 'Cheaper cars and lower emissions; some factories close', effects: { supply: -0.5, mods: [{ key: 'carbonIntensity', per: -0.004, quarters: 14 }, { key: 'nairu', per: 0.02, quarters: 5 }] } },
+        { label: 'Only if they build a factory here', hint: 'Slow to arrive, brings jobs and know-how', effects: { mods: [{ key: 'productivity', per: 0.015, quarters: 10, delay: 5 }, { key: 'nairu', per: -0.02, quarters: 6, delay: 5 }] } }] },
+    { id: 'steel', deck: 'world', once: true, weight: 1.4, title: 'Cheap steel lands at the docks',
+      text: 'A country with too many steel mills is dumping the surplus on you. Builders are thrilled. The steelworks, with 3,000 jobs, is losing a million dollars a day.',
+      effects: {},
+      choices: [
+        { label: 'Dumping duty on steel', hint: 'Keeps the mill open; building costs rise', effects: { add: { tariff: 2 }, supply: 0.4, approval: 2, mods: [{ key: 'housePriceDrift', per: 0.05, quarters: 4 }] } },
+        { label: 'Buy the steelworks', hint: 'Adds 1% of GDP to debt; popular in the region', effects: { add: { debt: 1 }, approval: 3, mods: [{ key: 'productivity', per: -0.01, quarters: 6 }] } },
+        { label: 'Let it close and retrain the workers', hint: 'Unpopular now, better growth later', effects: { approval: -4, add: { unrest: 3 }, mods: [{ key: 'govSpend', add: 0.2, quarters: 6 }, { key: 'productivity', per: 0.015, quarters: 8, delay: 2 }] } }] },
+    { id: 'wine', deck: 'world', once: true, from: 1990, title: 'A 200% tariff on your wine',
+      text: 'Your biggest customer accuses your winemakers of dumping. Containers of shiraz are turning around at sea.',
+      effects: { tot: -4, demand: -0.3 },
+      choices: [
+        { label: 'Take it to the World Trade Organization', hint: 'Takes years, usually works', effects: { mods: [{ key: 'tot', per: 0.8, quarters: 6, delay: 5 }] } },
+        { label: 'Hit back with your own tariffs', hint: 'Popular for a week', effects: { add: { tariff: 3 }, approval: 2, worldGap: -0.6 } },
+        { label: 'Pay to find new buyers', hint: '0.1% of GDP for two years', effects: { mods: [{ key: 'govSpend', add: 0.1, quarters: 8 }, { key: 'tot', per: 0.5, quarters: 6, delay: 2 }] } }] },
+    { id: 'gouging', deck: 'world', weight: 1.4, title: 'Supermarkets accused of price gouging',
+      when: s => s.inflation > 3.3,
+      text: 'Two chains sell most of the country\'s groceries, and their profit margins are up again. The word \'gouging\' is trending.',
+      effects: { approval: -1 },
+      choices: [
+        { label: 'Give the competition watchdog real teeth', hint: 'Slower, brings prices down', effects: { approval: 1, supply: -0.2, mods: [{ key: 'productivity', per: 0.01, quarters: 6 }] } },
+        { label: 'Cap grocery prices', hint: 'Very popular; shelves may empty', effects: { approval: 4, supply: -0.8, demand: -0.4, mods: [{ key: 'productivity', per: -0.02, quarters: 6 }, { key: 'inflation', per: 0.4, quarters: 2, delay: 3 }] } },
+        { label: 'Leave it to shoppers', hint: 'Free', effects: { approval: -2 } }] },
+    { id: 'nurses', deck: 'world', weight: 1, title: 'Nurses are leaving for better pay overseas',
+      when: s => s.realWage < s.startRealWage * (1 + 0.004 * (s.quarter / 4)),
+      text: 'Hospitals are short 9,000 nurses. The union wants 15% over three years.',
+      effects: { approval: -1 },
+      choices: [
+        { label: 'Pay the 15%', hint: 'Popular; other unions will want the same', effects: { add: { govSpend: 0.3 }, supply: 0.4, approval: 3 } },
+        { label: 'Offer 6% and more training places', hint: 'Cheaper, some still leave', effects: { add: { govSpend: 0.1 }, approval: 0.5, mods: [{ key: 'nairu', per: -0.01, quarters: 8, delay: 4 }] } },
+        { label: 'Refuse', hint: 'Saves money, waiting lists grow', effects: { approval: -3, add: { unrest: 4 } } }] },
+
+    // what success brings
+    { id: 'chipmaker', deck: 'world', from: 2000, once: true, weight: 5, title: 'A chip maker wants to move in',
+      when: s => ['AAA', 'AA+'].includes(rating(s)) && s.unrest < 28 && (s.streaks.inflation || 0) >= 3,
+      text: 'One of the world\'s biggest chip makers is choosing a home for a new plant. Your steady prices and top credit rating put you on a shortlist of two.',
+      effects: {},
+      choices: [
+        { label: 'Win it with a tax holiday', hint: 'Costs 0.2% of GDP for three years; exports and know-how follow', effects: { fxPrem: 2, mods: [{ key: 'govSpend', add: 0.2, quarters: 12 }, { key: 'productivity', per: 0.03, quarters: 12, delay: 4 }, { key: 'nairu', per: -0.02, quarters: 8, delay: 4 }] } },
+        { label: 'Offer good workers and stable rules, no handouts', hint: 'Cheaper, smaller plant', effects: { mods: [{ key: 'productivity', per: 0.015, quarters: 12, delay: 4 }] } }] },
+    { id: 'summit', deck: 'world', once: true, weight: 5, title: 'The world wants your recipe',
+      when: s => (s.streaks.sweet || 0) >= 2,
+      text: 'Low inflation, plenty of jobs and solid growth, all at once. Finance ministers from twenty countries ask to meet in your capital to find out how.',
+      effects: { approval: 2 },
+      choices: [
+        { label: 'Host the summit', hint: 'Investors take notice; the dollar rises', effects: { fxPrem: 3, tot: 3, approval: 2, worldGap: 0.4 } },
+        { label: 'Use it to open their markets', hint: 'New export deals, slower to arrive', effects: { mods: [{ key: 'tot', per: 0.7, quarters: 8, delay: 2 }] } }] },
+    { id: 'surplus-cash', deck: 'world', weight: 4, title: 'Money left over',
+      when: s => s.deficit < -0.3 && s.quarter > 4,
+      text: 'The budget is in surplus and everyone has an idea for it.',
+      effects: {},
+      choices: [
+        { label: 'Hospitals and schools', hint: 'Lifts human development for years', effects: { approval: 1.5, add: { lifeExp: 0.15, meanSchool: 0.05 }, mods: [{ key: 'govSpend', add: 0.6, quarters: 8 }] } },
+        { label: 'Pay down debt', hint: 'Safer credit rating, nobody cheers', effects: { add: { debt: -1.5 } } },
+        { label: 'Tax cuts', hint: 'Popular; watch inflation', effects: { add: { taxRate: -0.6 }, approval: 3 } }] },
 
     // history deck: scripted events, mostly
     { id: 'covid', deck: 'history', scriptedOnly: true, title: 'COVID-19 lockdowns',
@@ -865,7 +1140,12 @@
     if (s.temp) for (const k of Object.keys(s.temp)) if (!ok(s.temp[k])) s.temp[k] = 0;
     if (Array.isArray(s.mods)) s.mods = s.mods.filter(m => m && Object.values(m).every(v => typeof v !== 'number' || ok(v)));
     if (!ok(s.startGni)) s.startGni = ok(src.gni) ? src.gni : BASE.gni;
+    if (!ok(s.startTrade)) s.startTrade = s.tradeBal;
     if (hist.length && !ok(hist[0].nairu)) backfill(s, src);
+    if (hist.length && !ok(hist[0].fair)) {      // columns added with the world table
+      const now = { fair: round(fairHdi(s), 4), ...worldShares(s), rating: rating(s) };
+      hist.forEach(r => { Object.assign(r, now); if (ok(r.hdi)) r.fair = round(r.hdi * now.fair / hdi(s), 4); });
+    }
     // history rows: fill gaps so charts do not drop to zero or show NaN
     for (const r of hist) for (const k of Object.keys(r)) {
       if (r[k] === null || (typeof r[k] === 'number' && !isFinite(r[k]))) { if (good && ok(good[k])) r[k] = good[k]; }
@@ -899,13 +1179,14 @@
       if (ok(r.gdpGrowth)) r.growth4 = growth4(h, i);
       const infl = ok(r.inflationYoY) ? r.inflationYoY : s.target;
       r.rule = round(clamp(s.rstar + s.target + 1.5 * (infl - s.target) + 0.5 * (r.gap || 0), 0.1, 20), 2);
-      const people = { lifeExp: at('lifeExp') + 0.06 * age, meanSchool: at('meanSchool') + 0.032 * age, expSchool: at('expSchool'),
+      const people = { lifeExp: at('lifeExp') + 0.08 * age, meanSchool: at('meanSchool') + 0.048 * age, expSchool: at('expSchool'),
         gni: at('gni') * (ok(r.gdpPerHead) && s.startGdpPerHead ? r.gdpPerHead / s.startGdpPerHead : 1) };
       r.hdi = round(hdi(people), 4);
     });
     s.cpi = cpi;
-    s.lifeExp = at('lifeExp') + 0.06 * years; s.meanSchool = at('meanSchool') + 0.032 * years; s.expSchool = at('expSchool');
+    s.lifeExp = at('lifeExp') + 0.08 * years; s.meanSchool = at('meanSchool') + 0.048 * years; s.expSchool = at('expSchool');
     s.gni = s.startGni * (s.startGdpPerHead ? s.gdpPerHead / s.startGdpPerHead : 1);
+    s.worldIndex = 100 * Math.pow(1.025, years); s.fxSlow = s.fx;
     h.forEach(r => { r.hits = TARGETS.filter(k => target(s, k, r).status === 'ok').length; });
   }
 
@@ -927,5 +1208,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, hdi, target, TARGETS, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
 });

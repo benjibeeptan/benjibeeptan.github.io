@@ -166,10 +166,10 @@ console.log('\n10. A save from before the trade and HDI updates repairs itself')
   const st = STARTS.find(x => x.id === 'aus2020');
   const a = noElections(H.newGame(st, { seed: 3 })); H.fastForward(a, 9, () => 0);
   const old = JSON.parse(H.save(a));
-  const newer = ['nfl', 'cab', 'usdPer100', 'usd', 'tradeBal', 'cpi', 'lifeExp', 'meanSchool', 'expSchool', 'gni', 'startGni', 'hdiPace', 'potentialGrowth'];
+  const newer = ['nfl', 'cab', 'usdPer100', 'usd', 'tradeBal', 'cpi', 'lifeExp', 'meanSchool', 'expSchool', 'gni', 'startGni', 'hdiPace', 'potentialGrowth', 'worldIndex', 'fxSlow', 'gdpShare', 'exportShare', 'wealthShare', 'startTrade', 'purse', 'legacy', 'reviews', 'awards', 'streaks', 'pledge', 'bulletins'];
   newer.forEach(k => delete old[k]); delete old.home.nfl; delete old.home.tradeBal;
-  old.history.forEach(r => ['cab', 'nfl', 'tradeBal', 'usd', 'tot', 'nairu', 'trend', 'rule', 'hdi', 'homes', 'debtLimit', 'emissionsMt', 'growth4', 'hits'].forEach(k => delete r[k]));
-  const finite = s => s.history.every(r => Object.values(r).every(v => typeof v === 'number' && isFinite(v))) && ['approval', 'gap', 'nfl', 'cab', 'fx', 'cpi', 'lifeExp', 'gni'].every(k => isFinite(s[k]));
+  old.history.forEach(r => ['cab', 'nfl', 'tradeBal', 'usd', 'tot', 'nairu', 'trend', 'rule', 'hdi', 'homes', 'debtLimit', 'emissionsMt', 'growth4', 'hits', 'fair', 'gdpShare', 'exportShare', 'wealthShare', 'rating'].forEach(k => delete r[k]));
+  const finite = s => s.history.every(r => Object.values(r).every(v => typeof v === 'string' || (typeof v === 'number' && isFinite(v)))) && ['approval', 'gap', 'nfl', 'cab', 'fx', 'cpi', 'lifeExp', 'gni'].every(k => isFinite(s[k]));
   const b = H.load(JSON.stringify(old), st.state); H.setDial(b, 'taxRate', 22); H.setDial(b, 'govSpend', 26);
   H.fastForward(b, 12, () => 0);
   ok(finite(b), 'old save plays on with no bad numbers after big budget moves');
@@ -196,6 +196,30 @@ console.log('\n11. Targets and the HDI');
   const g = noElections(H.newGame(st, { seed: 9 })); H.fastForward(g, 40, () => 0);
   const hs = g.history.map(r => r.hdi);
   ok(Math.max(...hs) - Math.min(...hs) < 0.03, `Australia's HDI barely moves in ten years (${hs[0].toFixed(3)} to ${hs[hs.length - 1].toFixed(3)})`);
+}
+
+console.log('\n12. Doing the job well pays, whatever voters think');
+{
+  const st = STARTS.find(x => x.id === 'today');
+  const play = (ids, seed, tweak) => { const g = noElections(H.newGame(st, { seed })); g.approval = 90;
+    ids.forEach(id => { g.approval = 90; H.enact(g, id); }); if (tweak) tweak(g); H.fastForward(g, 40, () => 1); return g; };
+  const mean = f => { let t = 0; for (let k = 1; k <= 20; k++) t += f(k) / 20; return t; };
+  const good = ['education', 'infra', 'competition', 'skills', 'dental', 'gst'], fund = g => H.setDial(g, 'taxRate', g.taxRate + 2.5);
+  const wreck = g => { H.setDial(g, 'govSpend', 12); H.enact(g, 'politicise'); H.setDial(g, 'cash', 0); };
+  const rank = g => H.rankOf(g);
+  ok(mean(k => play(good, k, fund).purse) > mean(k => play([], k).purse), 'a reformer earns more than a do-nothing Treasurer');
+  ok(mean(k => play(good, k, fund).legacy) > mean(k => play([], k).legacy) + 60, 'and leaves a bigger legacy');
+  ok(mean(k => rank(play(good, k, fund))) < mean(k => rank(play([], k))) - 1, 'and climbs the world table');
+  ok(mean(k => rank(play([], k, wreck))) > mean(k => rank(play([], k))) + 1, 'gutting services and printing money drops the country down it');
+  const g = play([], 4);
+  ok(g.reviews.length === 10 && g.reviews.every(r => r.months >= 0 && r.months <= 6 && r.marks.length === 7), 'one review a year, bonus between 0 and 6 months');
+  const start = H.newGame(STARTS[0], { seed: 1 }), t = H.newGame(st, { seed: 1 });
+  ok(H.rankOf(t) >= 7 && H.rankOf(t) <= 10, `Australia starts 2027 near its real 8th place (${H.rankOf(t)})`);
+  ok(Math.abs(t.history[0].fair - 0.880) < 0.01, `inequality takes the HDI to about 0.880 (${t.history[0].fair.toFixed(3)})`);
+  const a = noElections(H.newGame(st, { seed: 6 })), b = noElections(H.newGame(st, { seed: 6 })); H.fastForward(a, 4, () => 1); H.fastForward(b, 4, () => 1);
+  b.inflation += 6; b.expInflation += 3; b.credibility = 0.2; H.step(a); if (a.pending) H.choose(a, 1); H.step(b); if (b.pending) H.choose(b, 1);
+  H.fastForward(a, 4, () => 1); H.fastForward(b, 4, () => 1);
+  ok(b.realWage < a.realWage && H.hdi(b) < H.hdi(a), 'a burst of inflation cuts real wages and pulls the HDI down');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
