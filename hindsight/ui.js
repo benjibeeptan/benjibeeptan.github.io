@@ -421,11 +421,11 @@
   }
   const CHARTS = [
     { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
-    { key: 'growth4', group: 'growth', kind: 'bars', title: 'Growth', fmt: v => pct(v), words: { high: 'running hot' }, aim: (t, r) => `trend ${pct(r.trend)}${t.hi == null ? ' or more' : ''}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
+    { key: 'growth4', group: 'growth', kind: 'bars', title: 'Growth', fmt: v => pct(v), words: { high: 'risking a bust' }, bare: true, aim: (t, r) => `Trend: ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
     { key: 'inflationYoY', group: 'money', kind: 'line', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
     { key: 'cash', group: 'money', kind: 'step', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
-    { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
-    { key: 'realWage', group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
+    { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, words: { low: 'stoking inflation' }, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
+    { key: 'realWage', words: { low: 'falling behind' }, group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
     { key: 'usd', group: 'world', kind: 'line', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `worth ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
     { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'deficit too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
     { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => Math.round(v) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
@@ -460,7 +460,7 @@
       const bands = hist.map(r => H.target(g, c.key, r)), aim = bands[bands.length - 1];
       const gh = ghostSeries(st, c.ghost);
       const ghVis = gh ? gh.filter(p => p.t >= t0 && p.t <= tNow + 1e-6) : [];   // no peeking at the future
-      const vals = a.map(p => p.v).concat(ghVis.map(p => p.v), aim.lo ?? [], aim.hi ?? []);
+      const vals = a.map(p => p.v).concat(ghVis.map(p => p.v), c.key === 'cash' && g.cbIndependent ? [] : [aim.lo ?? [], aim.hi ?? []].flat());
       let lo = Math.min(...vals), hi = Math.max(...vals);
       const minSpan = c.span || 2;
       if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
@@ -475,7 +475,7 @@
       // the target zone, drawn as it stood each quarter, so you can see a reform move it
       const top = bands.map((b, i) => [X(hist[i].t), b.hi == null ? 0 : Y(b.hi)]), bot = bands.map((b, i) => [X(hist[i].t), b.lo == null ? 60 : Y(b.lo)]);
       top.push([100, top[top.length - 1][1]]); bot.push([100, bot[bot.length - 1][1]]);
-      add('polygon', { class: 'band', points: top.concat(bot.reverse()).map(p => p.map(v => v.toFixed(2)).join(',')).join(' ') });
+      if (!(c.key === 'cash' && g.cbIndependent)) add('polygon', { class: 'band', points: top.concat(bot.reverse()).map(p => p.map(v => v.toFixed(2)).join(',')).join(' ') });
       if (ghVis.length > 1) add('path', { class: 'ghost', d: path(ghVis) });
       if (c.kind === 'bars') {        // growth and the current account: up or down from zero
         const w = Math.max(0.6, Math.min(5, 25 / (t1 - t0) * 0.72)), z = Y(Math.max(lo, Math.min(hi, 0)));
@@ -515,12 +515,13 @@
         if (Math.abs(is - was) >= 0.3) moved = ` (was ${pct(was, c.key === 'debt' ? 0 : 1)})`;
       }
       const theirs = c.key === 'cash' && g.cbIndependent;      // the Reserve Bank's number, not yours
-      const word = theirs ? 'Reserve Bank\'s call' : (c.words || {})[aim.status] || { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
+      const above = c.key === 'growth4' && aim.status === 'ok' && now > row.trend + 1;
+      const word = above ? 'above trend' : theirs ? 'Reserve Bank\'s call' : (c.words || {})[aim.status] || { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
       box.append(el('div', { class: `chart ${theirs ? 'theirs' : aim.status} g-${c.group}`, title: c.tip }, icon(c.key),
         el('div', { class: 'read' },
           el('h3', {}, c.title, noteButton(c.key)),
           el('p', { class: 'val' }, num, el('span', { class: 'mark', text: word })),
-          el('p', { class: 'aim' }, 'Target: ' + c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
+          el('p', { class: 'aim' }, theirs ? (Math.abs(row.rule - now) < 0.4 ? 'Likely to stay put' : `Next move is likely ${row.rule > now ? 'up' : 'down'}`) : (c.bare ? '' : 'Target: ') + c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
         wrap));
     });
     $('hits').textContent = `${H.scored(g).filter(k => H.target(g, k, row).status === 'ok').length} of ${H.scored(g).length} on target`;
