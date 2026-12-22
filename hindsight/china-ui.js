@@ -178,7 +178,7 @@
       ['Health', (g.lifeExp - 55) / 22, `${g.lifeExp.toFixed(1)} years`], ['Schooling', (g.meanSchool - 2) / 7, `${g.meanSchool.toFixed(1)} years`],
       ['Income', Math.log(g.gni / 450) / Math.log(12), `$${(Math.round(g.gni / 10) * 10).toLocaleString('en-AU')} a head`], ['Fairness', Math.max(0, 1 - (row.inequality - 22) / 26), `Gini ${(row.inequality / 100).toFixed(3)}`]],
     world: (g, row, s0, arrow) => [['In poverty', `${Math.round(row.poverty / 100 * g.population).toLocaleString('en-AU')} million`, arrow(-row.poverty, -s0.poverty, 0.1)]],
-    summary: (g, h) => ` The wait at the shops is about ${Math.round(h.queues)} minutes.`,
+    summary: (g, h) => h.queues < 1.5 ? ' Nobody queues at the shops any more.' : ` The wait at the shops is about ${Math.round(h.queues)} minutes.`,
     chips(r) {
       const x = { 'cn-farms': [['Queues much shorter', true], ['Village clinics close', false]], 'cn-grain': [['Queues shorter', true]], 'cn-tve': [['Queues shorter', true], ['State income slips', false]], 'cn-private': [['Queues shorter', true]],
         'cn-dual': [['Prices jump once', false], ['Queues shorter', true]], 'cn-step': [['Prices up a bit', false], ['Queues shorter', true]], 'cn-bang': [['Prices leap', false], ['Queues vanish', true], ['Panic likely', false]],

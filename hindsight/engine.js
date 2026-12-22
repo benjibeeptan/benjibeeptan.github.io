@@ -62,7 +62,7 @@
     eventsSeen: {}, gameOver: null, pending: null,
     camps: { unions: 56, business: 56, treasury: 56 },   // how the three lobbies feel about you, 0 to 100
     tradeShift: 0,                                       // lasting changes to what the country saves and sells abroad, % of GDP
-    strikes: 0, wire: null, wireSeen: {}, falls: {},     // warnings from the panel of economists, the ticker, governments and crises that have fallen on you
+    strikes: 0, wire: null, wireSeen: {}, wireAt: {}, eventAt: {}, falls: {},     // warnings from the panel of economists, the ticker, governments and crises that have fallen on you
     // a country that isn't fully a market yet: how much of the price list the state sets, the inflation hidden behind it, how short
     // goods are, how long the queues get, how hard interest rates bite, and the exchange rate after inflation
     land: null, band: 0.5, controls: 0, pent: 0, scarcity: 0, queues: 0, bite: 1, closed: false, rfx: 100, rfxSlow: 100,
@@ -455,7 +455,7 @@
     const R = rng(0); R.state = s.rngState; const c = s.camps, sore = Math.max(0, 45 - Math.min(c.unions, c.business, c.treasury)) / 100;
     let ev = null;
     if (R.next() < 0.36 + sore) {
-      const pool = EVENTS.filter(e => e.deck === (landOf(s) ? landOf(s).pressure : 'pressure') && !e.step && (!e.when || e.when(s)) && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until)), w = e => (e.weight || 1) / (1 + 4 * (s.eventsSeen[e.id] || 0));
+      const pool = EVENTS.filter(e => e.deck === (landOf(s) ? landOf(s).pressure : 'pressure') && !e.step && !tooSoon(s, e) && (!e.when || e.when(s)) && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until)), w = e => (e.weight || 1) / (1 + 4 * (s.eventsSeen[e.id] || 0));
       let pick = R.next() * pool.reduce((a, e) => a + w(e), 0);
       for (const e of pool) { pick -= w(e); if (pick <= 0) { ev = e; break; } }
     }
@@ -974,7 +974,7 @@
   const WORLD = [
     ['Iceland', 0.965, 0.975, 0.27, 0.920], ['Norway', 0.969, 0.973, 0.18, 0.930], ['Switzerland', 0.962, 0.971, 0.18, 0.895], ['Hong Kong', 0.950, 0.970, 0.40, 0.846],
     ['Denmark', 0.954, 0.964, 0.32, 0.895], ['Germany', 0.955, 0.963, 0.18, 0.876], ['Sweden', 0.951, 0.962, 0.31, 0.888], ['Netherlands', 0.946, 0.960, 0.25, 0.896],
-    ['Belgium', 0.938, 0.956, 0.25, 0.893], ['Ireland', 0.949, 0.956, 0.31, 0.892], ['Finland', 0.946, 0.950, 0.21, 0.895], ['United Arab Emirates', 0.920, 0.950, 0.51, 0.874],
+    ['Belgium', 0.938, 0.956, 0.25, 0.893], ['Ireland', 0.949, 0.956, 0.31, 0.892], ['Finland', 0.946, 0.950, 0.21, 0.895], ['UAE', 0.920, 0.950, 0.51, 0.874],
     ['Singapore', 0.944, 0.949, 0.40, 0.812], ['South Korea', 0.931, 0.948, 0.37, 0.866], ['United Kingdom', 0.929, 0.948, 0.21, 0.873], ['New Zealand', 0.940, 0.941, 0.16, 0.862],
     ['United States', 0.925, 0.940, 0.15, 0.824], ['Canada', 0.932, 0.938, 0.14, 0.865], ['Luxembourg', 0.929, 0.938, 0.21, 0.852], ['Malta', 0.901, 0.936, 0.54, 0.854],
     ['Slovenia', 0.918, 0.936, 0.30, 0.889], ['Cyprus', 0.908, 0.935, 0.50, 0.849], ['Japan', 0.922, 0.930, 0.18, 0.859], ['Austria', 0.922, 0.926, 0.11, 0.858],
@@ -1100,7 +1100,7 @@
     if (due) due.done = true;
     if (!ev && R.next() < 0.68 || (s.quiet || 0) >= 2) {
       const pool = EVENTS.filter(e => (s.decks.includes(e.deck) || (e.deck === 'news' && !s.land && s.regime === 'democracy')) && !e.scriptedOnly
-        && (!e.once || !s.eventsSeen[e.id]) && (!e.when || e.when(s))
+        && !tooSoon(s, e) && (!e.when || e.when(s))
         && (!e.from || s.year >= e.from) && (!e.until || s.year <= e.until));
       // events you have seen get rarer, so the same headline doesn't keep coming back
       const w = e => (e.weight || 1) / (1 + 2 * (s.eventsSeen[e.id] || 0));
@@ -1111,18 +1111,21 @@
     s.rngState = R.state;
     if (ev) raise(s, ev);
   }
-  // One small headline a quarter for the ticker. They repeat only when the pile runs out.
+  // Some stories can only happen once. The rest wait four years before anyone tries them again.
+  const REST = 16;
+  function tooSoon(s, e) { return !!s.eventsSeen[e.id] && (e.once || s.quarter - (s.eventAt[e.id] ?? -REST) < REST); }
+  // One small headline a quarter for the ticker. They repeat only when the pile runs out, oldest first.
   function wire(s) {
     const R = rng(0); R.state = s.rngState;
-    const open = (landOf(s) || News).WIRE.filter(w => s.year >= w.from && !(w.until < s.year)), least = Math.min(...open.map(w => s.wireSeen[w.id] || 0)), pool = open.filter(w => (s.wireSeen[w.id] || 0) === least);
+    const open = (landOf(s) || News).WIRE.filter(w => s.year >= w.from && !(w.until < s.year)), least = Math.min(...open.map(w => s.wireSeen[w.id] || 0)), fresh = open.filter(w => (s.wireSeen[w.id] || 0) === least), pool = least ? fresh.sort((a, b) => (s.wireAt[a.id] ?? 0) - (s.wireAt[b.id] ?? 0)).slice(0, Math.ceil(fresh.length / 3)) : fresh;
     const w = pool[Math.floor(R.next() * pool.length)];
     s.rngState = R.state; if (!w) return;
-    s.wireSeen[w.id] = least + 1; s.wire = { text: w.text, tag: w.tag };
+    s.wireSeen[w.id] = least + 1; s.wireAt[w.id] = s.quarter; s.wire = { text: w.text, tag: w.tag };
     applyEffects(s, w.effects); s.log.push({ year: s.year, q: s.q, text: w.text + '.', event: 'wire' });
   }
   function raise(s, ev) {
     if (ev.fire) s.unrest = Math.max(s.unrest + 12, ev.fire);      // the street goes up while you decide
-    s.eventsSeen[ev.id] = (s.eventsSeen[ev.id] || 0) + 1;
+    s.eventsSeen[ev.id] = (s.eventsSeen[ev.id] || 0) + 1; s.eventAt[ev.id] = s.quarter;
     applyEffects(s, ev.effects);
     if (!ev.choices) s.wire = { text: ev.title, tag: '', more: ev.text };
     if (ev.choices) s.pending = { id: ev.id, title: ev.title, text: typeof ev.text === 'function' ? ev.text(s) : ev.text, choices: ev.choices.map(c => ({ label: c.label, hint: c.hint, camps: c.effects.camps })) };
@@ -1317,7 +1320,7 @@
         { label: 'Sign the cuts', hint: 'Saves 0.6% of GDP a year', effects: { camps: { treasury: 15, unions: -18, business: 3 }, add: { govSpend: -0.6 }, approval: -2 } },
         { label: 'Raise company tax instead', hint: 'Brings in 0.6% of GDP a year', effects: { camps: { treasury: 11, business: -17, unions: 5 }, add: { taxRate: 0.6 } } },
         { label: 'Hand the list back', hint: 'Lenders hear about these things', effects: { camps: { treasury: -17, unions: 4 }, add: { credibility: -0.03 } } }] },
-    { id: 'carplant', deck: 'pressure', title: 'The last car plant is closing',
+    { id: 'carplant', deck: 'pressure', once: true, title: 'The last car plant is closing',
       text: 'The owners give it until Friday. 2,300 jobs in one town, and the football club, the pub and the primary school go with them.',
       effects: {},
       choices: [

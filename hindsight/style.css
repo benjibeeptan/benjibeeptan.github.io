@@ -673,3 +673,12 @@ h1,h2,h3{margin:0;font-weight:400}
 @media (min-width:761px){.window:has(.feedhead) .ticker{right:10px}.feed{max-height:calc(100% - 50px)}}
 
 .backing{margin:0 0 4px;font:calc(14px*var(--t))/1.3 var(--type);color:var(--ink2)}.backing b{font-weight:400;color:var(--ink)}.backing em{font-style:normal;color:#9b2f21}
+
+body.sober #slips{display:none}
+@media (max-width:760px){.ladder{font-size:calc(12.5px*var(--t))}.reforms li{scroll-margin-bottom:140px}}
+.dialrow label{min-width:0}.dialrow label span{min-width:0}.dialrow output{flex:none;white-space:nowrap}.dialrow .notebtn{flex:none}
+@media (min-width:1181px) and (max-width:1240px){.topbar{gap:4px}.topbar .tag{padding-left:5px;padding-right:5px}}
+@media (min-width:1181px){.topbar .mefile{flex:0 1 auto;min-width:50px;overflow:hidden}.mefile span{min-width:0;overflow-wrap:anywhere}}
+.chart.g-world .aim::first-letter{text-transform:uppercase}
+.bigtext .go{flex-wrap:wrap}.bigtext .costnote{flex:1 1 100%}.bigtext .gobtns{margin-left:auto}
+@media (min-width:1181px) and (max-width:1400px){.bigtext .ladder{font-size:calc(12.5px*var(--t))}}

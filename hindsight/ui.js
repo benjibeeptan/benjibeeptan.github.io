@@ -532,7 +532,7 @@
     const wasHidden = $('event').hidden;
     $('event').hidden = !ev;
     if (ev && wasHidden) Sound.play('telegram');
-    if (ev && wasHidden && window.innerWidth <= 1080) $('event').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.body.classList.toggle('sober', !!ev && !!(H.EVENTS.find(e => e.id === ev.id) || {}).sober);
     if (ev) {
       $('eventWhen').textContent = qName(g.year, g.q);
       $('eventTitle').textContent = named(ev.title);
@@ -544,6 +544,10 @@
       const kin = H.EVENTS.find(e => e.id === ev.id), paper = !!kin && (kin.paper || kin.deck.endsWith('news'));
       $('event').classList.toggle('crisis', !!burning && !paper); $('event').classList.toggle('newsprint', paper);
       $('eventFrom').textContent = paper ? 'The Daily Ledger' : 'Telegram'; $('eventUrgent').textContent = kin && kin.sober ? '' : paper ? ' · late edition' : ' · urgent';
+    }
+    if (ev && wasHidden) {      // a telegram nobody can see just looks like a stuck game
+      const r = $('event').getBoundingClientRect();
+      if (window.innerWidth <= 1080 || r.top < 0 || r.bottom > window.innerHeight) $('event').scrollIntoView({ behavior: 'smooth', block: r.height > window.innerHeight - 20 || window.innerWidth <= 1080 ? 'start' : 'center' });
     }
     $('summary').textContent = summary(last);
     const adv = $('advisers'); adv.textContent = '';
@@ -562,7 +566,7 @@
   function summary(h) {
     if (g.quarter === 0) return 'Nothing has happened yet. Read the briefing, set your levers and stamp your orders.';
     const grow = h.gdpGrowth;
-    const growth = Math.abs(grow) < 0.05 ? 'The economy stood still.' : grow < 0 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > (land ? 11 : 4) ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
+    const growth = Math.abs(grow) < 0.05 ? 'The economy stood still.' : grow < 0 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > (land ? 11 : 4) ? `${H.target(g, 'growth4', h).status !== 'low' ? 'The economy is booming' : 'The economy picked up this quarter'} (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
     const cb = g.cbIndependent ? `The Reserve Bank has the cash rate at ${pct(h.cash, 2)}.` : `You have the cash rate at ${pct(h.cash, 2)}.`;
     return `${growth} Unemployment is ${pct(h.unemployment)} and prices are up ${pct(h.inflationYoY)} on a year ago. ${cb} ${Math.abs(h.deficit) < 0.05 ? 'The budget is balanced.' : `The budget ${h.deficit > 0 ? 'deficit' : 'surplus'} is ${pct(Math.abs(h.deficit))} of GDP.`}${Math.abs(h.gap) >= 1 ? ` Demand is ${pct(Math.abs(h.gap))} ${h.gap > 0 ? 'above' : 'below'} what the country can make.` : ''}${land ? land.summary(g, h) : ''}`;
   }
@@ -626,13 +630,13 @@
   const CHARTS = [
     { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
     { key: 'growth4', group: 'growth', kind: 'bars', title: 'Growth', fmt: v => pct(v), words: { high: 'risking a bust' }, bare: true, aim: (t, r) => `Trend: ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
-    { key: 'supply', group: 'growth', kind: 'line', title: 'Aggregate supply', fmt: v => (v >= 100 ? '+' : '') + pct(v - 100), words: { low: 'falling behind' }, aim: t => `at least +${pct(Math.max(0, t.lo - 100))}`, tip: 'Everything the economy could make with full employment, compared with the day you started. The dashed line is demand: what it is actually making' },
+    { key: 'supply', group: 'growth', kind: 'line', title: 'Aggregate supply', fmt: v => (v >= 100 ? '+' : '') + pct(v - 100), words: { low: 'falling behind' }, aim: t => `at least +${pct(Math.max(0, t.lo - 100), t.lo >= 200 ? 0 : 1)}`, tip: 'Everything the economy could make with full employment, compared with the day you started. The dashed line is demand: what it is actually making' },
     { key: 'inflationYoY', group: 'money', kind: 'line', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
     { key: 'cash', group: 'money', kind: 'step', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
     { key: 'unemployment', group: 'people', kind: 'line', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, words: { low: 'too tight' }, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
     { key: 'realWage', words: { low: 'falling behind' }, group: 'people', kind: 'line', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
     { key: 'usd', group: 'world', kind: 'line', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `worth ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
-    { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
+    { key: 'cab', group: 'world', kind: 'bars', title: 'Current account', ghost: 'cab', bare: true, fmt: signed, aim: t => t.lo > -0.3 ? 'balance or surplus' : `deficit under ${pct(-t.lo)}`, words: { low: 'too big' }, tip: '% of GDP. Surpluses always count as on target. A small deficit is fine too: it only matters once foreign debt grows faster than the economy' },
     { key: 'debt', group: 'budget', kind: 'area', title: 'Government debt', fmt: v => v < -0.5 ? Math.round(-v) + '% saved' : Math.round(Math.abs(v)) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
     { key: 'emissionsMt', group: 'planet', kind: 'area', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' },
     { key: 'queues', group: 'money', kind: 'area', title: 'Queues', span: 12, fmt: v => Math.round(v) + ' min', aim: t => `under ${Math.round(t.hi)} minutes`, words: { high: 'too long' }, tip: 'The average wait for meat, cloth and soap. Queues grow when goods are short and prices are fixed' },

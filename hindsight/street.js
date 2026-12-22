@@ -596,6 +596,7 @@
       // a boom nobody can afford is not a street party: past 8% prices drag the mood down, whatever the jobs figures say
       if (s.inflation > 8) m = Math.max(-1, Math.min(m, 0.3 - (s.inflation - 8) * 0.15));
       mood = { land: raw.land || null, state: raw.state || null, sober: !!raw.sober, riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
+      if (mood.sober) bursts = [];      // no confetti left in the air
       if (kit()) kit().settle(mood);
       const key = [mood.land, kit() ? kit().key(mood) : '', mood.riot, Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');
       if (key !== moodKey) { moodKey = key; if (canvas) { rebuildBase(); populate(); frame(0); } }
