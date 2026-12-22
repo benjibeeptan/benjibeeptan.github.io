@@ -600,11 +600,13 @@
     unemployment: 'More demand creates jobs, down to the NAIRU. To go lower without inflation, bring the NAIRU itself down.',
     realWage: 'Pay has to rise faster than prices. Keep inflation low and jobs tight, then lift productivity. The minimum wage gives a small, quick push.',
     usd: 'It follows interest rates, export prices and trust in the country. You steer it mostly by not scaring investors.',
-    cab: 'Overheating sucks in imports, and foreign debt costs interest. Saving more and exporting more narrows the deficit.',
+    cab: 'A country runs a deficit when it invests more than it saves. Save more at home (super, a tighter budget) or sell more abroad. Both cost you something else.',
     debt: 'It falls when the budget is near balance and the economy grows faster than the interest bill.',
     gini: 'Jobs, welfare, a higher minimum wage and affordable homes narrow the gap.',
     emissionsMt: 'Growth adds to it. A carbon price and renewables cut the pollution in each dollar, a little more every year.'
   };
+  const COST_WORDS = { unemployment: ['', 'more unemployment'], inflationYoY: ['prices too flat', 'higher inflation'], supply: ['less supply', ''], cab: ['a weaker current account', ''], debt: ['', 'more government debt'],
+    realWage: ['lower real wages', ''], inequality: ['', 'a wider income gap'], emissionsMt: ['', 'more emissions'], hdi: ['a lower HDI', ''] };
   let guideFrom = null;
   function closeGuide() {
     const box = $('guide'); if (box.hidden) return; box.hidden = true;
@@ -626,7 +628,7 @@
     const first = st === 'low' ? 1 : st === 'high' ? -1 : goodUp ? 1 : -1, have = support();
     body.textContent = '';
     [first, -first].forEach((way, n) => {
-      const list = real.filter(m => Math.sign(m.d) === way).slice(0, n ? 3 : 5); if (!list.length) return;
+      const list = real.filter(m => Math.sign(m.d) === way).slice(0, n ? 2 : 5); if (!list.length) return;
       body.append(el('h4', { text: way > 0 ? 'Pushes it up' : 'Brings it down' }));
       const ul = el('ul');
       list.forEach(m => {
@@ -637,7 +639,8 @@
         ul.append(el('li', {}, el('button', { type: 'button', onclick: () => { closeGuide(); if (node) { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); node.classList.add('hint-up'); setTimeout(() => node.classList.remove('hint-up'), 2500); } } },
           el('b', { text: bill ? m.name : `${m.dir > 0 ? 'Raise' : 'Cut'} ${m.name[0].toLowerCase()}${m.name.slice(1)}`.replace('jobSeeker', 'JobSeeker') }),
           el('span', { class: 'force', 'aria-label': ['small', 'medium', 'big'][force - 1] + ' effect' }, ...[1, 2, 3].map(i => el('i', { class: i <= force ? 'on' : '' }))),
-          el('small', { text: bill ? (need > have ? `Bill, needs ${need}% approval` : 'Bill, would pass today') : 'Lever' }))));
+          bill && need > have ? el('small', { text: `Needs ${need}% approval to pass` }) : null,
+          m.costs.length ? el('small', { class: 'cost', text: 'Costs you: ' + m.costs.slice(0, 2).map(x => COST_WORDS[x.key][x.up ? 1 : 0]).join(', ') }) : null)));
       });
       body.append(ul);
     });
@@ -647,7 +650,8 @@
       .sort((a, b) => Math.abs(b.later) - Math.abs(a.later)).slice(0, 3);
     if (slow.length) body.append(el('h4', { text: first > 0 ? 'Pushes it up by year six' : 'Brings it down by year six' }),
       el('p', { class: 'slow', text: slow.map(m => m.name + (Math.sign(m.d) === -first && Math.abs(m.d) >= top * 0.16 ? ' (the opposite at first)' : '')).join('. ') + '.' }));
-    $('guideFoot').textContent = theirs ? 'You don\'t set this one, so it never counts against you.' : 'Squares show the next two years, from where the economy is today.';
+    $('guideFoot').textContent = theirs ? 'You don\'t set this one, so it never counts against you.' : 'Squares and costs show the next two years, from where the economy is today.';
+    const trade = noteButton('tradeoffs'); if (trade) $('guideFoot').append(' Why everything has a cost ', trade);
     box.hidden = false;
     const r = card.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 20); box.style.width = w + 'px';
     const left = r.left - w - 10 > 0 ? r.left - w - 10 : Math.max(10, (window.innerWidth - w) / 2);
@@ -772,6 +776,8 @@
     if (r.id === 'migration-down') out.push(['Supply −6%', false], ['Jobs go unfilled', false], ['Rents ease', true]);
     const lim = { 'sovereign-fund': 10, gst: 5, politicise: -15, cbi: 15 }[r.id];
     if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
+    if (Math.abs(sum.tradeShift) >= 0.2) out.push([`Current account ${say(sum.tradeShift)}`, sum.tradeShift > 0]);
+    if (r.id === 'super') out.push(['Real wages −2.4%', false], ['Budget cost', false]);
     if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
     if (['education', 'dental', 'infra'].includes(r.id)) out.unshift(['HDI up', true]);
     if (sum.carbonIntensity) out.push(['Emissions fall', true]);

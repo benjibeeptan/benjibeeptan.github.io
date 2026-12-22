@@ -510,3 +510,4 @@ h1,h2,h3{margin:0;font-weight:400}
 @media (min-width:1181px) and (max-height:760px){
   .office{min-height:660px}.chart h3{font-size:12px;line-height:13px}.chart .val{font-size:16px;line-height:16px}.chart .aim{font-size:11px;line-height:12px}
 }
+.guide .cost{color:#9c2a1b}

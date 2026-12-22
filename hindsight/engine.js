@@ -56,6 +56,7 @@
     seed: 1, flags: {}, mods: [], history: [], log: [], quarter: 0,
     eventsSeen: {}, gameOver: null, pending: null,
     camps: { unions: 56, business: 56, treasury: 56 },   // how the three lobbies feel about you, 0 to 100
+    tradeShift: 0,                                       // lasting changes to what the country saves and sells abroad, % of GDP
     crisis: {}, patience: 0, snap: false,                // crises under way, the Prime Minister's patience, a snap election called
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
     rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0,
@@ -253,7 +254,7 @@
       when: s => !s.flags.competition,
       blurb: 'Open protected industries (power, ports, telcos) to competition. Lower prices and faster productivity over a decade.',
       now: s => { s.flags.competition = true; s.expInflation -= 0.2; s.temp.approval -= 1; },
-      mods: [{ key: 'productivity', per: 0.022, quarters: 16, delay: 2 }] },
+      mods: [{ key: 'productivity', per: 0.022, quarters: 16, delay: 2 }, { key: 'tradeShift', per: 0.02, quarters: 14, delay: 4 }] },
     { id: 'qe', area: 'Money', name: 'Quantitative easing', cost: 1,
       when: s => s.cash <= 0.5 && s.gap < -1 && !s.flags.qe,
       blurb: 'The cash rate is at the floor, so the central bank buys government bonds instead. Cheaper loans and a lower dollar, and asset prices rise.',
@@ -268,10 +269,23 @@
       blurb: 'Fewer foreign buyers for homes and farms. Less pressure on house prices, less capital coming in to build things.',
       now: s => { s.flags.firb = true; s.temp.fxPrem -= 2; s.temp.approval += 2; },
       mods: [{ key: 'housePriceDrift', per: -0.1, quarters: 8 }, { key: 'productivity', per: -0.01, quarters: 8 }] },
+    // Super: 3 points of wages is about 1.4% of GDP. Households save about 30% less elsewhere (Treasury 2011), and
+    // about 80% comes out of pay rises within two or three years (Grattan 2020). The tax breaks cost the budget.
+    { id: 'super', area: 'Trade', name: 'Raise compulsory super', cost: 2,
+      when: s => !s.flags.super,
+      blurb: 'Employers put another 3% of pay into super, phased in over three years. The country saves more, so it borrows less from abroad. Workers pay for most of it with smaller pay rises, and the tax breaks cost the budget.',
+      now: s => { s.flags.super = true; s.temp.approval -= 0.5; },
+      mods: [{ key: 'tradeShift', per: 0.075, quarters: 12, delay: 1 }, { key: 'realWage', per: -0.2, quarters: 12, delay: 1 }, { key: 'breaks', per: 0, add: 0.25, quarters: 400, label: 'super tax breaks' }] },
+    { id: 'exporters', area: 'Trade', name: 'Back new export industries', cost: 1,
+      when: s => !s.flags.exporters,
+      blurb: 'Process minerals here, help new exporters find buyers. Costs 0.4% of GDP a year for five years, and exports follow slowly. The Treasury says you are picking winners, and workers leave better firms to join the ones you picked.',
+      now: s => { s.flags.exporters = true; },
+      mods: [{ key: 'govSpend', per: 0, add: 0.4, quarters: 20, label: 'export industries' }, { key: 'tradeShift', per: 0.05, quarters: 16, delay: 4 }, { key: 'productivity', per: -0.004, quarters: 10, delay: 2 }] },
     { id: 'sovereign-fund', area: 'Trade', name: 'Sovereign wealth fund', cost: 2,
       when: s => s.commodityShare > 0.2 && !s.flags.fund,
-      blurb: 'Bank part of resource revenue. Steadier currency, a nest egg for later.',
-      now: s => { s.flags.fund = true; } }
+      blurb: 'Bank part of resource revenue and invest it overseas. A steadier currency and less owed abroad, but less to spend at home.',
+      now: s => { s.flags.fund = true; },
+      mods: [{ key: 'tradeShift', per: 0.025, quarters: 12, delay: 1 }, { key: 'breaks', per: 0, add: 0.2, quarters: 400, label: 'fund deposits' }] }
   ];
 
   // Migration. The evidence: more migrants raise output and, a little, output per person (IMF WEO April 2020, ch. 4;
@@ -294,7 +308,7 @@
 
   // What voters think of a bill on the day it passes: free dental is popular, a new tax on food is not.
   const BILL_VOTERS = {
-    dental: 3, education: 2.5, jobguarantee: 3, infra: 1.5, minwage: 1.5, firb: 1.5, renewables: 1, 'migration-down': 1, 'wages-accord': 1, 'sovereign-fund': 1, skills: 0.5,
+    dental: 3, education: 2.5, jobguarantee: 3, infra: 1.5, minwage: 1.5, firb: 1.5, renewables: 1, 'migration-down': 1, 'wages-accord': 1, 'sovereign-fund': 1, skills: 0.5, exporters: 0.5, super: -1,
     cbi: 0, qe: 0, 'defend-dollar': 0, competition: -0.5, housing: -1, peg: -1, sez: -1, politicise: -1,
     float: -1.5, 'dereg-finance': -1.5, 'tariff-cut': -1.5, 'migration-up': -1.5, privatise: -4.5, 'labour-dereg': -4.5, gst: -4.5, carbon: -4.5
   };
@@ -321,7 +335,7 @@
   const BILL_CAMPS = {
     privatise: { unions: -14, business: 10, treasury: 8 }, 'wages-accord': { unions: 16, business: -4 }, 'labour-dereg': { unions: -20, business: 14 },
     'dereg-finance': { business: 10 }, minwage: { unions: 11, business: -9 }, 'tariff-cut': { unions: -8, business: 7 }, infra: { unions: 6, business: 6, treasury: -7 }, education: { unions: 6, treasury: -5 },
-    dental: { unions: 6, treasury: -5 }, skills: { unions: 5, business: 4 }, carbon: { business: -12, treasury: 6 }, renewables: { treasury: -6 }, housing: { unions: 4, business: 3 },
+    dental: { unions: 6, treasury: -5 }, super: { unions: 8, business: -9, treasury: -3 }, exporters: { business: 8, treasury: -9, unions: 4 }, skills: { unions: 5, business: 4 }, carbon: { business: -12, treasury: 6 }, renewables: { treasury: -6 }, housing: { unions: 4, business: 3 },
     gst: { unions: -9, business: 5, treasury: 14 }, competition: { unions: -5, business: -5, treasury: 5 }, firb: { business: -8 }, 'sovereign-fund': { treasury: 9 },
     politicise: { treasury: -18, business: -10 }, cbi: { treasury: 12, business: 6 }, jobguarantee: { unions: 10, business: 6, treasury: -6 },
     'migration-up': { business: 6, unions: -3 }, 'migration-down': { business: -6, unions: 2 }
@@ -378,7 +392,7 @@
   // Runs the country forward two years with one thing changed and everything else (luck included)
   // the same, so the answer reflects today's economy. Returns moves sorted by how much they matter.
   function whatMoves(s, key, quarters = 8, later = 24) {
-    const read = r => key === 'gini' ? r.inequality : r[key];
+    const read = r => r;
     const run = tweak => {
       const h = s.history, c = JSON.parse(JSON.stringify({ ...s, history: [], log: [], reviews: [], bulletins: [], pending: null, offer: null }));
       c.history = h.slice(); c.dry = true; c.approval = 60; c.endYear = 2999;
@@ -388,7 +402,7 @@
       return at;
     };
     const base = run(null), out = [];
-    const add = (kind, id, dir, name, tweak) => { const r = run(tweak), d = r[0] - base[0]; if (ok(d)) out.push({ kind, id, dir, name, d, later: r[1] - base[1] }); };
+    const add = (kind, id, dir, name, tweak) => { const r = run(tweak), v = x => key === 'gini' ? x.inequality : x[key], d = v(r[0]) - v(base[0]); if (ok(d)) out.push({ kind, id, dir, name, d, later: v(r[1]) - v(base[1]), costs: sideEffects(s, key, base[0], r[0]) }); };
     const size = { taxRate: 1, govSpend: 1, transfers: 1, tariff: 5, cash: 1 };
     for (const k in DIALS) if (k !== 'cash' || !s.cbIndependent) for (const dir of [1, -1]) {
       const v = s[k] + dir * size[k]; if (v < DIALS[k].min || v > DIALS[k].max) continue;
@@ -398,9 +412,22 @@
     return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   }
 
+  // Objectives pull against each other. These are the other numbers a move makes noticeably worse, biggest first.
+  const NOTICE = { unemployment: [0.12, -1], inflationYoY: [0.12, 0], supply: [0.4, 1], cab: [0.12, 1], debt: [0.7, -1], realWage: [0.35, 1], inequality: [0.15, -1], emissionsMt: [5, -1], hdi: [0.0005, 1] };
+  function sideEffects(s, key, a, b) {
+    const out = [];
+    for (const k in NOTICE) {
+      if (k === key || (k === 'inequality' && key === 'gini')) continue;
+      const [size, good] = NOTICE[k], d = b[k] - a[k];
+      const worse = good ? -good * d : Math.abs(b[k] - s.target) - Math.abs(a[k] - s.target);
+      if (worse >= size) out.push({ key: k, up: d > 0, much: worse / size });
+    }
+    return out.sort((x, y) => y.much - x.much);
+  }
+
   // ---------- one quarter ----------
   function applyMods(s) {
-    s.extra = { govSpend: 0, transfers: 0 };
+    s.extra = { govSpend: 0, transfers: 0, breaks: 0 };
     s.housePriceDrift = s.housePriceDrift || 0;
     s.mods = s.mods.filter(m => {
       if (m.delay > 0) { m.delay--; return true; }
@@ -535,7 +562,7 @@
                   + clamp((86 - ratingPoints(s)) * 0.015, -0.2, 1);   // a better credit rating means cheaper debt
     s.debtRate = 0.94 * s.debtRate + 0.06 * (Math.max(s.cash, 0.5) + 0.8 + premium);
     s.interest = s.debt * s.debtRate / 100;
-    s.deficit = spend + trans + autoTransfers + s.interest - revenue
+    s.deficit = spend + trans + autoTransfers + s.interest - revenue + s.extra.breaks
               - 0.2 * (s.popGrowth - s.home.popGrowth);      // young workers pay more tax than they draw
     if (s.flags.fund && s.tot > 105) s.deficit -= 0.03 * (s.tot - 105);  // fund banks the windfall
     const nomGrowth = s.gdpGrowth + s.inflation;
@@ -544,6 +571,7 @@
     // trade and the balance of payments
     const tradeTarget = s.home.tradeBal + 0.25 * s.commodityShare * (s.tot - 100) + 0.3 * s.worldGap
                       - 0.35 * s.gap - 0.05 * (s.fx - 100) + 0.05 * (s.tariff - s.home.tariff)
+                      + s.tradeShift - 0.3 * (s.govSpend - s.home.govSpend + s.transfers - s.home.transfers - s.taxRate + s.home.taxRate)   // when the government saves more, the country borrows less abroad
                       + 0.06 * (s.nfl - s.home.nfl);              // owing more abroad pushes the country to export more
     s.home.tradeBal += 0.03 * (0.3 - s.home.tradeBal);  // commodity windfalls do not last forever
     s.tradeBal = 0.7 * s.tradeBal + 0.3 * tradeTarget

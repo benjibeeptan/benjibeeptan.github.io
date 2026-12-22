@@ -271,5 +271,19 @@ console.log('\n15. Migration and aggregate supply');
   ok(old.history.every(r => isFinite(r.supply)) && Math.abs(old.history[0].supply - 100) < 0.5, 'older saves get their supply line rebuilt');
 }
 
+console.log('\n16. The current account, and what it costs');
+{
+  const base = noElections(H.newGame(STARTS[1], { seed: 2 })); H.fastForward(base, 4, () => 1);
+  const go = tweak => { const c = JSON.parse(JSON.stringify(base)); c.dry = true; c.approval = 60; if (tweak) tweak(c); for (let i = 0; i < 24; i++) H.step(c); return c.history[c.history.length - 1]; };
+  const no = go(), sup = go(c => H.enact(c, 'super')), exp = go(c => H.enact(c, 'exporters')), cut = go(c => { c.govSpend -= 1; }), all = go(c => { c.approval = 90; H.enact(c, 'super'); c.approval = 90; H.enact(c, 'exporters'); });
+  ok(sup.cab > no.cab + 0.6 && sup.realWage < no.realWage - 1.5, `super lifts the current account ${(sup.cab - no.cab).toFixed(1)} points and costs ${(no.realWage - sup.realWage).toFixed(1)}% of pay`);
+  ok(exp.cab > no.cab + 0.4 && exp.debt > no.debt, 'export industries help, and cost the budget');
+  ok(cut.cab > no.cab + 0.3 && cut.debt < no.debt, 'a tighter budget helps too');
+  ok(all.nfl < no.nfl - 3, 'together they bring foreign debt down');
+  const m = H.whatMoves(base, 'cab');
+  ok(m.find(x => x.id === 'super').costs.some(c => c.key === 'realWage'), 'the guide names what super costs');
+  ok(m.find(x => x.id === 'govSpend' && x.dir === -1).costs.some(c => c.key === 'unemployment'), 'and what cutting spending costs');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
