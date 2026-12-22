@@ -822,7 +822,7 @@
     // the street celebrates with you
     if (g.gameOver) Sound.play(g.gameOver.title === 'Made it' ? 'good' : 'bad');
     else if ((g.termsWon || 0) > wins) { Street.celebrate('fireworks'); Sound.play('cheer'); Sound.play('pops'); }
-    else if (!wasBoom && g.gap > 1.5 && g.approval > 55) { Street.celebrate('confetti'); Sound.play('cheer'); }
+    else if (!wasBoom && g.gap > 1.5) { Street.celebrate('confetti'); Sound.play('cheer'); }
   }
   function stamp() {
     const s = $('stampfx'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
@@ -836,7 +836,7 @@
   function moodOf(s) {
     const h = s.history, last = h[h.length - 1];
     const w = h.slice(-4);
-    return { gap: s.gap, unemployment: s.unemployment, approval: s.approval, realWageGrowth: s.realWageGrowth || 0,
+    return { gap: s.gap, unemployment: s.unemployment, realWageGrowth: s.realWageGrowth || 0,
       inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, last.homes / 100 - 1.1),
       emissions: s.emissions, growth: w.reduce((a, x) => a + x.gdpGrowth, 0) / w.length };
   }

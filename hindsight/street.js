@@ -137,7 +137,7 @@
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
   // ---------- mood ----------
-  let mood = { riot: false, m: 0, unemp: 5, unrest: 10, housing: 0, smog: 0, inflation: 2.5, growth: 2, approval: 50 };
+  let mood = { riot: false, m: 0, unemp: 5, unrest: 10, housing: 0, smog: 0, inflation: 2.5, growth: 2 };
   let moodKey = '';
 
   function drawSky() {
@@ -574,10 +574,11 @@
     // s: the game state's latest numbers
     setMood(raw) {
       const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
-      const s = { gap: n(raw.gap, 0), unemployment: n(raw.unemployment, 5), approval: n(raw.approval, 50), realWageGrowth: n(raw.realWageGrowth, 0),
-        inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 0) };
-      const m = Math.max(-1, Math.min(1, (s.gap * 0.18) - (s.unemployment - 5) * 0.22 + (s.approval - 50) / 60 + (s.realWageGrowth || 0) * 0.08 - Math.max(0, s.inflation - 4) * 0.08));
-      mood = { riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth, approval: s.approval };
+      const s = { gap: n(raw.gap, 0), unemployment: n(raw.unemployment, 5), realWageGrowth: n(raw.realWageGrowth, 0),
+        inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 2) };
+      // the economy only: jobs, output, pay and prices. Your popularity is not on this street.
+      const m = Math.max(-1, Math.min(1, s.gap * 0.2 - (s.unemployment - 5) * 0.22 + (s.growth - 2) * 0.1 + s.realWageGrowth * 0.08 - Math.max(0, s.inflation - 4) * 0.1));
+      mood = { riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
       const key = [mood.riot, Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');
       if (key !== moodKey) { moodKey = key; if (canvas) { rebuildBase(); populate(); frame(0); } }
       return m;
