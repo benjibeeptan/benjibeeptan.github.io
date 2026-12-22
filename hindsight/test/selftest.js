@@ -161,5 +161,42 @@ console.log('\n9. Saves round-trip exactly');
   ok(JSON.stringify(a.history) === JSON.stringify(b.history), 'a loaded save replays the same future');
 }
 
+console.log('\n10. A save from before the trade and HDI updates repairs itself');
+{
+  const st = STARTS.find(x => x.id === 'aus2020');
+  const a = noElections(H.newGame(st, { seed: 3 })); H.fastForward(a, 9, () => 0);
+  const old = JSON.parse(H.save(a));
+  const newer = ['nfl', 'cab', 'usdPer100', 'usd', 'tradeBal', 'cpi', 'lifeExp', 'meanSchool', 'expSchool', 'gni', 'startGni', 'hdiPace', 'potentialGrowth'];
+  newer.forEach(k => delete old[k]); delete old.home.nfl; delete old.home.tradeBal;
+  old.history.forEach(r => ['cab', 'nfl', 'tradeBal', 'usd', 'tot', 'nairu', 'trend', 'rule', 'hdi', 'homes', 'debtLimit', 'emissionsMt', 'growth4', 'hits'].forEach(k => delete r[k]));
+  const finite = s => s.history.every(r => Object.values(r).every(v => typeof v === 'number' && isFinite(v))) && ['approval', 'gap', 'nfl', 'cab', 'fx', 'cpi', 'lifeExp', 'gni'].every(k => isFinite(s[k]));
+  const b = H.load(JSON.stringify(old), st.state); H.setDial(b, 'taxRate', 22); H.setDial(b, 'govSpend', 26);
+  H.fastForward(b, 12, () => 0);
+  ok(finite(b), 'old save plays on with no bad numbers after big budget moves');
+  // the older bug had already turned most of the save into nulls
+  ['approval', 'gap', 'unemployment', 'inflation', 'fx', 'cash', 'debt', 'emissions'].forEach(k => { old[k] = null; });
+  const r0 = old.history[old.history.length - 1];
+  old.history.push(Object.fromEntries(Object.keys(r0).map(k => [k, k === 't' ? r0.t + 0.25 : k === 'year' || k === 'q' ? r0[k] : null])));
+  const c = H.load(JSON.stringify(old), st.state); H.fastForward(c, 12, () => 0);
+  ok(finite(c), 'a save already full of NaN recovers from its last good quarter');
+}
+
+console.log('\n11. Targets and the HDI');
+{
+  const st = STARTS.find(x => x.id === 'today');
+  const s = noElections(H.newGame(st, { seed: 5 }));
+  ok(Math.abs(H.hdi(s) - 0.961) < 0.003, `HDI starts near the UN's 0.961 (${H.hdi(s).toFixed(3)})`);
+  ok(Math.abs(H.hdi(STARTS.find(x => x.id === 'aus2020').state) - 0.951) < 0.003, 'and near 0.951 in 2020');
+  const poor = H.hdi({ lifeExp: 64, meanSchool: 5, expSchool: 9, gni: 3000 });
+  ok(poor > 0.4 && poor < 0.65, `a poor new country starts far lower (${poor.toFixed(3)})`);
+  const run = ids => { let n = 0, d = 0, t = 0; for (let k = 1; k <= 20; k++) { const g = noElections(H.newGame(st, { seed: k })); g.approval = 90; ids.forEach(id => { g.approval = 90; H.enact(g, id); }); H.fastForward(g, 24, () => 0); const r = g.history[g.history.length - 1]; n += r.nairu / 20; d += r.debtLimit / 20; t += r.trend / 20; } return { n, d, t }; };
+  const none = run([]), jobs = run(['labour-dereg', 'skills']), money = run(['gst', 'competition']);
+  ok(jobs.n < none.n - 0.8, `labour reforms lower full employment (${none.n.toFixed(1)}% to ${jobs.n.toFixed(1)}%)`);
+  ok(money.d > none.d && money.t > none.t + 0.3, 'tax and competition reform lift the debt limit and trend growth');
+  const g = noElections(H.newGame(st, { seed: 9 })); H.fastForward(g, 40, () => 0);
+  const hs = g.history.map(r => r.hdi);
+  ok(Math.max(...hs) - Math.min(...hs) < 0.03, `Australia's HDI barely moves in ten years (${hs[0].toFixed(3)} to ${hs[hs.length - 1].toFixed(3)})`);
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);

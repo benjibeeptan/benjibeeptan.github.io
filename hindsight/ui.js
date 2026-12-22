@@ -32,7 +32,7 @@
         el('h2', { text: st.title }), el('p', { text: st.tagline }))));
     });
     $('startView').append($('street'));
-    Street.setMood({ gap: 1, unemployment: 4.6, approval: 58, realWageGrowth: 1, inflation: 2.5, unrest: 10, housing: 0.1, emissions: 95, growth: 2.5 });
+    Street.setMood({ riot: true, gap: -3, unemployment: 7.4, approval: 20, realWageGrowth: -2, inflation: 3.8, unrest: 90, housing: 0.2, emissions: 105, growth: -1 });
     const saves = allSaves();
     const box = $('continue'); box.textContent = ''; box.hidden = !saves.length;
     saves.forEach(sv => {
@@ -126,7 +126,8 @@
     renderPips();
     if (g.regime === 'democracy') { $('electionLabel').textContent = 'Next election'; $('election').textContent = 'Q2 ' + g.nextElection; }
     else { $('electionLabel').textContent = 'Regime'; $('election').textContent = 'One party'; }
-    countUp($('score'), v => String(Math.round(v)), shownVal._score, last.score); shownVal._score = last.score;
+    countUp($('score'), v => v.toFixed(3), shownVal._hdi, last.hdi); shownVal._hdi = last.hdi;
+    $('ordersFor').textContent = g.gameOver ? '' : `For ${qName(g.year, g.q)}`;
     $('memoDate').textContent = qName(g.year, g.q);
     const sm = Street.setMood(moodOf(g));
     Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)));
@@ -164,7 +165,7 @@
   }
 
   function summary(h) {
-    if (g.quarter === 0) return 'Nothing has happened yet. Read the briefing, set your levers and press Next quarter.';
+    if (g.quarter === 0) return 'Nothing has happened yet. Read the briefing, set your levers and stamp your orders.';
     const grow = h.gdpGrowth;
     const growth = grow < -1 ? `The economy shrank (${pct(grow)} at an annual pace).` : grow > 4 ? `The economy is booming (${pct(grow)} at an annual pace).` : `The economy grew at a ${pct(grow)} annual pace.`;
     const cb = g.cbIndependent ? `The Reserve Bank has the cash rate at ${pct(h.cash, 2)}.` : `You have the cash rate at ${pct(h.cash, 2)}.`;
@@ -188,7 +189,7 @@
     // Unions
     let un;
     const jobless = Math.round(last.unemployment / 100 * s.population * 0.53 * 1000);
-    const homesVsWages = last.housePrice / last.realWage;
+    const homesVsWages = last.homes / 100;
     if (last.unemployment > 6.5) un = `${jobless.toLocaleString('en-AU')} thousand people are out of work. Every quarter they stay out makes it harder to get back in.`;
     else if (s.realWageGrowth < -0.5) un = `Real wages fell again. People are working the same hours and buying less.`;
     else if (homesVsWages > 1.25) un = `House prices are up ${Math.round((homesVsWages - 1) * 100)}% more than wages since you took over. A whole generation is locked out.`;
@@ -209,31 +210,26 @@
   }
 
   // ---------- charts ----------
+  // Each sheet: the number, its target in words, and the target drawn on the chart.
+  // Targets come from the engine, and many of them move with your reforms.
+  const cents = v => Math.round(v * 100) + 'c';
+  const signed = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%';
   const CHARTS = [
-    { key: 'unemployment', title: 'Unemployment', ghost: 'unemployment', hint: 'share of workers without a job', fmt: v => pct(v) },
-    { key: 'inflationYoY', title: 'Inflation', ghost: 'inflation', band: [2, 3], hint: 'prices vs a year ago; target 2 to 3%', fmt: v => pct(v) },
-    { key: 'cash', title: 'Cash rate', ghost: 'cash', hint: 'the central bank\'s rate', fmt: v => pct(v, 2) },
-    { key: 'growth4', title: 'Growth', zero: true, hint: 'real GDP, past year', fmt: v => pct(v) },
-    { key: 'usd', title: 'The dollar', ghost: 'usd', hint: 'US cents per dollar', fmt: v => 'US' + Math.round(v * 100) + 'c', extra: () => 'terms of trade ' + Math.round(g.tot) },
-    { key: 'cab', key2: 'tradeBal', title: 'Current account', zero: true, ghost: 'cab', hint: '% of GDP; blue is the trade balance', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + '%', two: true },
-    { key: 'debt', title: 'Government debt', hint: '% of GDP', fmt: v => Math.round(v) + '%', extra: () => 'foreign debt ' + Math.round(g.nfl) + '%' },
-    { key: 'housePrice', key2: 'realWage', title: 'Homes vs wages', hint: 'start = 100; blue is real wages', fmt: v => Math.round(v), two: true },
-    { key: 'gini', title: 'Inequality', hint: 'Gini: 0 equal, 1 one person has it all', fmt: v => v.toFixed(3) },
-    { key: 'emissionsMt', title: 'Emissions', target: 353, hint: 'Mt CO2e a year; dashed is the 2030 target', fmt: v => Math.round(v) + ' Mt' }
+    { key: 'hdi', title: 'HDI', span: 0.02, fmt: v => v.toFixed(3), aim: t => `at least ${t.lo.toFixed(3)}`, tip: 'Human Development Index: health, schooling and income' },
+    { key: 'unemployment', title: 'Unemployment', ghost: 'unemployment', fmt: v => pct(v), aim: (t, r) => `NAIRU ${pct(r.nairu)}`, base: r => r.nairu, down: true, tip: 'Share of workers without a job. The NAIRU is as low as it can go without prices taking off' },
+    { key: 'inflationYoY', title: 'Inflation', ghost: 'inflation', fmt: v => pct(v), aim: t => `${t.lo} to ${pct(t.hi, 0)}`, tip: 'Prices against a year ago' },
+    { key: 'growth4', title: 'Growth', fmt: v => pct(v), aim: (t, r) => `trend ${pct(r.trend)}`, base: r => r.trend, tip: 'Real GDP over the past year. Trend is the speed limit your workers and productivity allow' },
+    { key: 'realWage', title: 'Real wages', fmt: v => (v >= 100.05 ? '+' : '') + pct(v - 100), aim: t => t.lo < 100.05 ? 'no fall' : `at least +${pct(t.lo - 100)}`, tip: 'What pay can buy, compared with the day you started' },
+    { key: 'cash', title: 'Cash rate', ghost: 'cash', fmt: v => pct(v, 2), aim: (t, r) => `rule says ${pct(r.rule)}`, tip: 'The central bank\'s rate. The rule is what inflation and jobs call for' },
+    { key: 'usd', title: 'The dollar', ghost: 'usd', span: 0.1, fmt: v => 'US' + cents(v), aim: t => `fair value ${Math.round(t.lo * 100)} to ${cents(t.hi)}`, tip: 'US cents per dollar. Fair value moves with export prices' },
+    { key: 'cab', title: 'Current account', ghost: 'cab', fmt: signed, aim: t => t.lo > -0.3 ? 'balance or better' : `above ${signed(t.lo)}`, tip: '% of GDP. Above the line, foreign debt stops growing' },
+    { key: 'debt', title: 'Government debt', fmt: v => Math.round(v) + '%', aim: t => `under ${Math.round(t.hi)}%`, base: r => r.debtLimit, tip: '% of GDP' },
+    { key: 'gini', title: 'Inequality (Gini)', span: 0.04, fmt: v => v.toFixed(3), aim: t => `under ${t.hi.toFixed(2)}`, tip: '0 is equal, 1 is one person with it all' },
+    { key: 'emissionsMt', title: 'Emissions', span: 40, fmt: v => Math.round(v) + ' Mt', aim: t => `under ${Math.round(t.hi)} Mt`, tip: 'Million tonnes a year. The limit falls to 353 by 2030, 235 by 2035 and zero by 2050' }
   ];
   const shownVal = {};   // last value shown on each sheet, so numbers can count up
 
-  function series(key) {
-    const h = g.history;
-    if (key === 'growth4') return h.map((x, i) => {
-      const w = h.slice(Math.max(1, i - 3), i + 1); if (!w.length) return { t: x.t, v: 0 };
-      return { t: x.t, v: w.reduce((a, b) => a + b.gdpGrowth, 0) / w.length };
-    });
-    if (key === 'gini') return h.map(x => ({ t: x.t, v: x.inequality / 100 }));
-    if (key === 'emissionsMt') return h.map(x => ({ t: x.t, v: x.emissions / 100 * (g.emissionsMt || 500) }));
-    if (key === 'usd') return h.map(x => ({ t: x.t, v: x.usd != null ? x.usd : (g.usdPer100 || 0.69) * x.fx / 100 }));
-    return h.map(x => ({ t: x.t, v: x[key] != null ? x[key] : 0 }));
-  }
+  const series = key => g.history.map(x => ({ t: x.t, v: key === 'gini' ? x.inequality / 100 : x[key] }));
   function ghostSeries(st, key) {
     if (!st || !st.ghost || !key || !st.ghost[key]) return null;
     return st.ghost[key].map((v, i) => ({ t: st.ghost.from + i / 4, v }));
@@ -252,44 +248,39 @@
 
   function renderCharts(st) {
     const box = $('charts'); box.textContent = '';
-    const t0 = g.history[0].t;
-    const tNow = g.history[g.history.length - 1].t;
-    const t1 = Math.max(t0 + 4, tNow + 0.5);
+    const hist = g.history, row = hist[hist.length - 1];
+    const t0 = hist[0].t, tNow = row.t, t1 = Math.max(t0 + 4, tNow + 0.5);
     CHARTS.forEach(c => {
-      const a = series(c.key), b = c.two ? series(c.key2) : null;
+      const a = series(c.key);
+      const bands = hist.map(r => H.target(g, c.key, r)), aim = bands[bands.length - 1];
       const gh = ghostSeries(st, c.ghost);
       const ghVis = gh ? gh.filter(p => p.t >= t0 && p.t <= tNow + 1e-6) : [];   // no peeking at the future
-      const vals = a.map(p => p.v).concat(b ? b.map(p => p.v) : [], ghVis.map(p => p.v), c.band || [], c.zero ? [0] : [], c.target ? [c.target] : []);
+      const vals = a.map(p => p.v).concat(ghVis.map(p => p.v), aim.lo ?? [], aim.hi ?? []);
       let lo = Math.min(...vals), hi = Math.max(...vals);
-      const minSpan = c.key === 'gini' ? 0.04 : c.key === 'usd' ? 0.1 : 2;
+      const minSpan = c.span || 2;
       if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
-      const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-      if (!c.zero && c.key !== 'inflationYoY' && lo < 0 && Math.min(...a.map(p => p.v)) >= 0) lo = 0;
-      const X = t => ((t - t0) / (t1 - t0)) * 100, Y = v => 60 - ((v - lo) / (hi - lo)) * 60;
+      const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
+      const X = t => ((t - t0) / (t1 - t0)) * 100, Y = v => Math.max(0, Math.min(60, 60 - ((v - lo) / (hi - lo)) * 60));
       const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' ');
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 100 60'); svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('role', 'img');
       const add = (tag, at) => { const n = document.createElementNS(ns, tag); for (const k in at) n.setAttribute(k, at[k]); svg.append(n); return n; };
-      if (c.band) add('rect', { class: 'band', x: 0, width: 100, y: Y(c.band[1]), height: Y(c.band[0]) - Y(c.band[1]) });
-      if (lo < 0 && hi > 0) add('line', { class: 'zero', x1: 0, x2: 100, y1: Y(0), y2: Y(0) });
-      if (c.target) add('line', { class: 'ghost', x1: 0, x2: 100, y1: Y(c.target), y2: Y(c.target) });
+      // the target zone, drawn as it stood each quarter, so you can see a reform move it
+      const top = bands.map((b, i) => [X(hist[i].t), b.hi == null ? 0 : Y(b.hi)]), bot = bands.map((b, i) => [X(hist[i].t), b.lo == null ? 60 : Y(b.lo)]);
+      top.push([100, top[top.length - 1][1]]); bot.push([100, bot[bot.length - 1][1]]);
+      add('polygon', { class: 'band', points: top.concat(bot.reverse()).map(p => p.map(v => v.toFixed(2)).join(',')).join(' ') });
       if (ghVis.length > 1) add('path', { class: 'ghost', d: path(ghVis) });
-      if (b) add('path', { class: 'line2', d: path(b) });
       add('path', { class: 'line', d: path(a) });
       const cursor = add('line', { class: 'cursor', x1: 0, x2: 0, y1: 0, y2: 60, visibility: 'hidden' });
       const now = a[a.length - 1].v;
-      svg.setAttribute('aria-label', `${c.title}: ${c.fmt(now)} now`);
+      svg.setAttribute('aria-label', `${c.title}: ${c.fmt(now)}, target ${c.aim(aim, row)}`);
       const num = el('span', {});
-      const valEl = el('span', { class: 'val' }, num);
       countUp(num, c.fmt, shownVal[c.key], now); shownVal[c.key] = now;
-      if (b && c.key !== 'cab') valEl.append(el('small', { text: ' / ' + c.fmt(b[b.length - 1].v) }));
       const readout = el('p', { class: 'readout', 'aria-hidden': 'true' });
-      const hint = el('p', { class: 'hint', text: c.extra ? c.hint + ' · ' + c.extra() : c.hint });
-      // hover or touch: read the value at any quarter
       const wrap = el('div', { class: 'plot' }, svg, readout);
-      const show = ev => {
+      const show = ev => {   // hover or touch: read the value at any quarter
         const r = svg.getBoundingClientRect();
         const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width;
         const t = t0 + cx * (t1 - t0);
@@ -297,21 +288,30 @@
         const p = a[i], y = Math.floor(p.t + 1e-6), q = Math.round((p.t - y) * 4) + 1;
         cursor.setAttribute('x1', X(p.t)); cursor.setAttribute('x2', X(p.t)); cursor.setAttribute('visibility', 'visible');
         const real = gh && gh.find(x => Math.abs(x.t - p.t) < 0.01);
-        readout.textContent = `${qName(y, q)}: ${c.fmt(p.v)}` + (b ? ` · ${c.key === 'cab' ? 'trade ' : 'wages '}${c.fmt(b[i].v)}` : '') + (real ? ` · real ${c.fmt(real.v)}` : '');
-        readout.style.left = Math.min(70, Math.max(0, cx * 100 - 15)) + '%';
+        readout.textContent = `${qName(y, q)}: ${c.fmt(p.v)}` + (real ? `, really ${c.fmt(real.v)}` : '');
         readout.classList.add('on');
       };
       const hide = () => { cursor.setAttribute('visibility', 'hidden'); readout.classList.remove('on'); };
       wrap.addEventListener('mousemove', show); wrap.addEventListener('touchmove', show, { passive: true });
       wrap.addEventListener('mouseleave', hide); wrap.addEventListener('touchend', hide);
-      const noteBtn = noteButton(c.key);
-      box.append(el('div', { class: 'chart' },
-        el('header', {}, el('h3', {}, c.title, noteBtn), valEl), hint, wrap));
+      // has a reform (or a long slump) shifted this target since you started?
+      let moved = '';
+      if (c.base) {
+        const was = c.base(hist[0]), is = c.base(row);
+        if (Math.abs(is - was) >= 0.3) moved = ` (was ${pct(was, c.key === 'debt' ? 0 : 1)})`;
+      }
+      const word = { ok: 'on target', high: 'too high', low: 'too low' }[aim.status];
+      box.append(el('div', { class: 'chart ' + aim.status, title: c.tip },
+        el('div', { class: 'read' },
+          el('h3', {}, c.title, noteButton(c.key)),
+          el('p', { class: 'val' }, num, el('span', { class: 'mark', text: word })),
+          el('p', { class: 'aim' }, 'Target: ' + c.aim(aim, row), moved ? el('em', { text: moved }) : null)),
+        wrap));
     });
+    $('hits').textContent = `${row.hits} of ${CHARTS.length} on target`;
     const lg = $('legend'); lg.textContent = '';
-    lg.append(el('i'), 'you', el('i', { class: 'm' }), 'second line');
-    if (st && st.ghost) lg.append(el('i', { class: 'g' }), 'what really happened');
-    lg.append(`  ·  hover a sheet to read any quarter`);
+    lg.append(el('i', { class: 'b' }), 'target');
+    if (st && st.ghost) lg.append(el('i', { class: 'g' }), 'real history');
   }
 
   // ---------- syllabus notes ----------
@@ -343,26 +343,34 @@
 
   // ---------- levers ----------
   const DIAL_HELP = {
-    cash: s => s.cbIndependent ? 'The independent Reserve Bank sets this. Overriding it costs the bank\'s credibility with markets.' : 'You set this yourself. Markets know it.',
+    cash: s => s.cbIndependent ? 'The Reserve Bank sets this. Overriding it costs you credibility.' : 'You set this yourself. Markets know it.',
     taxRate: () => 'Raising it costs approval.',
     govSpend: () => 'Cutting it costs approval.',
     transfers: () => 'JobSeeker, pensions and family payments. Cuts cost approval.',
     tariff: () => 'Taxes on imports.'
   };
+  let billTimer = 0;
   function renderDials() {
     const box = $('dials'); box.textContent = '';
     Object.entries(H.DIALS).forEach(([key, d]) => {
       const cur = key in draft ? draft[key] : g[key];
-      const out = el('output', { text: fmtDial(key, cur) });
-      if (key in draft && draft[key] !== g[key]) out.classList.add('changed');
+      const out = el('output', {});
+      const label = v => {   // the old setting stays, struck out, until you stamp the change
+        out.textContent = '';
+        const moved = Math.abs(v - g[key]) > 1e-9;
+        if (moved) out.append(el('small', { text: fmtDial(key, g[key]) }));
+        out.append(fmtDial(key, v));
+        out.classList.toggle('changed', moved);
+        input.style.setProperty('--fill', (v - d.min) / (d.max - d.min) * 100 + '%');
+      };
       const input = el('input', { type: 'range', min: d.min, max: d.max, step: d.step, value: cur, id: 'dial-' + key, 'aria-describedby': 'why-' + key });
       input.disabled = !!g.gameOver;
+      label(cur);
       input.addEventListener('input', () => {
         const v = +input.value;
         if (Math.abs(v - g[key]) < 1e-9) delete draft[key]; else draft[key] = v;
-        out.textContent = fmtDial(key, v);
-        out.classList.toggle('changed', key in draft);
-        renderCost(); renderPips();
+        label(v);
+        renderCost(); renderPips(); clearTimeout(billTimer); billTimer = setTimeout(renderReforms, 150);
         Sound.play('tick');
       });
       box.append(el('div', { class: 'dial' },
@@ -378,33 +386,56 @@
     $('pc').textContent = a >= 45 ? 'Big reforms pass' : a >= 38 ? 'Medium reforms only' : a >= 30 ? 'Small reforms only' : 'Nothing gets through';
     $('pc').className = a >= 45 ? '' : 'warn';
   }
+  // where the budget lands if you stamp these orders now
+  function budgetForecast() {
+    const last = g.history[g.history.length - 1], d = k => (k in draft ? draft[k] - g[k] : 0);
+    return last.deficit + d('govSpend') + d('transfers') - d('taxRate');
+  }
   function renderCost() {
-    const cost = H.costOf(g, draft);
-    const n = Object.keys(draft).length;
-    const short = false;
-    $('costNote').textContent = g.gameOver ? '' :
-      n ? `${n} change${n > 1 ? 's' : ''} ready.` + (cost ? ` Voters won't like it: about ${cost} point${cost > 1 ? 's' : ''} off your approval.` : ' Nobody will march over this.') :
-      'Move any lever you like. Tax rises and cuts cost approval; big reforms need enough support to pass.';
-    $('btnNext').disabled = short || !!g.pending || !!g.gameOver;
-    $('btnYear').disabled = short || !!g.pending || !!g.gameOver;
+    const cost = H.costOf(g, draft), n = Object.keys(draft).length, note = $('costNote');
+    note.textContent = '';
+    if (!g.gameOver) {
+      const b = budgetForecast();
+      const money = g.quarter === 0 && !n ? '' : `${n ? 'Budget after these changes' : 'Budget now'}: ${pct(Math.abs(b))} of GDP in ${b > 0 ? 'deficit' : 'surplus'}.`;
+      const mood = !n ? 'Move any lever you like.' : cost ? `About ${cost} point${cost > 1 ? 's' : ''} off your approval.` : 'Nobody will march over this.';
+      if (money) note.append(el('b', { class: b > 6 ? 'bad' : '', text: money }), ' ');
+      note.append(mood);
+    }
+    $('btnNext').disabled = $('btnYear').disabled = !!g.pending || !!g.gameOver;
   }
 
+  // what a bill does to your targets, read straight from its effects
+  function billEffects(r) {
+    const sum = {}; (r.mods || []).forEach(m => { if (m.per) sum[m.key] = (sum[m.key] || 0) + m.per * m.quarters; });
+    const out = [], say = (v, d = 1) => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+    if (Math.abs(sum.nairu) >= 0.05) out.push([`NAIRU ${say(sum.nairu)}`, sum.nairu < 0]);
+    if (Math.abs(sum.productivity) >= 0.05) out.push([`Trend growth ${say(sum.productivity)}`, sum.productivity > 0]);
+    const lim = { 'sovereign-fund': 10, gst: 5, politicise: -15, cbi: 15 }[r.id];
+    if (lim) out.push([`Debt limit ${lim > 0 ? '+' : '−'}${Math.abs(lim)}`, lim > 0]);
+    if (Math.abs(sum.inequality) >= 0.5) out.push([`Gini ${say(sum.inequality / 100, 2)}`, sum.inequality < 0]);
+    if (sum.carbonIntensity) out.push(['Emissions fall', true]);
+    if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
+    return out;
+  }
+  const PLUMBING = ['float', 'peg', 'cbi', 'politicise'];   // rarely what you want first
   function renderReforms() {
-    const box = $('reforms'); box.textContent = '';
-    const avail = H.availableReforms(g).map(r => r.id);
-    H.REFORMS.forEach(r => {
-      const done = g.flags['done_' + r.id];
-      if (!done && !avail.includes(r.id)) return;
-      const need = H.needs(r), short = support() < need;
-      const li = el('li', {}, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }));
-      if (done) li.append(el('span', { class: 'done', text: 'Done ' + done }));
-      else {
-        const b = el('button', { text: `Do it · ${need}%`, title: short ? `Needs ${need}% approval to get through parliament` : `Needs ${need}% approval. Costs about ${Math.round(r.cost * 1.5)} points of approval.`, onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); } });
-        b.disabled = short || !!g.gameOver || !!g.pending;
-        li.append(b);
-      }
-      box.append(li);
+    const box = $('reforms'), keep = box.scrollTop; box.textContent = '';
+    const avail = H.availableReforms(g), have = support();
+    const passable = avail.filter(r => H.needs(r) <= have).length;
+    $('billsNote').textContent = `${passable} of ${avail.length} would pass today`;
+    H.REFORMS.filter(r => avail.includes(r)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
+      const need = H.needs(r), short = have < need;
+      const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
+      const b = el('button', { onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); },
+        title: short ? `Needs ${need}% approval to get through parliament` : `Costs about ${Math.round(r.cost * 1.5)} points of approval` },
+        short ? `Needs ${need}%` : 'Pass it');
+      b.disabled = short || !!g.gameOver || !!g.pending;
+      box.append(el('li', { class: short ? 'short' : '' }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));
     });
+    // passed bills go to the bottom of the pile
+    H.REFORMS.filter(r => g.flags['done_' + r.id]).forEach(r => box.append(el('li', { class: 'law' },
+      el('b', { text: r.name }), el('span', { class: 'done', text: 'Law ' + g.flags['done_' + r.id] }))));
+    box.scrollTop = keep;
   }
 
   // ---------- turns ----------
@@ -431,7 +462,7 @@
     const h = s.history, last = h[h.length - 1];
     const w = h.slice(-4);
     return { gap: s.gap, unemployment: s.unemployment, approval: s.approval, realWageGrowth: s.realWageGrowth || 0,
-      inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, s.housePrice / s.realWage - 1.1),
+      inflation: last.inflationYoY, unrest: s.unrest, housing: Math.max(0, last.homes / 100 - 1.1),
       emissions: s.emissions, growth: w.reduce((a, x) => a + x.gdpGrowth, 0) / w.length };
   }
   $('btnNext').addEventListener('click', () => advance(1));
@@ -449,14 +480,13 @@
     const years = (g.history[g.history.length - 1].t - g.history[0].t);
     $('endText').textContent = `${o.text} You ran ${g.name} for ${years.toFixed(years % 1 ? 1 : 0)} years.`;
     const avg = k => h.reduce((a, x) => a + x[k], 0) / Math.max(1, h.length);
-    const best = h.reduce((a, x) => (x.gdpGrowth > a.gdpGrowth ? x : a), h[0] || g.history[0]);
     const stats = [
-      ['Living standards', Math.round(o.score) + ' / 100'],
+      ['HDI', `${g.history[0].hdi.toFixed(3)} to ${g.history[g.history.length - 1].hdi.toFixed(3)}`],
+      ['Targets met, on average', `${avg('hits').toFixed(1)} of ${CHARTS.length}`],
       ['Average unemployment', pct(avg('unemployment'))],
       ['Average inflation', pct(avg('inflationYoY'))],
       ['Debt at the end', Math.round(g.debt) + '% of GDP'],
-      ['Real wages', (g.realWage >= 100 ? '+' : '') + Math.round(g.realWage - 100) + '%'],
-      ['Best quarter', best ? qName(best.year, best.q) : '-']
+      ['Real wages', (g.realWage >= 100 ? '+' : '') + Math.round(g.realWage - 100) + '%']
     ];
     const box = $('endStats'); box.textContent = '';
     stats.forEach(([k, v]) => box.append(el('div', {}, el('span', { text: k }), el('b', { text: v }))));
@@ -492,7 +522,7 @@
   $('btnLook').addEventListener('click', () => { $('ending').hidden = true; });
   $('btnShare').addEventListener('click', async () => {
     const o = g.gameOver;
-    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and ended with "${o.title}". Living standards ${Math.round(o.score)}/100, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
+    const text = `Hindsight: I ran ${g.name} from ${Math.round(g.history[0].t)} and ended with "${o.title}". HDI ${g.history[g.history.length - 1].hdi.toFixed(3)}, unemployment ${pct(g.unemployment)}, debt ${Math.round(g.debt)}% of GDP. ${location.href.split('#')[0]}`;
     try { await navigator.clipboard.writeText(text); $('shareNote').textContent = 'Copied. Paste it anywhere.'; }
     catch (e) { $('shareNote').textContent = text; }
   });
@@ -507,11 +537,11 @@
       [null, "Congratulations, Treasurer. I'm Harriet Vance, head of the department. I've seen four Treasurers come and go from this office, so let me show you around before the cameras arrive."],
       [null, "Here's where things stand. " + (st ? st.brief : '')],
       ['window', "That window is the most honest report you'll get. When the economy is strong the street fills up with shoppers and people dancing. When it's weak, shops board up, the line outside the jobs office grows and people sleep rough by campfires."],
-      ['ledger', "These are the ten numbers that matter: jobs, prices, interest rates, growth, the dollar, the current account, debt, homes, inequality and emissions. Fixing one usually hurts another. Hover any sheet to read an exact quarter, and press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened, so you can see how you compare." : '')],
-      ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
-      ['orders', "These are your levers: tax, spending, welfare and tariffs. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
+      ['dials', "This is your real job. Tax, spending, welfare and tariffs are yours to move. The Reserve Bank sets the cash rate. You can override it, but markets will stop believing your promises on inflation."],
+      ['ledger', "These are the eleven numbers you'll be judged on. The yellow zone is the target, and the black line is you. Fixing one usually knocks another out. Press the little ? for the syllabus note." + (ghost ? " The dashed red pencil is what really happened." : '')],
+      ['reformcol', "Bills are the big moves, and they can shift the targets themselves. Labour reform lowers the unemployment rate you can live with; competition lifts trend growth. They take years to pay off, so don't leave them too late."],
       ['tagCapital', "You can pull any lever whenever you like, but tax rises and cuts cost approval. Big reforms need enough support to get through parliament, so this shows what you can pass right now. You can be unpopular and still run a good economy. That trade-off is yours."],
-      ['reforms', "Reforms are the big moves, like a carbon price or zoning reform. They take years to pay off, so don't leave them too late."],
+      ['papers', "Your briefing lands here every quarter. Treasury, the unions and business will each tell you what to do. They will rarely agree."],
       ['btnNext', "When you're happy, stamp it. Each stamp moves time on by three months. Telegrams arrive when something happens, and you'll need to answer them before you carry on."],
       ['tagElection', "One last thing. There's an election every three years, and if you lose one you're out. Good luck, Treasurer."]
     ];
@@ -535,6 +565,7 @@
     // keep the box out of the way of what it points at
     const box = document.querySelector('.tourbox');
     box.classList.toggle('top', !!t && t.getBoundingClientRect().bottom > window.innerHeight - 220 && t.getBoundingClientRect().top > 260);
+    box.classList.toggle('left', !!t && t.getBoundingClientRect().left > window.innerWidth * 0.6 && window.innerWidth > 1180);
     $('tourStep').textContent = `${tourI + 1} of ${lines.length}`;
     $('tourNext').textContent = tourI === lines.length - 1 ? 'Get to work' : 'Next';
     const out = $('tourLine');
@@ -560,6 +591,33 @@
   $('tourSkip').addEventListener('click', endTour);
   $('btnTour').addEventListener('click', startTour);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tour').hidden) endTour(); });
+
+  // things on the desk, drawn in code like everything else out the window
+  function drawDesk() {
+    const on = (id, fn) => { const c = $(id).getContext('2d'); fn((col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); }); };
+    on('spPhone', P => { // the red phone, which never rings with good news
+      P('#6e1f16', 5, 12, 24, 12); P('#b23a2a', 6, 11, 22, 11); P('#c9523f', 7, 11, 20, 2); P('#8e2c20', 3, 22, 28, 3); P('#b23a2a', 4, 21, 26, 2);
+      P('#6e1f16', 2, 3, 30, 5); P('#c9523f', 3, 2, 28, 4); P('#e07a62', 5, 2, 24, 1); P('#b23a2a', 1, 4, 8, 7); P('#b23a2a', 25, 4, 8, 7); P('#8e2c20', 1, 9, 8, 2); P('#8e2c20', 25, 9, 8, 2);
+      P('#8e2c20', 11, 7, 2, 4); P('#8e2c20', 21, 7, 2, 4);
+      P('#ebe2c8', 12, 12, 10, 8); P('#d6c8a3', 12, 19, 10, 1); P('#231f1c', 15, 14, 4, 4); P('#ebe2c8', 16, 15, 2, 2);
+      [[13, 13], [17, 13], [20, 14], [20, 17], [17, 18], [13, 17]].forEach(([x, y]) => P('#4b443c', x, y));
+    });
+    on('spMug', P => { // cold coffee
+      P('#cfd6d2', 2, 6, 12, 15); P('#eef1ea', 3, 6, 4, 15); P('#9fa9a6', 12, 7, 2, 14); P('#3a2418', 3, 5, 10, 3); P('#5a3a26', 4, 5, 6, 1); P('#eef1ea', 2, 4, 12, 1); P('#cfd6d2', 2, 5, 1, 3); P('#cfd6d2', 13, 5, 1, 3);
+      P('#cfd6d2', 14, 9, 4, 2); P('#9fa9a6', 16, 11, 2, 5); P('#cfd6d2', 14, 15, 3, 2); P('#34507a', 2, 12, 12, 2);
+    });
+    on('spStamp', P => { // rubber stamp and its ink pad
+      P('#1a1310', 12, 13, 18, 8); P('#3a2a1d', 12, 12, 18, 7); P('#8e2c20', 14, 13, 14, 4); P('#b23a2a', 15, 13, 9, 1);
+      P('#7a4a2a', 3, 1, 6, 5); P('#a86a3e', 3, 1, 3, 4); P('#5a3620', 5, 6, 2, 6); P('#a86a3e', 4, 6, 1, 6); P('#5a3620', 0, 12, 12, 5); P('#7a4a2a', 0, 12, 11, 3); P('#b23a2a', 0, 17, 12, 2);
+    });
+  }
+  drawDesk();
+  // pick a paper up to read it; click anywhere else to put it down
+  document.querySelectorAll('#pile .doc').forEach(d => d.addEventListener('click', () => {
+    const was = d.classList.contains('held');
+    document.querySelectorAll('#pile .held').forEach(n => n.classList.remove('held'));
+    if (!was) { d.classList.add('held'); Sound.play('paper'); }
+  }));
 
   // Harriet, 32 x 32, drawn in code
   function drawPortrait() {

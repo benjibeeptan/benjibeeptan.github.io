@@ -10,30 +10,90 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
 <!-- the street lives in one canvas that moves between screens -->
 <canvas id="street" class="street" aria-hidden="true"></canvas>
 
-<!-- start: your appointment letter -->
+<!-- start: your first morning. The window, the desk, and the file with your name on it -->
 <main id="start" class="start">
   <div class="startview" id="startView"></div>
+  <div class="sill" aria-hidden="true"></div>
+
   <div class="dossier">
     <p class="stampmark">Confidential</p>
-    <p class="fileno">Department of the Treasury · Appointment file</p>
+    <p class="fileno">Department of the Treasury</p>
     <h1>Hindsight</h1>
-    <p class="lede">You have just been made Treasurer. From your office window you can see one ordinary street. Everything you decide shows up there, one quarter at a time, out to 2040.</p>
+    <p class="lede">The last Treasurer resigned at breakfast. The unions are in the street, the bank is boarded up and the job is yours. Run the economy to 2040.</p>
     <div id="continue" class="continue" hidden></div>
-    <p class="pick">Choose your file:</p>
+    <p class="pick">Choose your file</p>
     <ul class="folders" id="startList"></ul>
     <p class="loadrow">
       <label class="plainbtn filebtn">Load a save file<input type="file" id="fileSave" accept=".json,application/json"></label>
       <button class="plainbtn soundbtn" type="button">Sound on</button>
     </p>
     <p class="fine" id="loadNote" aria-live="polite"></p>
-    <p class="fine">Built around the NSW HSC Economics syllabus: every chart and lever has a ? note. Coming next: China in 1978, the United States in 1979, and a nation you build yourself. A game by <a href="/">Benji Tan</a>. Street effects use pixelfx (MIT).</p>
+    <p class="fine">Every chart and lever has a note for the NSW HSC Economics syllabus. A game by <a href="/">Benji Tan</a>. Fire effects use pixelfx (MIT).</p>
+  </div>
+
+  <!-- the pile the last Treasurer left behind. Set dressing, so screen readers skip it -->
+  <div class="pile" id="pile" aria-hidden="true">
+    <article class="doc audit" tabindex="-1">
+      <p class="dochead">Auditor's report no. 14</p>
+      <h3>Where did the $4.1 billion go?</h3>
+      <ol>
+        <li>Receipts were kept in a <u>shoebox</u>.</li>
+        <li>The Minister for <s>Transport</s> said the train was &ldquo;mostly built&rdquo;.</li>
+        <li>We asked <s>five times</s> for the ledger.</li>
+        <li>The ledger was <s>on fire</s>.</li>
+      </ol>
+      <span class="rubber r1">Overdue</span>
+    </article>
+
+    <article class="doc bill b1">
+      <p class="dochead">The Parliament · House of Representatives</p>
+      <h3>Carbon Price Bill</h3>
+      <p>A Bill for an Act to make polluters pay, and for related purposes</p>
+      <p class="clause"><b>1</b> This Act commences the day after everyone stops shouting.</p>
+      <p class="clause"><b>2</b> A person who emits a tonne must pay for the tonne.</p>
+      <span class="pen">needs 45%. we have 31.</span>
+    </article>
+
+    <article class="doc gazette">
+      <p class="gname">The Daily Ledger</p>
+      <h3>General strike</h3>
+      <p class="gsub">Bank shut, two cars alight, Treasurer &ldquo;at lunch&rdquo;</p>
+      <p class="gcols">Crowds filled the main street before dawn as pay fell behind prices for a sixth quarter. Unions want 7 per cent. The Treasury has offered a fruit basket. Bread is up again. The Reserve Bank meets on Tuesday and is expected to look concerned.</p>
+    </article>
+
+    <article class="doc bill b2">
+      <p class="dochead">The Parliament · Second reading</p>
+      <h3>Enterprise Bargaining Bill</h3>
+      <p>A Bill for an Act to let each workplace strike its own deal</p>
+      <span class="rubber r2">Defeated 74 to 76</span>
+    </article>
+
+    <article class="doc tape">
+      <p>REVENUE <b>25.5</b></p><p>SPENDING <b>&minus;16.5</b></p><p>WELFARE <b>&minus;8.5</b></p><p>INTEREST <b>&minus;0.7</b></p><p class="tot">DEFICIT <b>&minus;0.2</b></p><p>STRIKE PAY <b>???</b></p>
+    </article>
+
+    <article class="doc cable">
+      <p class="tghead">Telegram · urgent</p>
+      <p>UNIONS AT GATES STOP DOLLAR FALLING STOP PRESS IN LOBBY STOP WHO IS TREASURER STOP</p>
+    </article>
+
+    <article class="doc memo2">
+      <p class="dochead">From the desk of H. Vance</p>
+      <p>Treasurer, sign these before nine. Use the back stairs. Don't answer the red phone.</p>
+      <span class="pen">H.V.</span>
+    </article>
+    <article class="doc budget"><p class="dochead">Budget Paper No. 1</p><h3>Strategy and outlook</h3><p>Copy 3 of 9. Not for the lobby.</p></article>
+
+    <canvas class="thing phone" id="spPhone" width="34" height="26"></canvas>
+    <canvas class="thing mug" id="spMug" width="20" height="22"></canvas>
+    <canvas class="thing stamper" id="spStamp" width="30" height="22"></canvas>
   </div>
 </main>
 
@@ -45,7 +105,7 @@
     <div class="tag" id="tagApproval"><span>Approval</span><b id="approval"></b></div>
     <div class="tag" id="tagCapital"><span>Parliament</span><b id="pc"></b></div>
     <div class="tag" id="tagElection"><span id="electionLabel">Next election</span><b id="election"></b></div>
-    <div class="tag" id="tagScore"><span>Living standards</span><b id="score"></b></div>
+    <div class="tag" id="tagScore" title="Human Development Index: health, schooling and income, from 0 to 1"><span>HDI</span><b id="score"></b></div>
     <button class="topbtn soundbtn" type="button">Sound on</button>
     <button class="topbtn" id="btnExport" type="button" title="Download this game as a file">Save file</button>
     <button class="helpbtn" id="btnTour" title="Walk me through it again">?</button>
@@ -69,37 +129,46 @@
       </article>
     </section>
 
-    <!-- middle: the window and the ledger -->
-    <section class="middle">
+    <!-- middle: the window, and your orders right under it -->
+    <section class="middle" id="middle">
       <figure class="window" id="window">
         <div class="pane" id="pane"></div>
         <figcaption id="streetCaption"></figcaption>
-        <div id="event" class="telegram" hidden role="dialog" aria-labelledby="eventTitle">
-          <p class="tghead">Telegram · <span id="eventWhen"></span> · urgent</p>
-          <h2 id="eventTitle"></h2>
-          <p id="eventText"></p>
-          <div id="eventChoices" class="choices"></div>
-        </div>
       </figure>
-      <section class="ledger" id="ledger" aria-label="The numbers">
-        <div class="chartsgrid" id="charts"></div>
-        <p class="legend" id="legend"></p>
+
+      <section class="orders sheet" id="orders" aria-label="Treasurer's orders">
+        <div class="ordershead">
+          <h2>Treasurer's orders</h2>
+          <p id="ordersFor"></p>
+        </div>
+        <div class="ordersbody">
+          <div id="dials" class="dials"></div>
+          <div class="reformcol" id="reformcol">
+            <h3 class="formh">Bills for parliament <span id="billsNote"></span></h3>
+            <ul id="reforms" class="reforms"></ul>
+          </div>
+        </div>
+        <div class="go">
+          <p id="costNote" class="costnote" aria-live="polite"></p>
+          <div class="gobtns">
+            <button class="plainbtn" id="btnYear">Skip a year</button>
+            <button class="stampbtn" id="btnNext">Approve · next quarter</button>
+          </div>
+        </div>
       </section>
+
+      <div id="event" class="telegram" hidden role="dialog" aria-labelledby="eventTitle">
+        <p class="tghead">Telegram · <span id="eventWhen"></span> · urgent</p>
+        <h2 id="eventTitle"></h2>
+        <p id="eventText"></p>
+        <div id="eventChoices" class="choices"></div>
+      </div>
     </section>
 
-    <!-- right: orders -->
-    <section class="orders sheet" id="orders" aria-label="Your orders">
-      <p class="memohead">Treasurer's orders</p>
-      <div id="dials" class="dials"></div>
-      <h3 class="formh">Reforms <span>(take effect over time)</span></h3>
-      <ul id="reforms" class="reforms"></ul>
-      <div class="go">
-        <p id="costNote" class="costnote"></p>
-        <div class="gobtns">
-          <button class="stampbtn" id="btnNext">Approve · next quarter</button>
-          <button class="plainbtn" id="btnYear">Skip a year</button>
-        </div>
-      </div>
+    <!-- right: the numbers and where they should be -->
+    <section class="ledger" id="ledger" aria-label="The numbers and their targets">
+      <p class="ledgerhead"><b id="hits"></b> <span id="legend"></span></p>
+      <div class="chartsgrid" id="charts"></div>
     </section>
   </div>
 
@@ -148,12 +217,12 @@
   </div>
 </div>
 
-<script src="pfx.js"></script>
-<script src="sound.js"></script>
-<script src="notes.js"></script>
-<script src="street.js"></script>
-<script src="engine.js"></script>
-<script src="starts.js"></script>
-<script src="ui.js"></script>
+<script src="pfx.js?v=3"></script>
+<script src="sound.js?v=3"></script>
+<script src="notes.js?v=3"></script>
+<script src="street.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="starts.js?v=3"></script>
+<script src="ui.js?v=3"></script>
 </body>
 </html>

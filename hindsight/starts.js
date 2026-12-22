@@ -24,7 +24,7 @@
         floating: true, fx: 96, worldRate: 1.5, worldGap: -0.3, tot: 104,
         commodityShare: 0.35, importShare: 0.22, tariff: 2, cab: 1.8, nfl: 47, usdPer100: 0.69,
         housePrice: 100, realWage: 100, inequality: 33, emissions: 100,
-        carbonIntensity: 1, renewables: 24, emissionsMt: 497, giniStart: 0.33, approval: 41, unrest: 14, politicalCapital: 4
+        carbonIntensity: 1, renewables: 24, emissionsMt: 497, lifeExp: 83.8, meanSchool: 12.7, expSchool: 20.6, gni: 54000, giniStart: 0.33, approval: 41, unrest: 14, politicalCapital: 4
       },
       scripted: [
         { id: 'covid', year: 2020, q: 2 },
@@ -59,7 +59,7 @@
         floating: true, fx: 97, worldRate: 3.25, worldGap: 0, tot: 100,
         commodityShare: 0.33, importShare: 0.22, tariff: 2, cab: -2.1, nfl: 38, usdPer100: 0.68,
         housePrice: 100, realWage: 100, inequality: 34, emissions: 100,
-        carbonIntensity: 1, renewables: 42, emissionsMt: 430, giniStart: 0.33, approval: 46, unrest: 16, politicalCapital: 4
+        carbonIntensity: 1, renewables: 42, emissionsMt: 430, lifeExp: 84.3, meanSchool: 13.05, expSchool: 20.6, gni: 59000, giniStart: 0.33, approval: 46, unrest: 16, politicalCapital: 4
       },
       scripted: []
     }

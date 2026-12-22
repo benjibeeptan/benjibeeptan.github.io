@@ -56,7 +56,10 @@
     seed: 1, flags: {}, mods: [], history: [], log: [], quarter: 0,
     eventsSeen: {}, gameOver: null, pending: null,
     temp: { demand: 0, supply: 0, approval: 0, fxPrem: 0 },
-    rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0
+    rateLag: 0, ghost: null, techBoost: 0, housePriceDrift: 0,
+    // human development: the UN's three ingredients, and how fast voters expect the index to rise
+    lifeExp: 84.2, meanSchool: 13, expSchool: 20.6, gni: 59000, hdiPace: 0.0008,
+    cpi: 100, potentialGrowth: 1.7
   };
 
   function newGame(start, opts = {}) {
@@ -73,13 +76,15 @@
     s.startGdpPerHead = s.gdpPerHead;
     s.startRealWage = s.realWage;
     s.scripted = (start.scripted || []).map(e => ({ ...e }));
+    s.startGni = s.gni;
+    s.potentialGrowth = s.popGrowth * 0.6 + s.productivity - 0.05;
     record(s);
     return s;
   }
 
   // ---------- levers ----------
-  // Dials can be moved every quarter. Each move costs political capital
-  // when it is big or unpopular.
+  // Dials can be moved every quarter. Unpopular moves
+  // cost approval straight away.
   const DIALS = {
     cash:      { label: 'Cash rate', min: 0, max: 20, step: 0.25, unit: '%' },
     taxRate:   { label: 'Tax take', min: 10, max: 50, step: 0.5, unit: '% of GDP' },
@@ -181,7 +186,14 @@
       now: s => { s.flags.education = true; },
       mods: [{ key: 'govSpend', per: 0, add: 0.8, quarters: 60, label: 'education' },
              { key: 'productivity', per: 0.015, quarters: 24, delay: 20 },
+             { key: 'nairu', per: -0.02, quarters: 15, delay: 10 },
              { key: 'inequality', per: -0.05, quarters: 24, delay: 12 }] },
+    { id: 'skills', area: 'Jobs', name: 'Retraining and job matching', cost: 1,
+      when: s => !s.flags.skills,
+      blurb: 'Retrain people whose industries are shrinking and match them to vacancies. Costs 0.3% of GDP a year for five years.',
+      now: s => { s.flags.skills = true; },
+      mods: [{ key: 'govSpend', per: 0, add: 0.3, quarters: 20, label: 'skills' },
+             { key: 'nairu', per: -0.04, quarters: 14, delay: 2 }] },
     { id: 'carbon', area: 'Planet', name: 'Carbon price', cost: 3,
       when: s => !s.flags.carbon,
       blurb: 'Make polluters pay. Emissions fall, power bills rise, revenue comes in.',
@@ -268,10 +280,21 @@
       if (m.delay > 0) { m.delay--; return true; }
       if (m.add != null) s.extra[m.key] += m.add;          // temporary spending
       else if (m.set != null) s.extra[m.key] += m.set;
-      else s[m.key] += m.per;
+      else {
+        s[m.key] += m.per;
+        if (m.key === 'nairu' && s.home) {   // a reform moves full employment for good, it doesn't drift back
+          s.home.nairu = Math.max(2.5, s.home.nairu + m.per);
+          s.nairu = Math.max(2.5, s.nairu);
+        }
+      }
       m.quarters--;
       return m.quarters > 0;
     });
+  }
+
+  // the rate the inflation rule calls for right now, before the bank smooths it
+  function ruleRate(s) {
+    return clamp(s.rstar + s.expInflation + 1.5 * (yoy(s) - s.target) + 0.5 * s.gap, 0.1, 20);
   }
 
   function taylor(s) {
@@ -399,9 +422,11 @@
                      + (s.flags.accord ? -0.3 : 0);
     s.realWageGrowth = wageGrowth - s.inflation;
     s.realWage *= 1 + s.realWageGrowth / 400;
-    const hpGrowth = 2 + s.inflation * 0.6 - 1.6 * (s.cash - s.inflation - s.rstar) + s.popGrowth * 1.5
+    const hpGrowth = 1.6 + s.inflation * 0.6 - 1.6 * (s.cash - s.inflation - s.rstar) + s.popGrowth * 1.5
                    + 0.4 * s.gap + s.housePriceDrift * 4 + 1.5 * gauss(R);
     s.housePrice *= 1 + hpGrowth / 400;
+    s.housePriceDrift *= 0.97;                           // buyers and builders adjust in time
+    s.cpi *= 1 + s.inflation / 400;
     s.inequality += 0.01 * (s.unemployment - 5) - 0.02 * (trans - BASE_FISCAL.transfers(s)) + 0.08 * s.techBoost
                   + 0.01 * (s.housePrice - 100 * s.realWage / s.startRealWage) / 20;
     s.inequality = clamp(s.inequality, 20, 65);
@@ -412,9 +437,15 @@
     s.emissions = s.emissions * growthFactor * (s.carbonIntensity / (s.prevIntensity || s.carbonIntensity));
     s.prevIntensity = s.carbonIntensity;
 
+    // health, schooling and income: slow things, so the HDI is slow too
+    const services = clamp(0.01 * (spend - BASE_FISCAL.govSpend(s)), -0.04, 0.03);
+    s.lifeExp = clamp(s.lifeExp + 0.015 + services - 0.012 * Math.max(0, s.unemployment - 7) / 2 - 0.0006 * Math.max(0, s.unrest - 40), 20, 90);
+    s.meanSchool = clamp(s.meanSchool + 0.008 + services * 0.15 + (s.flags.education ? 0.006 : 0), 0, 15);
+    s.gni = s.startGni * s.gdpPerHead / s.startGdpPerHead;
+
     // politics
     const misery = s.unemployment + Math.max(0, s.inflation);
-    const housingPain = Math.max(0, (s.housePrice / s.realWage) - (s.startHousePain || (s.startHousePain = s.housePrice / s.realWage))) * 25;
+    const housingPain = Math.max(0, homesVsWages(s) / 100 - 1) * 25;
     const approvalTarget = 58 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
                          - housingPain - 0.4 * Math.max(0, s.unrest - 30) + s.temp.approval * 4
                          - 2 * (s.termsWon || 0);   // voters tire of any government
@@ -460,8 +491,14 @@
       inequality: round(s.inequality, 1), approval: round(s.approval, 1), unrest: round(s.unrest, 1),
       credibility: round(s.credibility, 2), score: round(score(s), 1),
       cab: round(s.cab, 2), tradeBal: round(s.tradeBal, 2), nfl: round(s.nfl, 1),
-      usd: round(s.usdPer100 * s.fx / 100, 3), tot: round(s.tot, 1)
+      usd: round(s.usdPer100 * s.fx / 100, 3), tot: round(s.tot, 1),
+      nairu: round(s.nairu, 2), trend: round(s.potentialGrowth, 2), rule: round(ruleRate(s), 2),
+      hdi: round(hdi(s), 4), homes: round(homesVsWages(s), 1),
+      debtLimit: debtLimit(s), emissionsMt: round(s.emissions / 100 * (s.emissionsMt || 500), 0)
     });
+    const row = s.history[s.history.length - 1];
+    row.growth4 = growth4(s.history, s.history.length - 1);
+    row.hits = TARGETS.filter(k => target(s, k, row).status === 'ok').length;
   }
 
   // inflation over the last four quarters, the way the news reports it
@@ -469,6 +506,63 @@
     const prev = s.history.slice(-3).map(h => h.inflation);
     const all = prev.concat([s.inflation]);
     return all.reduce((a, b) => a + b, 0) / all.length;
+  }
+
+  // ---------- targets ----------
+  // What good looks like for each number. Most of them move: reforms lower the
+  // unemployment rate the economy can live with, lift trend growth or raise the
+  // safe debt limit, and a long slump does the opposite.
+  const TARGETS = ['hdi', 'unemployment', 'inflationYoY', 'growth4', 'cash', 'usd', 'cab', 'debt', 'realWage', 'gini', 'emissionsMt'];
+
+  // Human Development Index, the UN's own formula: the geometric mean of
+  // health, education and income, each scaled between fixed goalposts.
+  function hdi(s) {
+    const health = clamp((s.lifeExp - 20) / 65, 0, 1);
+    const school = (Math.min(1, s.meanSchool / 15) + Math.min(1, s.expSchool / 18)) / 2;
+    const income = clamp(Math.log(Math.max(s.gni, 101) / 100) / Math.log(750), 0, 1);
+    return Math.cbrt(health * school * income);
+  }
+  // what a home costs in wages, with the start as 100
+  function homesVsWages(s) {
+    const w0 = s.startRealWage || 100;
+    return s.housePrice / (s.cpi / 100) / (s.realWage / w0);
+  }
+  function growth4(h, i) {
+    const w = h.slice(Math.max(1, i - 3), i + 1);
+    return w.length ? round(w.reduce((a, b) => a + b.gdpGrowth, 0) / w.length, 2) : h[i].trend;
+  }
+  function debtLimit(s) {
+    return 50 + (s.flags.fund ? 10 : 0) + (s.flags.gst ? 5 : 0) - (s.cbIndependent ? 0 : 15);
+  }
+  // Australia's legislated path: 43% below 2005 by 2030, at least 62% below by 2035, net zero by 2050
+  function emissionsPath(s, t) {
+    const pts = [[s.history[0].t, s.history[0].emissions / 100 * (s.emissionsMt || 500)], [2030.75, 353], [2035.75, 235], [2050.75, 0]];
+    for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) {
+      const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+      return v0 + (Math.min(v0, v1) - v0) * Math.max(0, (t - t0) / (t1 - t0));
+    }
+    return 0;
+  }
+  // The target band for one number in one quarter: { lo, hi, value, status }.
+  // lo or hi is null when only one side matters.
+  function target(s, key, row) {
+    row = row || s.history[s.history.length - 1];
+    let lo = null, hi = null, value = row[key];
+    if (key === 'hdi') lo = Math.min(0.99, s.history[0].hdi + s.hdiPace * (row.t - s.history[0].t)) - 0.0005;
+    else if (key === 'unemployment') { lo = row.nairu - 0.6; hi = row.nairu + 0.4; }
+    else if (key === 'inflationYoY') { lo = s.target - 0.5; hi = s.target + 0.5; }
+    else if (key === 'growth4') { lo = row.trend - 0.6; hi = row.trend + 1; }
+    else if (key === 'cash') { lo = Math.max(0, row.rule - 0.75); hi = row.rule + 0.75; }
+    else if (key === 'usd') {
+      const fair = s.usdPer100 * (1 + 0.6 * s.commodityShare * (row.tot - 100) / 100);
+      lo = fair * 0.93; hi = fair * 1.07;
+    } else if (key === 'cab') lo = -Math.max(0, row.nfl) * (row.trend + s.target) / 100 - 0.25;   // the deficit that keeps foreign debt from growing
+    else if (key === 'debt') hi = row.debtLimit;
+    else if (key === 'realWage') lo = s.startRealWage * (1 + 0.005 * (row.t - s.history[0].t)) - 0.05;   // pay should outrun prices
+    else if (key === 'gini') { value = row.inequality / 100; hi = 0.32; }
+    else if (key === 'emissionsMt') hi = emissionsPath(s, row.t) * 1.01;
+    const status = !ok(value) ? 'ok' : lo != null && value < lo ? 'low' : hi != null && value > hi ? 'high' : 'ok';
+    return { lo, hi, value, status };
   }
 
   function note(s, text) { return { year: s.year, q: s.q, text }; }
@@ -730,7 +824,7 @@
   // Saves made by an older version can lack fields added later, and one bad
   // number spreads to everything in a quarter. repair() fills gaps from the
   // start's own settings (then the defaults), and if a value has gone bad it
-  // uses the last good quarter in the history. Returns the list of fixes.
+  // uses the last good quarter in the history.
   const HIST_KEYS = ['gdpGrowth', 'gap', 'unemployment', 'inflation', 'cash', 'debt', 'deficit', 'fx', 'housePrice',
     'realWage', 'gdpPerHead', 'emissions', 'inequality', 'approval', 'unrest', 'credibility', 'cab', 'tradeBal', 'nfl', 'usd'];
   const ok = v => typeof v === 'number' && isFinite(v);
@@ -770,6 +864,8 @@
     if (!ok(s.tradeBal) || (fixed.includes('nfl') && s.home)) s.tradeBal = s.home ? s.home.tradeBal : 0;
     if (s.temp) for (const k of Object.keys(s.temp)) if (!ok(s.temp[k])) s.temp[k] = 0;
     if (Array.isArray(s.mods)) s.mods = s.mods.filter(m => m && Object.values(m).every(v => typeof v !== 'number' || ok(v)));
+    if (!ok(s.startGni)) s.startGni = ok(src.gni) ? src.gni : BASE.gni;
+    if (hist.length && !ok(hist[0].nairu)) backfill(s, src);
     // history rows: fill gaps so charts do not drop to zero or show NaN
     for (const r of hist) for (const k of Object.keys(r)) {
       if (r[k] === null || (typeof r[k] === 'number' && !isFinite(r[k]))) { if (good && ok(good[k])) r[k] = good[k]; }
@@ -783,6 +879,34 @@
     for (const r of hist) if (!ok(r.score)) r.score = good && ok(good.score) ? good.score : 50;
     if (fixed.length) s.repaired = (s.repaired || 0) + 1;
     return s;
+  }
+
+  // Older saves have no HDI, full-employment or home price columns. Rebuild them
+  // from the numbers those saves do have.
+  function backfill(s, src) {
+    const h = s.history, w0 = s.startRealWage || 100, years = (h[h.length - 1].t - h[0].t) || 0;
+    let cpi = 100;
+    const at = k => ok(src[k]) ? src[k] : BASE[k];
+    h.forEach((r, i) => {
+      const age = r.t - h[0].t;
+      if (i && ok(r.inflation)) cpi *= 1 + r.inflation / 400;
+      r.nairu = s.home ? s.home.nairu : s.nairu;
+      r.trend = round(s.potentialGrowth, 2);
+      r.debtLimit = debtLimit(s);
+      if (!ok(r.tot)) r.tot = round(s.tot, 1);
+      if (ok(r.housePrice) && ok(r.realWage)) r.homes = round(r.housePrice / (cpi / 100) / (r.realWage / w0), 1);
+      if (ok(r.emissions)) r.emissionsMt = round(r.emissions / 100 * (s.emissionsMt || 500), 0);
+      if (ok(r.gdpGrowth)) r.growth4 = growth4(h, i);
+      const infl = ok(r.inflationYoY) ? r.inflationYoY : s.target;
+      r.rule = round(clamp(s.rstar + s.target + 1.5 * (infl - s.target) + 0.5 * (r.gap || 0), 0.1, 20), 2);
+      const people = { lifeExp: at('lifeExp') + 0.06 * age, meanSchool: at('meanSchool') + 0.032 * age, expSchool: at('expSchool'),
+        gni: at('gni') * (ok(r.gdpPerHead) && s.startGdpPerHead ? r.gdpPerHead / s.startGdpPerHead : 1) };
+      r.hdi = round(hdi(people), 4);
+    });
+    s.cpi = cpi;
+    s.lifeExp = at('lifeExp') + 0.06 * years; s.meanSchool = at('meanSchool') + 0.032 * years; s.expSchool = at('expSchool');
+    s.gni = s.startGni * (s.startGdpPerHead ? s.gdpPerHead / s.startGdpPerHead : 1);
+    h.forEach(r => { r.hits = TARGETS.filter(k => target(s, k, r).status === 'ok').length; });
   }
 
   // Advance several quarters (fast forward), stopping on events that need a choice.
@@ -803,5 +927,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, DIALS, REFORMS, EVENTS, rng, taylor };
 });
