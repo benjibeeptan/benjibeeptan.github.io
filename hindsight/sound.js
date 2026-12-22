@@ -91,7 +91,7 @@
   // Two tunes for every state of the economy; they take turns.
   const PAD = 0.5;
   const TUNES = {
-    home: { mood: 'home', len: 137.14286, bar: 240 / 98, cues: [0] },                 // What's it coming to: the main screen only
+    home: { mood: 'home', len: 156.73469, bar: 240 / 98, cues: [0] },                 // What's it coming to: the main screen only
     boom: { mood: 'boom', len: 117.73585, bar: 240 / 106, cues: [0, 4, 20, 36] },   // Surplus: funky jazz
     boom2: { mood: 'boom', len: 124.44444, bar: 240 / 108, cues: [0, 4, 20] },      // Everybody's hiring: soul
     calm: { mood: 'calm', len: 125.21739, bar: 240 / 92, cues: [0, 4, 20] },        // Quiet quarter: piano
@@ -108,7 +108,7 @@
   const files = {}, bufs = {};
   let want = 'home', now = null, changing = 0, wantTimer = 0;
   function fetchTune(name) {
-    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=8`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=9`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
   }
   async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
