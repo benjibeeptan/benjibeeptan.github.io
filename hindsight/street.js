@@ -592,7 +592,9 @@
         inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 2) };
       // the economy only: jobs, output, pay and prices. Your popularity is not on this street.
       if (raw.land === 'china') { s.growth = (s.growth - 7) * 0.7 + 2; s.realWageGrowth -= 1.2; s.inflation = Math.max(2.5, s.inflation - 3); }      // ordinary looks different in a country growing this fast
-      const m = Math.max(-1, Math.min(1, s.gap * 0.2 - (s.unemployment - 5) * 0.22 + (s.growth - 2) * 0.1 + s.realWageGrowth * 0.08 - Math.max(0, s.inflation - 4) * 0.1));
+      let m = Math.max(-1, Math.min(1, s.gap * 0.2 - (s.unemployment - 5) * 0.22 + (s.growth - 2) * 0.1 + s.realWageGrowth * 0.08 - Math.max(0, s.inflation - 4) * 0.1));
+      // a boom nobody can afford is not a street party: past 8% prices drag the mood down, whatever the jobs figures say
+      if (s.inflation > 8) m = Math.max(-1, Math.min(m, 0.3 - (s.inflation - 8) * 0.15));
       mood = { land: raw.land || null, state: raw.state || null, sober: !!raw.sober, riot: !!raw.riot || s.unrest > 65, m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth };
       if (kit()) kit().settle(mood);
       const key = [mood.land, kit() ? kit().key(mood) : '', mood.riot, Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');
@@ -601,10 +603,11 @@
     },
     celebrate,
     describe() { // for screen readers
-      const m = mood.m;
-      if (kit()) return kit().describe(mood);
+      const m = mood.m, dear = !mood.riot && mood.inflation > 8 ? ' Every price tag has been changed again.' : '';
+      if (kit()) return kit().describe(mood) + (mood.sober ? '' : dear);
       if (mood.riot) return 'The street is burning: a general strike, barricades and a police line.';
       return m > 0.35 ? 'The street is packed: people shopping, cheering and dancing.' :
+        dear ? (m < -0.3 ? 'The street is worried, and the shops are half empty.' : 'People are shopping before it costs more.') + dear :
         m < -0.3 ? 'The street is grim: shops boarded up, a long line outside the jobs office, people sleeping rough by campfires.' :
         m < 0 ? 'The street is quiet. A few shops have closed.' : 'An ordinary day on the street: people going to work and shopping.';
     }

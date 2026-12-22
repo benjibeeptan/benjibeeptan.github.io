@@ -296,7 +296,7 @@
     $('ordersFor').textContent = g.gameOver ? '' : `For ${qName(g.year, g.q)}`;
     $('memoDate').textContent = qName(g.year, g.q);
     const sm = Street.setMood(moodOf(g));
-    Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)), tuneFor(sm, last));
+    Sound.setMood(sm, Math.min(1, Math.max(0, 0.5 + g.gap * 0.08 + (5 - g.unemployment) * 0.05)), tuneFor(sm));
     $('streetCaption').textContent = Street.describe();
     renderTicker();
 
@@ -1024,9 +1024,9 @@
   }
   // what the street needs to know
   // which tune: jazz when it's booming, calm when it's about right, blues in a slump, chaos in ruin
-  function tuneFor(m, row) {
+  function tuneFor(m) {
     if (g.pending && (H.EVENTS.find(e => e.id === g.pending.id) || {}).sober) return 'slump';
-    if (g.unrest > 65 || m < -0.8 || row.inflationYoY > (land ? 14 : 11)) return 'ruin';
+    if (g.unrest > 65 || m < -0.8) return 'ruin';      // the same reading that draws the street, so the two can't disagree
     return m > 0.35 ? 'boom' : m < -0.25 ? 'slump' : 'calm';
   }
   function moodOf(s) {

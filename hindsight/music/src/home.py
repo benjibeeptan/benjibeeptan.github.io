@@ -1,5 +1,5 @@
 """What's it coming to. The main screen: warm early-seventies soul that is neither sad nor happy, just asking. 98 bpm.
-Guitar, vibes, flute and strings over congas and a wandering bass. No sax and no brass, on purpose."""
+Guitar, vibes, flute and strings over congas and a wandering bass. One soft alto sax answers now and then. No brass."""
 from kit import *
 s = Song('home', 98, 56 * 4, swing=.045, grid=.25, seed=71, human=.009)
 V = {'Abj': (32, 'G3 C4 Eb4 Bb4'), 'Gm7': (31, 'F3 Bb3 D4 F4'), 'Fm9': (29, 'Ab3 C4 Eb4 G4'), 'Bbs': (34, 'Ab3 C4 Eb4 G4'), 'Ebj': (39, 'G3 Bb3 D4 F4'), 'G7': (31, 'F3 B3 Eb4 Ab4'),
@@ -47,8 +47,12 @@ s.part('bass', bs, 33, db=-19.5, hp=40, lp=2600, verb=.03)
 s.part('rhodes', ep, 4, db=-25, pan=-.3, hp=140, lp=5200, verb=.24)
 s.part('chop', gt, 26, db=-34, pan=.55, hp=300, lp=5000, verb=.14)
 s.part('strings', st, 48, db=-28, pan=-.1, hp=170, lp=5000, verb=.5)
-s.part('guitar', line(ASK, 4, 88) + line(ASK, 12, 90) + line(ASK, 44, 92) + line(OUT, 52, 84), 26, db=-20.5, pan=-.08, hp=130, lp=5200, verb=.3)
-s.part('flute', line(REPLY, 12, 76) + line(TUNE, 20, 86) + line(REPLY, 44, 80) + line(TUNE, 36, 82), 73, db=-23.5, pan=.22, hp=230, lp=7500, verb=.45, sing=.14)
+s.part('guitar', line(ASK, 4, 88) + line(ASK, 44, 92), 26, db=-20.5, pan=-.08, hp=130, lp=5200, verb=.3)
+s.part('flute', line(REPLY, 4, 72) + line(TUNE, 20, 86) + line(TUNE, 36, 82), 73, db=-23.5, pan=.22, hp=230, lp=7500, verb=.45, sing=.14)
 s.part('hi strings', line(TUNE, 36, 80), 48, db=-26, pan=-.3, hp=220, lp=6000, verb=.5)
 s.part('vibes', line(VIBE, 28, 84) + line("0:C5:.9 1:G5:.45 1.5:Bb5:2 | 0:D5:.9 1:F5:2.5 | 0:C5:.9 1:G5:.45 1.5:Ab5:2 | 0:C5:.45 .5:Eb5:.45 1:G5:2.5", 0, 72), 11, db=-23, pan=.18, hp=220, lp=8000, verb=.4)
+# the sax asks first, then leaves room: a hook at the top, a verse of its own, and answers near the end
+HOOK = "0:G5:.7~-1 .75:F5:.2 1:Eb5:.45 1.5:G5:2.2 | 1:F5:.45 1.5:D5:.2 1.75:Eb5:.2 2:F5:1.8~-1 | 0:G5:.7~-1 .75:F5:.2 1:Eb5:.45 1.5:C5:2 | 0:D5:.45~-1 .5:Eb5:.45 1:F5:2.4"
+CALL = "0:Eb5:.9~-1 1:G5:.45 1.5:Bb5:1.6 3.25:G5:.2 3.5:F5:.45 | 0:D5:1.4~-1 1.5:F5:.2 1.75:G5:.2 2:F5:1.7 | .5:G5:.45 1:Ab5:.7~-1 1.75:G5:.2 2:Eb5:.9 3:C5:.45 3.5:Eb5:.45 | 0:D5:.9 1:F5:2.2~-1 | 0:G5:1.4~-2 1.5:Bb5:.45 2:C6:1.4 3.5:Bb5:.45 | 0:Ab5:.7~-1 .75:F5:.2 1:Eb5:.9 2.25:D5:.2 2.5:B4:1.2 | 0:C5:.45 .5:Eb5:.45 1:G5:2.4~-1 3.5:F5:.45 | 0:F5:.9~-1 1:Db5:.45 1.5:C5:.45 2:G4:1.6"
+s.part('alto', line(HOOK, 0, 80, tr=-12) + line(CALL, 12, 90, tr=-12) + line(REPLY, 44, 84, tr=-12) + line(HOOK, 52, 82, tr=-12), 65, db=-22, pan=.12, hp=130, lp=5200, verb=.45, sing=.2)
 mix(s, 2.0, 4800, wow=.0002, target=-17.5)

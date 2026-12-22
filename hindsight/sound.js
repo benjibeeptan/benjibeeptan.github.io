@@ -108,7 +108,7 @@
   const files = {}, bufs = {};
   let want = 'home', now = null, changing = 0, wantTimer = 0;
   function fetchTune(name) {
-    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=6`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=7`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
   }
   async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
@@ -119,26 +119,28 @@
   }
   // play a mood: the next tune of its pair, then the other one when that has been round once
   function playTune(mood, swap) {
-    if (now && TUNES[now.name].mood === mood && !swap) return;
+    if (now && TUNES[now.name].mood === mood && !swap) { changing++; return; }      // already right: drop any change still loading
     const i = turn[mood] = ((turn[mood] == null ? -1 : turn[mood]) + 1) % PAIRS[mood].length;
     return playFile(PAIRS[mood][i]);
   }
   async function playFile(name) {
     const ticket = ++changing;
-    let b; try { b = await tune(name); } catch (e) { return; }      // no music offline: the rest still works
+    let b; try { b = await tune(name); } catch (e) { if (ticket === changing) wantTimer = setTimeout(() => { if (on && !document.hidden) playTune(want); }, 5000); return; }      // no music offline: the rest still works, and it tries again
     if (ticket !== changing || (now && now.name === name)) return;
     const T = TUNES[name], t = a.currentTime, old = now;
     let at = t + 0.15;
     if (old) {
       const O = TUNES[old.name], worse = T.mood !== 'home' && LADDER.indexOf(T.mood) < LADDER.indexOf(O.mood), g = old.g.gain;
-      at = old.t0 + Math.max(1, Math.ceil((t - old.t0 + 0.5) / O.bar)) * O.bar;         // wait for the bar line
-      g.cancelScheduledValues(t); g.setValueAtTime(1, t);
-      if (worse) {        // bad news: the record drags to a stop
-        const stop = Math.max(t + 0.1, at - 0.4);
-        old.src.playbackRate.setValueAtTime(1, stop); old.src.playbackRate.linearRampToValueAtTime(0.05, stop + 1.1);
-        g.setValueAtTime(1, stop + 0.6); g.linearRampToValueAtTime(0, stop + 1.15);
-        old.src.stop(stop + 1.2); at = stop + 1.3;
-      } else { g.setTargetAtTime(0, Math.max(t, at - 0.3), 0.7); old.src.stop(at + 4); }
+      const beat = O.bar / 4, fresh = t < old.t0;
+      at = fresh ? t + 0.1 : old.t0 + Math.ceil((t - old.t0 + 0.1) / beat) * beat;      // the next beat: the street has already changed, so don't wait for the bar
+      g.cancelScheduledValues(t); g.setValueAtTime(fresh ? 0 : 1, t);
+      if (fresh) old.src.stop(t + 0.05);
+      else if (worse) {        // bad news: the record drags to a stop
+        const stop = at;
+        old.src.playbackRate.setValueAtTime(1, stop); old.src.playbackRate.linearRampToValueAtTime(0.05, stop + 0.6);
+        g.setValueAtTime(1, stop + 0.3); g.linearRampToValueAtTime(0, stop + 0.65);
+        old.src.stop(stop + 0.7); at = stop + 0.6;
+      } else { g.setTargetAtTime(0, Math.max(t, at - 0.2), 0.3); old.src.stop(at + 2); }
     }
     const src = a.createBufferSource(), g = gain(0, music); src.buffer = b; src.loop = true;
     src.loopStart = PAD; src.loopEnd = PAD + T.len; src.connect(g);
@@ -146,6 +148,8 @@
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' || name === 'home' ? 1.2 : 0.08));
     src.start(at, PAD + cue);
     now = { name, src, g, t0: at };
+    // have the next tune of every mood ready, so a change never waits for a download
+    LADDER.reduce((p, n) => p.then(() => fetchTune(PAIRS[n][((turn[n] == null ? -1 : turn[n]) + 1) % 2])).catch(() => {}), new Promise(r => setTimeout(r, 3000)));
     clearTimeout(swapTimer);
     swapTimer = setTimeout(() => { if (on && !document.hidden && now && now.name === name) playTune(want, true); }, (at - t + Math.max(60, T.len * (T.rounds || 1) - cue)) * 1000);
   }
@@ -154,7 +158,7 @@
     want = name;
     if (!started) return;
     // wait a moment, so clicking through quarters fast doesn't chop the music up
-    clearTimeout(wantTimer); wantTimer = setTimeout(() => { if (on && !document.hidden) playTune(want); }, now ? 1800 : 0);
+    clearTimeout(wantTimer); wantTimer = setTimeout(() => { if (on && !document.hidden) playTune(want); }, now ? 350 : 0);
   }
 
   // ---------- street ambience ----------
@@ -193,7 +197,6 @@
       if (!ctx()) return;
       if (!started) {
         started = true; startAmbience(); playTune(want);
-        setTimeout(() => LADDER.reduce((p, n) => p.then(() => fetchTune(PAIRS[n][0])).catch(() => {}), Promise.resolve()), 4000);   // fetch the others while you read
       }
     },
     toggle() {
