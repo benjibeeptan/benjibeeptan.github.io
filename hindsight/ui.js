@@ -638,7 +638,13 @@
       });
       body.append(ul);
     });
-    $('guideFoot').textContent = theirs ? 'You don\'t set this one, so it never counts against you.' : 'Over the next two years, from where the economy is today.';
+    // some bills take years, and a few turn around: building roads heats the economy before it cools it
+    const far = all.filter(m => m.kind === 'bill'), most = Math.max(1e-9, ...all.map(m => Math.abs(m.later)));
+    const slow = far.filter(m => Math.sign(m.later) === first && Math.abs(m.later) >= most * 0.2 && (Math.sign(m.d) !== first || Math.abs(m.later) > Math.abs(m.d) * 1.4))
+      .sort((a, b) => Math.abs(b.later) - Math.abs(a.later)).slice(0, 3);
+    if (slow.length) body.append(el('h4', { text: first > 0 ? 'Pushes it up by year six' : 'Brings it down by year six' }),
+      el('p', { class: 'slow', text: slow.map(m => m.name + (Math.sign(m.d) === -first && Math.abs(m.d) >= top * 0.16 ? ' (the opposite at first)' : '')).join('. ') + '.' }));
+    $('guideFoot').textContent = theirs ? 'You don\'t set this one, so it never counts against you.' : 'Squares show the next two years, from where the economy is today.';
     box.hidden = false;
     const r = card.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 20); box.style.width = w + 'px';
     const left = r.left - w - 10 > 0 ? r.left - w - 10 : Math.max(10, (window.innerWidth - w) / 2);
@@ -767,7 +773,12 @@
     const by = H.BILL_CAMPS[r.id] || {};
     for (const [k, w] of [['unions', 'Unions'], ['business', 'Business'], ['treasury', 'Treasury']]) if (Math.abs(by[k]) >= 8) out.push([`${w} ${by[k] > 0 ? 'happy' : 'angry'}`, by[k] > 0]);
     if (r.id === 'minwage') out.unshift(['Low pay up', true], ['Prices up', false]);
+    if (r.id === 'infra') out.push(['Prices up, then down', true]);
+    else if (r.id === 'gst') out.push(['Prices jump once', false]);
+    else if (['competition', 'privatise', 'labour-dereg', 'dereg-finance', 'tariff-cut', 'skills'].includes(r.id)) out.push(['Prices ease later', true]);
     if (Math.abs(sum.housePriceDrift) >= 0.3) out.push([sum.housePriceDrift < 0 ? 'Homes cheaper' : 'Homes dearer', sum.housePriceDrift < 0]);
+    const v = H.voters(r);
+    if (Math.abs(v) >= 1) out.unshift([v >= 2.5 ? 'Voters love it' : v > 0 ? 'Voters like it' : v <= -4 ? 'Voters hate it' : 'Voters grumble', v > 0]);
     return out;
   }
   const PLUMBING = ['float', 'peg', 'cbi', 'politicise'];   // rarely what you want first
@@ -780,7 +791,7 @@
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
       const b = el('button', { onclick: () => { H.enact(g, r.id); Sound.play('small'); save(); render(); },
-        title: short ? `Needs ${need}% approval to get through parliament` : `Costs about ${Math.round(r.cost * 1.5)} points of approval` },
+        title: short ? `Needs ${need}% approval to get through parliament` : H.voters(r) > 0 ? `Lifts approval by about ${H.voters(r)} points` : H.voters(r) < 0 ? `Costs about ${-H.voters(r)} points of approval` : 'Voters will not notice' },
         short ? `Needs ${need}%` : 'Pass it');
       b.disabled = short || !!g.gameOver || !!g.pending;
       box.append(el('li', { class: short ? 'short' : '', 'data-id': r.id }, el('b', {}, r.name, noteButton(r.id)), el('p', { text: r.blurb }), chips, b));

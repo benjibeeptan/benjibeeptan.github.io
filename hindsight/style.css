@@ -489,3 +489,4 @@ h1,h2,h3{margin:0;font-weight:400}
 .saverow .bin:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .saverow>:first-child{flex:none}
 @media (max-height:780px) and (min-width:900px){.dossier{padding:18px 26px 14px}.dossier h1{font-size:58px;margin-bottom:6px}.lede{margin-bottom:9px;font-size:15px}.folders button{padding:8px 15px 9px}.saverow{margin-bottom:3px}}
+.guide .slow{margin:4px 0 8px;font-size:13.5px;line-height:1.4}

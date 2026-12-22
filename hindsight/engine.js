@@ -186,7 +186,7 @@
     { id: 'jobguarantee', area: 'Jobs', name: 'Wage subsidy scheme (JobKeeper)', cost: 1,
       when: s => s.gap < -3 && !s.flags.wageSubsidy,
       blurb: 'Pay firms to keep workers on during a crisis. Expensive, and it keeps people attached to jobs.',
-      now: s => { s.flags.wageSubsidy = true; s.mods.push({ key: 'transfers', per: 0, set: 4, quarters: 4, label: 'wage subsidy' }); } },
+      now: s => { s.flags.wageSubsidy = true; s.temp.approval += 1.5; s.mods.push({ key: 'transfers', per: 0, set: 4, quarters: 4, label: 'wage subsidy' }); } },
     { id: 'tariff-cut', area: 'Trade', name: 'Free trade deal', cost: 2,
       when: s => s.tariff > 2,
       blurb: 'Halve tariffs with your biggest partners. Cheaper goods, factories under pressure.',
@@ -194,14 +194,14 @@
       mods: [{ key: 'productivity', per: 0.04, quarters: 12 }] },
     { id: 'infra', area: 'Build', name: 'Infrastructure blitz', cost: 1,
       when: s => !s.flags.infra,
-      blurb: 'Roads, rail and power. Costs 1.5% of GDP a year for four years, lifts growth after.',
-      now: s => { s.flags.infra = true; },
+      blurb: 'Roads, rail and power. Costs 1.5% of GDP a year for four years, lifts growth after. Prices rise while you build and ease once it is finished.',
+      now: s => { s.flags.infra = true; s.temp.approval += 0.8; },
       mods: [{ key: 'govSpend', per: 0, add: 1.5, quarters: 16, label: 'infrastructure' },
              { key: 'productivity', per: 0.02, quarters: 20, delay: 8 }] },
     { id: 'education', area: 'Build', name: 'Free university and TAFE', cost: 2,
       when: s => !s.flags.education,
       blurb: 'Costs 0.8% of GDP a year. Pays off slowly, a decade out.',
-      now: s => { s.flags.education = true; },
+      now: s => { s.flags.education = true; s.temp.approval += 1.6; },
       mods: [{ key: 'govSpend', per: 0, add: 0.8, quarters: 60, label: 'education' },
              { key: 'productivity', per: 0.015, quarters: 24, delay: 20 },
              { key: 'nairu', per: -0.02, quarters: 15, delay: 10 },
@@ -216,7 +216,7 @@
     { id: 'skills', area: 'Jobs', name: 'Retraining and job matching', cost: 1,
       when: s => !s.flags.skills,
       blurb: 'Retrain people whose industries are shrinking and match them to vacancies. Costs 0.3% of GDP a year for five years.',
-      now: s => { s.flags.skills = true; },
+      now: s => { s.flags.skills = true; s.temp.approval += 0.4; },
       mods: [{ key: 'govSpend', per: 0, add: 0.3, quarters: 20, label: 'skills' },
              { key: 'nairu', per: -0.04, quarters: 14, delay: 2 }] },
     { id: 'carbon', area: 'Planet', name: 'Carbon price', cost: 3,
@@ -227,14 +227,14 @@
     { id: 'renewables', area: 'Planet', name: 'Renewables build-out', cost: 1,
       when: s => !s.flags.renewables,
       blurb: 'Public money for solar, wind and storage: 1% of GDP a year for five years.',
-      now: s => { s.flags.renewables = true; },
+      now: s => { s.flags.renewables = true; s.temp.approval += 0.6; },
       mods: [{ key: 'govSpend', per: 0, add: 1, quarters: 20, label: 'renewables' },
              { key: 'renewables', per: 1.5, quarters: 24, delay: 2 },
              { key: 'carbonIntensity', per: -0.004, quarters: 30, delay: 4 }] },
     { id: 'housing', area: 'Build', name: 'Zoning reform and public housing', cost: 2,
       when: s => !s.flags.housing,
       blurb: 'Let cities build up. House prices stop running ahead of wages, eventually.',
-      now: s => { s.flags.housing = true; s.temp.approval -= 2; },
+      now: s => { s.flags.housing = true; s.temp.approval -= 0.8; },
       mods: [{ key: 'housePriceDrift', per: -0.15, quarters: 16, delay: 4 }] },
     { id: 'migration-up', area: 'People', name: 'Raise migration', cost: 1,
       when: s => s.popGrowth < 2.2,
@@ -284,12 +284,20 @@
     return REFORMS.filter(r => (r.repeat || !s.flags['done_' + r.id]) && (!r.when || r.when(s)));
   }
 
+  // What voters think of a bill on the day it passes: free dental is popular, a new tax on food is not.
+  const BILL_VOTERS = {
+    dental: 3, education: 2.5, jobguarantee: 3, infra: 1.5, minwage: 1.5, firb: 1.5, renewables: 1, 'migration-down': 1, 'wages-accord': 1, 'sovereign-fund': 1, skills: 0.5,
+    cbi: 0, qe: 0, 'defend-dollar': 0, competition: -0.5, housing: -1, peg: -1, sez: -1, politicise: -1,
+    float: -1.5, 'dereg-finance': -1.5, 'tariff-cut': -1.5, 'migration-up': -1.5, privatise: -4.5, 'labour-dereg': -4.5, gst: -4.5, carbon: -4.5
+  };
+  function voters(r) { return BILL_VOTERS[r.id] == null ? -r.cost * 1.5 : BILL_VOTERS[r.id]; }
+
   function enact(s, id) {
     const r = REFORMS.find(x => x.id === id);
     if (!r) throw new Error('No reform ' + id);
     if (r.when && !r.when(s)) return { ok: false, reason: 'Not available now' };
     if (s.approval < needs(r)) return { ok: false, reason: `Needs ${needs(r)}% approval to get through parliament`, needs: needs(r) };
-    s.approval = clamp(s.approval - r.cost * 1.5, 5, 90);   // every big change upsets someone
+    s.approval = clamp(s.approval + voters(r), 5, 90);
     if (r.now) r.now(s);
     (r.mods || []).forEach(m => s.mods.push({ ...m, delay: m.delay || 0 }));
     sway(s, BILL_CAMPS[id]);
@@ -361,17 +369,18 @@
   // ---------- what moves a number ----------
   // Runs the country forward two years with one thing changed and everything else (luck included)
   // the same, so the answer reflects today's economy. Returns moves sorted by how much they matter.
-  function whatMoves(s, key, quarters = 8) {
+  function whatMoves(s, key, quarters = 8, later = 24) {
     const read = r => key === 'gini' ? r.inequality : r[key];
     const run = tweak => {
       const h = s.history, c = JSON.parse(JSON.stringify({ ...s, history: [], log: [], reviews: [], bulletins: [], pending: null, offer: null }));
-      c.history = h.slice(); c.dry = true; c.approval = 60;
+      c.history = h.slice(); c.dry = true; c.approval = 60; c.endYear = 2999;
       if (tweak) tweak(c);
-      for (let i = 0; i < quarters; i++) step(c);
-      return read(c.history[c.history.length - 1]);
+      const at = [];
+      for (let i = 1; i <= later; i++) { step(c); if (i === quarters || i === later) at.push(read(c.history[c.history.length - 1])); }
+      return at;
     };
     const base = run(null), out = [];
-    const add = (kind, id, dir, name, tweak) => { const d = run(tweak) - base; if (ok(d)) out.push({ kind, id, dir, name, d }); };
+    const add = (kind, id, dir, name, tweak) => { const r = run(tweak), d = r[0] - base[0]; if (ok(d)) out.push({ kind, id, dir, name, d, later: r[1] - base[1] }); };
     const size = { taxRate: 1, govSpend: 1, transfers: 1, tariff: 5, cash: 1 };
     for (const k in DIALS) if (k !== 'cash' || !s.cbIndependent) for (const dir of [1, -1]) {
       const v = s[k] + dir * size[k]; if (v < DIALS[k].min || v > DIALS[k].max) continue;
@@ -473,13 +482,20 @@
     else s.nairu += 0.006 * (BASE_FISCAL.nairuHome(s) - s.nairu);
     s.unemployment = clamp(s.unemployment, 1.5, 35);
 
+    // Microeconomic reform works on prices slowly. When firms get more out of each worker, or more people can
+    // work without a wage scramble, unit costs lag behind until pay and spending catch up with the new capacity.
+    if (!ok(s.prodSlow)) s.prodSlow = s.productivity;
+    if (!ok(s.nairuSlow)) s.nairuSlow = s.home.nairu;
+    s.prodSlow += 0.05 * (s.productivity - s.prodSlow); s.nairuSlow += 0.05 * (s.home.nairu - s.nairuSlow);
+    const easing = 0.9 * (s.productivity - s.prodSlow) + 0.35 * (s.nairuSlow - s.home.nairu);
+
     // prices (Phillips curve with expectations and imported prices)
     const fxChange = (s.fx - fxPrev) / fxPrev * 100;
     s.inflation = 0.45 * s.inflation + 0.55 * s.expInflation
                 + 0.28 * s.gap
                 - 0.35 * fxChange * s.importShare * 4 * 0.5
                 + 0.05 * (s.tariff - 3)
-                + s.temp.supply
+                + s.temp.supply - easing
                 + 0.2 * gauss(R);
     s.inflation = clamp(s.inflation, -8, 400);
     s.expInflation = s.credibility * s.target + (1 - s.credibility) * (0.7 * s.expInflation + 0.3 * s.inflation);
@@ -563,7 +579,7 @@
     const housingPain = Math.max(0, homesVsWages(s) / 100 - 1) * 25;
     const approvalTarget = 58 - 2.2 * (misery - 7) + 2.5 * clamp(s.realWageGrowth, -6, 4)
                          - housingPain - 0.4 * Math.max(0, s.unrest - 30) + s.temp.approval * 4
-                         - 2 * (s.termsWon || 0);   // voters tire of any government
+                         - 2.6 * (s.termsWon || 0);   // voters tire of any government
     s.approval = clamp(s.approval + 0.3 * (approvalTarget - s.approval) + 1.2 * gauss(R), 5, 90);
     driftCamps(s);
     // angry unions fill the streets, and a street on fire shuts shops and scares investors
@@ -1443,5 +1459,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, hdi, target, TARGETS, scored, whatMoves, jobSafety, BILL_CAMPS, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, scored, whatMoves, jobSafety, BILL_CAMPS, voters, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
 });

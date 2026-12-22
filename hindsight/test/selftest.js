@@ -242,5 +242,18 @@ console.log('\n13. The three camps, and the road to ruin');
   const q = H.newGame(STARTS[1], { seed: 3 }); q.nextElection = 2099; q.snap = true; q.approval = 20; H.step(q); ok(q.gameOver && q.gameOver.title === 'Lost the election', 'a snap election can end you');
 }
 
+console.log('\n14. What voters think, and what reform does to prices');
+{
+  const s = noElections(H.newGame(STARTS[0], { seed: 4 })); H.fastForward(s, 6, () => 1);
+  const copy = () => JSON.parse(JSON.stringify(s)), after = (id, n, key) => { const c = copy(); c.approval = 60; if (id) H.enact(c, id); for (let i = 0; i < n; i++) { H.step(c); c.pending = null; } return key(c); };
+  for (const id of ['dental', 'education', 'infra', 'minwage', 'renewables']) { const c = copy(); c.approval = 60; H.enact(c, id); ok(c.approval > 60, `${id} is popular the day it passes`); }
+  for (const id of ['dental', 'education']) ok(after(id, 4, c => c.approval) > after(null, 4, c => c.approval), `${id} still helps a year on`);
+  for (const id of ['gst', 'privatise', 'carbon', 'labour-dereg']) { const c = copy(); c.approval = 60; H.enact(c, id); ok(c.approval < 57, `${id} costs you`); }
+  ok(H.REFORMS.every(r => isFinite(H.voters(r))), 'every bill has a voter verdict');
+  const m = H.whatMoves(s, 'inflationYoY'), of = id => m.find(x => x.id === id);
+  for (const id of ['competition', 'privatise', 'labour-dereg', 'dereg-finance', 'skills']) ok(of(id).later < -0.02 && of(id).later > -0.8, `${id} eases prices by year six (${of(id).later.toFixed(2)})`);
+  ok(of('infra').d > 0 && of('infra').later < 0, 'infrastructure heats prices first and cools them later');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
