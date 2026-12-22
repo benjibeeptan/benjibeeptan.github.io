@@ -518,7 +518,7 @@
     });
     const row = s.history[s.history.length - 1];
     row.growth4 = growth4(s.history, s.history.length - 1);
-    row.hits = TARGETS.filter(k => target(s, k, row).status === 'ok').length;
+    row.hits = scored(s).filter(k => target(s, k, row).status === 'ok').length;
   }
 
   // inflation over the last four quarters, the way the news reports it
@@ -559,7 +559,7 @@
       award('first', place === 1, 'Best country in the world', 'Number one for human development. Nobody lives longer, learns more and earns more.', 100);
       award('fair5', rankOf(s, r, 'fair') <= 5, 'Shared by everyone', 'Adjusted for inequality, your country is in the world\'s top five.', 40);
       award('climate', r.year >= 2030 && is('emissionsMt'), 'Climate target met', 'Emissions are on the path to net zero.', 25);
-      award('all9', r.hits >= 9, 'Nine on target', 'Nine of your eleven numbers are where they should be.', 25);
+      award('all9', r.hits >= 9, 'Nine on target', 'Nine of your numbers are where they should be.', 25);
     }
     if (s.q === 4) review(s);
   }
@@ -657,6 +657,9 @@
   // safe debt limit, and a long slump does the opposite.
   const TARGETS = ['hdi', 'unemployment', 'inflationYoY', 'growth4', 'cash', 'usd', 'cab', 'debt', 'realWage', 'gini', 'emissionsMt'];
 
+  // The cash rate is the Reserve Bank's job, so it only counts once you have taken it over.
+  const scored = s => s.cbIndependent ? TARGETS.filter(k => k !== 'cash') : TARGETS;
+
   // Human Development Index, the UN's own formula: the geometric mean of
   // health, education and income, each scaled between fixed goalposts.
   function hdi(s) {
@@ -749,7 +752,9 @@
     if (key === 'hdi') lo = Math.min(0.99, s.history[0].hdi + s.hdiPace * (row.t - s.history[0].t)) - 0.0005;
     else if (key === 'unemployment') { lo = row.nairu - 0.6; hi = row.nairu + 0.4; }
     else if (key === 'inflationYoY') { lo = s.target - 0.5; hi = s.target + 0.5; }
-    else if (key === 'growth4') { lo = row.trend - 0.6; hi = row.trend + 1; }
+    else if (key === 'growth4') {       // fast growth is only a worry once the economy has run out of spare workers
+      lo = row.trend - 0.6; hi = ok(row.gap) && row.gap < 1 ? null : row.trend + 1;
+    }
     else if (key === 'cash') { lo = Math.max(0, row.rule - 0.75); hi = row.rule + 0.75; }
     else if (key === 'usd') {
       const fair = s.usdPer100 * (1 + 0.6 * s.commodityShare * (row.tot - 100) / 100);
@@ -1187,7 +1192,7 @@
     s.lifeExp = at('lifeExp') + 0.08 * years; s.meanSchool = at('meanSchool') + 0.048 * years; s.expSchool = at('expSchool');
     s.gni = s.startGni * (s.startGdpPerHead ? s.gdpPerHead / s.startGdpPerHead : 1);
     s.worldIndex = 100 * Math.pow(1.025, years); s.fxSlow = s.fx;
-    h.forEach(r => { r.hits = TARGETS.filter(k => target(s, k, r).status === 'ok').length; });
+    h.forEach(r => { r.hits = scored(s).filter(k => target(s, k, r).status === 'ok').length; });
   }
 
   // Advance several quarters (fast forward), stopping on events that need a choice.
@@ -1208,5 +1213,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, repair, score, hdi, target, TARGETS, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, hdi, target, TARGETS, scored, rank, SALARY, standings, rankOf, nth, DIALS, REFORMS, EVENTS, rng, taylor };
 });

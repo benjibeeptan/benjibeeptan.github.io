@@ -1,17 +1,17 @@
-"""Closing down sale. Slow twelve-bar in A minor, 62 bpm, triplet feel."""
+"""Closing down sale. Slow twelve-bar in A minor, 62 bpm, triplet feel. Second take: a whole extra chorus for the saxophone."""
 from kit import *
-s = Song('slump', 62, 36 * 4, seed=5, human=.012)
+s = Song('slump', 62, 48 * 4, seed=5, human=.012)
 V = {'Am7': ('A', 'G3 C4 E4'), 'Dm7': ('D', 'F3 C4 E4'), 'A7': ('A', 'G3 C#4 F4'), 'F7': ('F', 'Eb3 A3 D4'), 'E7': ('E', 'G#3 D4 G4'), 'D9': ('D', 'F#3 C4 E4'), 'Am6': ('A', 'F#3 C4 E4')}
 CH = ['Am7', 'Dm7', 'Am7', 'A7', 'Dm7', 'Dm7', 'Am7', 'Am6', 'F7', 'E7', 'Am7', 'E7']
 R = {'A': 33, 'D': 38, 'F': 29, 'E': 28}; WALK = {'A': (0, 3, 7, 10), 'D': (0, 3, 7, 5), 'F': (0, 4, 7, 10), 'E': (0, 4, 7, 8)}
 q = 1 / 3; bass, pn, dr, org = [], [], [], []
-for ch in range(3):
+for ch in range(4):
     for i, c in enumerate(CH):
         b = ch * 12 + i; o = b * 4; root, v = V[c]; v = [n(x) for x in v.split()]; r = R[root]; nx = R[V[CH[(i + 1) % 12]][0]]
         w = WALK[root]
         if ch == 0: bass += [(o, r, 1.9, 88), (o + 2, r + w[2], 1.55, 78), (o + 3 + 2 * q, nx + (1 if nx < r else -1), .3, 72)]
         else: bass += [(o + k, r + w[k], .92, 86 - 4 * (k % 2)) for k in range(3)] + [(o + 3, nx + (1 if i % 2 else -1), .9, 84)] + ([(o + 1 + 2 * q, r + 12, .25, 62)] if i % 3 == 1 else [])
-        if ch == 2 and i not in (11,): pn += [(o + k * q, p + (12 if p < 58 else 0), .3, 52 + (8 if k % 3 == 0 else 0)) for k in range(12) for p in v[1:]] + [(o, v[0], 1.8, 56)]
+        if ch >= 2 and i not in (11,): pn += [(o + k * q, p + (12 if p < 58 else 0), .3, 52 + (8 if k % 3 == 0 else 0)) for k in range(12) for p in v[1:]] + [(o, v[0], 1.8, 56)]
         else:
             for t, d, vv in ([(0, 1.6, 54), (1 + 2 * q, .3, 60), (2 + 2 * q, 1.2, 50)] if i % 2 == 0 else [(2 * q, .3, 56), (1, 1.8, 54), (3 + 2 * q, .3, 48)]): pn += [(o + t, p, d, vv) for p in v]
         # brushes: a swish on every beat, a tap on two and four
@@ -21,18 +21,20 @@ for ch in range(3):
         dr += [(o, 36, .3, 56)] + ([(o + 2 + 2 * q, 36, .3, 42)] if i % 2 else []) + ([(o + 3 + q, 38, .2, 34), (o + 3 + 2 * q, 38, .2, 46)] if i in (3, 7, 11) else [])
         if ch: org += [(o, p, 4.05, 50) for p in v]
 TURN = "0:A4:.3 .33:C5:.3 .67:E5:.3 1:G5:.6 1.67:F#5:.3 2:F5:.6 2.67:E5:.3 3:D5:.3 3.33:B4:.3 3.67:G#4:.3"
-pn += line(TURN, 11, 66) + line(TURN, 23, 66) + line("0:E4:.6 .67:G#4:.3 1:B4:.6 1.67:D5:.3 2:G5:1.5 3:E5:.9", 35, 60)
+pn += line(TURN, 11, 66) + line(TURN, 23, 66) + line(TURN, 35, 66) + line("0:E4:.6 .67:G#4:.3 1:B4:.6 1.67:D5:.3 2:G5:1.5 3:E5:.9", 47, 60)
 TH1 = """0:E5:1.3~-1 1.33:D5:.3 1.67:C5:.3 2:A4:1.8 | 1:C5:.6 1.67:D5:.3 2:F5:.6 2.67:D5:1.2 | 0:E5:1.5~-1 1.67:D5:.3 2:C5:.6 2.67:A4:1.3 | 2:G4:.6 2.67:A4:.3 3:C#5:.9 |
 0:F5:1.3 1.33:E5:.3 1.67:D5:.3 2:C5:.9 3:A4:.9 | 1:C5:.6 1.67:D5:1.8~-1 | 0:E5:.6 .67:G5:.9~-1 1.67:E5:.3 2:D5:.3 2.33:C5:.3 2.67:A4:1.3 | |
 0:A5:.9~-2 1:G5:.6 1.67:Eb5:.3 2:C5:1.5 | 0:G5:.6 .67:E5:.6 1.33:D5:.6 2:B4:.6 2.67:G#4:1.2 | 0:A4:2.6"""
 SOLO = """1:A4:.3 1.33:C5:.3 1.67:D5:.3 2:E5:1.8~-1 | 0:D5:.3 .33:F5:.3 .67:A5:1~-1 1.67:G5:.3 2:F5:.3 2.33:D5:.3 2.67:C5:1.2 | .67:A4:.3 1:C5:.3 1.33:D5:.3 1.67:Eb5:.3 2:E5:.3 2.33:G5:.3 2.67:E5:1.2 | 0:C#5:.6 .67:E5:.3 1:G5:1.5~-1 2.67:F5:.3 3:E5:.9 |
 0:A5:1.6~-2 1.67:C6:.3 2:A5:.3 2.33:G5:.3 2.67:F5:.6 3.33:D5:.6 | .67:F5:.3 1:D5:.3 1.33:C5:.3 1.67:A4:1.8 | 1:C5:.3 1.33:D5:.3 1.67:E5:.3 2:G5:.6 2.67:A5:1.2~-1 | 0:G5:.3 .33:E5:.3 .67:D5:.3 1:C5:.3 1.33:A4:1.8 |
 0:C6:1.3~-1 1.33:A5:.3 1.67:G5:.3 2:Eb5:.6 2.67:C5:1.2 | 0:B4:.6 .67:D5:.3 1:E5:.6 1.67:G5:.6~-1 2.33:E5:.3 2.67:D5:.3 3:B4:.9 | 0:C5:.6 .67:A4:2.4~-1"""
+LONG = """0:E5:3.4~-2 3.67:D5:.3 | 0:F5:2.6~-1 2.67:E5:.6 3.33:D5:.6 | 0:E5:3.8~-1 | 0:G5:1.6~-1 1.67:E5:.3 2:C#5:1.8 | 0:A5:3.5~-2 3.67:G5:.3 | 0:F5:1.6 1.67:D5:2.2 | 0:E5:3.8~-1 | 1:C5:.3 1.33:D5:.3 1.67:E5:.3 2:A5:1.9~-2 |
+0:C6:2.6~-2 2.67:A5:.6 3.33:G5:.6 | 0:G#5:1.6 1.67:B4:.3 2:D5:.6 2.67:E5:1.2 | 0:A4:3.7~-1 | """
 s.part('kit', dr, 40, drums=True, db=-25, hp=50, lp=11000, verb=.15)
 s.part('bass', bass, 32, db=-22, hp=42, lp=3800, verb=.06)
 s.part('piano', pn, 0, db=-23.5, pan=-.2, hp=90, lp=6000, verb=.2)
 s.part('guitar', line(TH1, 0, 82), 26, db=-21, pan=.2, hp=110, lp=5000, verb=.3)
-s.part('tenor', line(SOLO, 12, 88, tr=-12) + line(TH1, 24, 92, tr=-12), 66, db=-21, pan=.08, hp=110, lp=6000, verb=.32)
-s.part('mute', line(TH1, 24, 66), 59, db=-26, pan=-.3, hp=220, lp=6000, verb=.4)
+s.part('tenor', line(SOLO, 12, 88, tr=-12) + line(LONG, 24, 98, tr=-12) + line(TH1, 36, 92, tr=-12), 66, db=-20, pan=.08, hp=110, lp=7000, verb=.34, sing=.24)
+s.part('mute', line(TH1, 36, 66), 59, db=-26, pan=-.3, hp=220, lp=6000, verb=.4)
 s.part('organ', org, 16, db=-34, pan=.35, hp=150, lp=2500, verb=.3)
 mix(s, 2.0, 4200, wow=.0004, target=-18)

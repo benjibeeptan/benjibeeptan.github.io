@@ -33,8 +33,8 @@ class Song:
         s.name, s.bpm, s.beats, s.swing, s.grid, s.human = name, bpm, beats, swing, grid, human
         s.parts, s.rng = [], random.Random(seed)
         s.len = int(round(beats * 60 / bpm * SR)); s.sections = []
-    def part(s, name, notes, prog=0, bank='muse', drums=False, db=-20, pan=0, hp=30, lp=16000, verb=.15, chip=None, fx=None, human=None, tune=0, legato=1):
-        s.parts.append(dict(name=name, notes=notes, prog=prog, bank=bank, drums=drums, db=db, pan=pan, hp=hp, lp=lp, verb=verb, chip=chip, fx=fx, human=s.human if human is None else human, tune=tune, legato=legato))
+    def part(s, name, notes, prog=0, bank='muse', drums=False, db=-20, pan=0, hp=30, lp=16000, verb=.15, chip=None, fx=None, human=None, tune=0, legato=1, sing=0, sfx=None):
+        s.parts.append(dict(name=name, notes=notes, prog=prog, bank=bank, drums=drums, db=db, pan=pan, hp=hp, lp=lp, verb=verb, chip=chip, fx=fx, human=s.human if human is None else human, tune=tune, legato=legato, sing=sing, sfx=sfx))
     def at(s, beat):                 # swing: push the second half of each pair late
         if not s.swing: return beat
         pair = s.grid * 2; k = np.floor(beat / pair + 1e-9); x = (beat - k * pair) / pair
@@ -61,6 +61,18 @@ def render_midi(song, p):
             for k in range(9):
                 x = bend * (1 - k / 8) ** 1.5
                 ev.append((t0 - .005 + k * .022 * song.bpm / 60, 2.5, mido.Message('pitchwheel', channel=ch, pitch=int(max(-8191, min(8191, x / 12 * 8191))))))
+        if p['sing']:                # breath: swell into long notes, and let vibrato arrive late
+            sec = 60 / song.bpm; L = (t1 - t0) * sec; q = lambda x: t0 + x / sec
+            ev.append((t0 - .002, 1, mido.Message('control_change', channel=ch, control=11, value=108 if L < .5 else 88)))
+            if L >= .5:
+                for k in range(1, int(L / .05)):
+                    x = k * .05; e = 88 + 36 * min(1, x / (L * .45)) - (30 * max(0, x / L - .7) / .3)
+                    ev.append((q(x), 2.4, mido.Message('control_change', channel=ch, control=11, value=int(e))))
+                for k in range(int(max(0, L - .3) / .02)):
+                    x = .3 + k * .02; dep = p['sing'] * min(1, (x - .3) / .5)
+                    ev.append((q(x), 2.6, mido.Message('pitchwheel', channel=ch, pitch=int(dep * np.sin(2 * np.pi * 5.1 * x) / 12 * 8191))))
+            elif not bend: ev.append((t0 - .003, 1, mido.Message('pitchwheel', channel=ch, pitch=0)))
+            if L >= .5: ev.append((t1 + .001, 2.9, mido.Message('pitchwheel', channel=ch, pitch=0)))
     ev.sort(key=lambda e: (e[0], e[1])); last = 0
     for t, _, m in ev:
         tick = int(round(max(0, t) * tpb)); m.time = max(0, tick - last); last = max(last, tick); tr.append(m)
@@ -84,6 +96,33 @@ def render_chip(song, p):
             if a: y += a * np.sin(h * ph)
         env = np.minimum(1, t / .004) * (c.get('sus', .6) + (1 - c.get('sus', .6)) * np.exp(-t * c.get('dec', 6))) * np.clip((L + .05 - t) / .05, 0, 1)
         i = int(t0 * SR); y = (y * env * vel / 100).astype(np.float32); e = min(m, len(x) - i); x[i:i + e] += y[:e, None]
+    return x, 0
+
+def render_sfx(song, p):             # bar fight noises: (beat, name, velocity, pan)
+    r = np.random.default_rng(9); x = np.zeros((song.len + SR * 4, 2), np.float32); spb = 60 / song.bpm
+    def nz(m, lo, hi): return np.fft.irfft(np.fft.rfft(r.standard_normal(m)) * band(m, lo, hi), n=m)
+    def make(name):
+        if name == 'punch':
+            m = int(.28 * SR); t = np.arange(m) / SR; y = 1.1 * np.sin(2 * np.pi * (70 * t + 5 * (1 - np.exp(-t * 28)))) * np.exp(-t * 17) + 5 * nz(m, 700, 3500) * np.exp(-t * 75)
+        elif name == 'glass':
+            m = int(1.1 * SR); t = np.arange(m) / SR; y = 4 * nz(m, 3000, 12000) * np.exp(-t * 26)
+            for _ in range(26):
+                d = r.uniform(0, .5) ** 1.4; f = r.uniform(2300, 8200); u = np.maximum(0, t - d); y += .2 * np.sin(2 * np.pi * f * u) * np.exp(-u * r.uniform(14, 45)) * (t > d)
+        elif name == 'chair':
+            m = int(.6 * SR); t = np.arange(m) / SR; y = np.zeros(m)
+            for d in (0, .07, .12, .21, .3): u = np.maximum(0, t - d); y += (t > d) * (np.sin(2 * np.pi * r.uniform(150, 420) * u) * np.exp(-u * 38) + 3 * nz(m, 300, 2500) * np.exp(-u * 60)) * r.uniform(.4, 1)
+        elif name == 'ricochet':
+            m = int(.8 * SR); t = np.arange(m) / SR; f = 2600 * np.exp(-t * 1.7); y = 5 * nz(m, 500, 6000) * np.exp(-t * 40) + .35 * np.sin(2 * np.pi * np.cumsum(f) / SR + 3 * np.sin(2 * np.pi * 23 * t)) * np.exp(-t * 5) * np.minimum(1, t / .03)
+        else:                        # 'hey': a dozen rough voices
+            m = int(.42 * SR); t = np.arange(m) / SR; y = np.zeros(m)
+            for _ in range(12):
+                f = r.uniform(120, 260) * (1 + .12 * np.exp(-t * 9)) * (1 - .25 * t); ph = 2 * np.pi * np.cumsum(f) / SR
+                for h in range(1, 22): fr = h * f.mean(); y += np.sin(h * ph + r.uniform(0, 6)) * (np.exp(-((fr - 560) / 170) ** 2) + .7 * np.exp(-((fr - 1900) / 300) ** 2) + .05) * .1
+            y = (y + .8 * nz(m, 500, 4000)) * np.minimum(1, t / .03) * np.exp(-np.maximum(0, t - .16) * 16)
+        return y / np.abs(y).max()
+    for beat, name, vel, pan in p['sfx']:
+        y = make(name) * vel / 100; i = int(song.at(beat) * spb * SR); th = (pan + 1) * np.pi / 4
+        x[i:i + len(y)] += (y[:, None] * np.array([np.cos(th), np.sin(th)])).astype(np.float32)
     return x, 0
 
 def fold(x, pre, L):                 # everything past the end wraps to the start
@@ -114,7 +153,7 @@ def loud(x):                         # loudness while it is playing, not countin
 def mix(song, secs=1.4, dark=5000, target=-17, wow=0, master=None):
     L = song.len; dry = np.zeros((L, 2), np.float32); send = np.zeros((L, 2), np.float32); rep = []
     for p in song.parts:
-        x, pre = render_chip(song, p) if p['chip'] else render_midi(song, p)
+        x, pre = render_sfx(song, p) if p['sfx'] else render_chip(song, p) if p['chip'] else render_midi(song, p)
         x = circ(fold(x, pre, L), band(L, p['hp'], p['lp']))
         if p['fx']: x = p['fx'](x, song)
         raw = loud(x); x *= 10 ** ((p['db'] - raw) / 20)

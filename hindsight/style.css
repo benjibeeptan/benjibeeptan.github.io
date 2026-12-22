@@ -451,3 +451,5 @@ h1,h2,h3{margin:0;font-weight:400}
 @media (prefers-reduced-motion:reduce){.shard{display:none}.glass.cracked{animation:none}}
 .saverow.closed{opacity:.92}.saverow.closed b{font:16px/1 var(--type);text-transform:uppercase;letter-spacing:.08em;color:#9c2a1b;border:2px solid #9c2a1b;padding:6px 10px 4px;transform:rotate(-3deg);display:inline-block}
 @media (max-width:640px){.chart{grid-template-columns:28px minmax(0,1.5fr) minmax(0,1fr);gap:6px}}
+
+.chart.theirs .mark{color:var(--faded)}

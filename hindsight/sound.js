@@ -1,4 +1,4 @@
-/* Hindsight: sound. The effects are synthesised with Web Audio; the music is four MP3s in music/.
+/* Hindsight: sound. The effects are synthesised with Web Audio; the music is eight MP3s in music/.
    Three layers: music that follows the economy, street ambience under the window,
    and office sound effects (typewriter, stamp, telegram, crowd). */
 (function () {
@@ -85,21 +85,29 @@
     groan() { noise(1.6, { freq: 300, q: 1.2, vol: 0.08, attack: 0.3, sweep: 0.6 }); }
   };
 
-  // ---------- music: four original tunes that share one melody ----------
+  // ---------- music: eight original tunes that share one melody ----------
   // Written for the game (sources in music/src). Each file has half a second of the loop
   // repeated at both ends, so an MP3 decoder's padding can't be heard at the join.
+  // Two tunes for every state of the economy; they take turns.
   const PAD = 0.5;
   const TUNES = {
-    boom: { len: 117.73585, bar: 240 / 106, cues: [0, 4, 20, 36] },        // Surplus: funky jazz
-    calm: { len: 142.7027, bar: 240 / 74, cues: [0, 4, 20] },              // Quiet quarter: felt piano
-    slump: { len: 139.35483, bar: 240 / 62, cues: [0, 12, 24] },           // Closing down sale: slow blues
-    ruin: { len: 74.21052, bar: 240 / 152, cues: [0, 8, 31] }              // Run on the banks: chaos
+    boom: { mood: 'boom', len: 117.73585, bar: 240 / 106, cues: [0, 4, 20, 36] },   // Surplus: funky jazz
+    boom2: { mood: 'boom', len: 124.44444, bar: 240 / 108, cues: [0, 4, 20] },      // Everybody's hiring: soul
+    calm: { mood: 'calm', len: 125.21739, bar: 240 / 92, cues: [0, 4, 20] },        // Quiet quarter: piano
+    calm2: { mood: 'calm', len: 128.57143, bar: 240 / 112, cues: [0, 4, 20] },      // Open for business: tack piano and clarinet
+    slump: { mood: 'slump', len: 185.80644, bar: 240 / 62, cues: [0, 12, 24] },     // Closing down sale: slow blues
+    slump2: { mood: 'slump', len: 168, bar: 3, cues: [0, 4, 28] },                  // Queue round the block: soul sax
+    ruin: { mood: 'ruin', len: 74.21052, bar: 240 / 152, cues: [0, 8, 31] },        // Run on the banks: chaos
+    ruin2: { mood: 'ruin', len: 116.57143, bar: 240 / 140, cues: [0, 4, 20, 40] }   // Last orders: a bar fight
   };
+  const PAIRS = { boom: ['boom', 'boom2'], calm: ['calm2', 'calm'], slump: ['slump2', 'slump'], ruin: ['ruin2', 'ruin'] };
+  const turn = {};                 // which of the pair is next
+  let swapTimer = 0;
   const LADDER = ['ruin', 'slump', 'calm', 'boom'];
   const files = {}, bufs = {};
   let want = 'calm', now = null, changing = 0, wantTimer = 0;
   function fetchTune(name) {
-    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=5`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=6`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
   }
   async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
@@ -108,14 +116,20 @@
     Object.keys(bufs).forEach(k => { if (!now || k !== now.name) delete bufs[k]; });
     return (bufs[name] = b);
   }
-  async function playTune(name) {
+  // play a mood: the next tune of its pair, then the other one when that has been round once
+  function playTune(mood, swap) {
+    if (now && TUNES[now.name].mood === mood && !swap) return;
+    const i = turn[mood] = ((turn[mood] == null ? -1 : turn[mood]) + 1) % 2;
+    return playFile(PAIRS[mood][i]);
+  }
+  async function playFile(name) {
     const ticket = ++changing;
     let b; try { b = await tune(name); } catch (e) { return; }      // no music offline: the rest still works
     if (ticket !== changing || (now && now.name === name)) return;
     const T = TUNES[name], t = a.currentTime, old = now;
     let at = t + 0.15;
     if (old) {
-      const O = TUNES[old.name], worse = LADDER.indexOf(name) < LADDER.indexOf(old.name), g = old.g.gain;
+      const O = TUNES[old.name], worse = LADDER.indexOf(T.mood) < LADDER.indexOf(O.mood), g = old.g.gain;
       at = old.t0 + Math.max(1, Math.ceil((t - old.t0 + 0.5) / O.bar)) * O.bar;         // wait for the bar line
       g.cancelScheduledValues(t); g.setValueAtTime(1, t);
       if (worse) {        // bad news: the record drags to a stop
@@ -128,12 +142,14 @@
     const src = a.createBufferSource(), g = gain(0, music); src.buffer = b; src.loop = true;
     src.loopStart = PAD; src.loopEnd = PAD + T.len; src.connect(g);
     const cue = T.cues[Math.floor(Math.random() * T.cues.length)] * T.bar;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' ? 1.5 : 0.08));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' ? 1.2 : 0.08));
     src.start(at, PAD + cue);
     now = { name, src, g, t0: at };
+    clearTimeout(swapTimer);
+    swapTimer = setTimeout(() => { if (on && !document.hidden && now && now.name === name) playTune(want, true); }, (at - t + Math.max(60, T.len - cue)) * 1000);
   }
   function setTune(name) {
-    if (!TUNES[name] || (name === want && now)) return;
+    if (!PAIRS[name] || (name === want && now)) return;
     want = name;
     if (!started) return;
     // wait a moment, so clicking through quarters fast doesn't chop the music up
@@ -176,21 +192,22 @@
       if (!ctx()) return;
       if (!started) {
         started = true; startAmbience(); playTune(want);
-        setTimeout(() => LADDER.reduce((p, n) => p.then(() => fetchTune(n)).catch(() => {}), Promise.resolve()), 4000);   // fetch the others while you read
+        setTimeout(() => LADDER.reduce((p, n) => p.then(() => fetchTune(PAIRS[n][0])).catch(() => {}), Promise.resolve()), 4000);   // fetch the others while you read
       }
     },
     toggle() {
       on = !on;
       try { localStorage.setItem(PREF, on ? '1' : '0'); } catch (e) {}
-      if (on) { Sound.wake(); if (a && now && now.name !== want) playTune(want); master.gain.setTargetAtTime(0.9, a.currentTime, 0.2); }
+      if (on) { Sound.wake(); if (a && now && TUNES[now.name].mood !== want) playTune(want); master.gain.setTargetAtTime(0.9, a.currentTime, 0.2); }
       else if (a) master.gain.setTargetAtTime(0, a.currentTime, 0.1);
       return on;
     },
     play(name) { if (!on || !a) return; try { FX[name](); } catch (e) { /* sound is optional */ } },
     setMood(m, b, name) { mood = m; busy = b; if (a) setAmbience(); if (name) setTune(name); },
     get tune() { return now ? now.name : null; },
+    get mood() { return now ? TUNES[now.name].mood : null; },
     pause() { if (a && a.state === 'running') a.suspend(); },
-    resume() { if (a && on && a.state === 'suspended') a.resume(); if (a && on && now && now.name !== want) playTune(want); }
+    resume() { if (a && on && a.state === 'suspended') a.resume(); if (a && on && now && TUNES[now.name].mood !== want) playTune(want); }
   };
   document.addEventListener('visibilitychange', () => document.hidden ? Sound.pause() : Sound.resume());
   window.Sound = Sound;
