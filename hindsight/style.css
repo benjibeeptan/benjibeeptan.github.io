@@ -671,3 +671,5 @@ h1,h2,h3{margin:0;font-weight:400}
 
 .feed{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,230,190,.5) transparent}.feed>*{flex:none}
 @media (min-width:761px){.window:has(.feedhead) .ticker{right:10px}.feed{max-height:calc(100% - 50px)}}
+
+.backing{margin:0 0 4px;font:calc(14px*var(--t))/1.3 var(--type);color:var(--ink2)}.backing b{font-weight:400;color:var(--ink)}.backing em{font-style:normal;color:#9b2f21}

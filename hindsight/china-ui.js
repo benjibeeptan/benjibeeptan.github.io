@@ -119,6 +119,12 @@
   const LAND = {
     tr, advisers, tour, portrait, tourKey: 'hindsight-tour-china', notes: NOTES,
     money: v => '¥' + Math.round(v).toLocaleString('en-AU'), dollar: '¥', unit: 10,
+    // why a bill will or won't pass, said out loud beside the bills
+    backing: (g, have, blocked) => {
+      const p = Math.round(g.camps.treasury), a = Math.round(g.approval), low = p < a;
+      const fix = !blocked ? '' : low ? (g.deficit > 3 ? `The planners are blocking you. Shrink your ${g.deficit.toFixed(1)}% deficit to win them back.` : 'The planners are blocking you. Side with them on something.') : 'The public is against you. Shorten the queues and lift pay.';
+      return [`Backing ${have}%:`, `half your approval (${a}%), half the planners (${p}%).`, fix];
+    },
     camps: { unions: 'Workers', business: 'Provinces', treasury: 'Planners' },
     vote: g => g.nextElection + ' Congress', election: ['Party Congress', g => `Q3 ${g.nextElection}`],
     names: ['Li Run', 'Yu Suan', 'Huo Bi', 'Gu Piao', 'Fu Zhai', 'Qian Duoduo', 'Cai Wuli', 'Jin Rong', 'Wen Jian', 'Shi Chang'],      // profit, budget, currency, shares, in debt, lots of money, broke, finance, steady, market

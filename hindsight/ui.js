@@ -984,7 +984,8 @@
     const areas = [...new Set(avail.map(r => r.area))].sort(), bar = $('billsBar'); if (!areas.includes(billArea)) billArea = '';
     bar.textContent = ''; ['', ...areas].forEach(a => bar.append(el('button', { type: 'button', 'aria-pressed': String(a === billArea), onclick: () => { billArea = a; Sound.play('key'); renderReforms(); $('reforms').scrollTop = 0; const on = bar.querySelector('[aria-pressed="true"]'); if (on) on.focus({ preventScroll: true }); } }, a || 'All')));
     const passable = avail.filter(r => H.needs(r) <= have).length;
-    $('billsNote').textContent = land ? `Backing ${Math.round(have)}%. ${passable} of ${avail.length} would pass today` : `${passable} of ${avail.length} would pass today`; $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
+    $('billsNote').textContent = `${passable} of ${avail.length} would pass today`; const why = land && land.backing ? land.backing(g, Math.round(have), avail.length - passable) : null; $('backing').hidden = !why; $('backing').textContent = ''; if (why) $('backing').append(el('b', { text: why[0] }), ' ' + why[1], why[2] ? el('em', { text: ' ' + why[2] }) : '');
+    $('billsNote').title = 'Supply figures are what the economy can make after ten years, compared with not passing the bill';
     H.REFORMS.filter(r => avail.includes(r) && (!billArea || r.area === billArea)).sort((a, b) => (H.needs(a) > have) - (H.needs(b) > have) || PLUMBING.includes(a.id) - PLUMBING.includes(b.id)).forEach(r => {
       const need = H.needs(r), short = have < need;
       const chips = el('p', { class: 'chips' }, ...billEffects(r).map(([t, good]) => el('span', { class: good ? 'good' : 'bad', text: t })));
