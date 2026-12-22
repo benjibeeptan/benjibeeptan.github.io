@@ -1021,9 +1021,15 @@
       P('#ebe2c8', 12, 12, 10, 8); P('#d6c8a3', 12, 19, 10, 1); P('#231f1c', 15, 14, 4, 4); P('#ebe2c8', 16, 15, 2, 2);
       [[13, 13], [17, 13], [20, 14], [20, 17], [17, 18], [13, 17]].forEach(([x, y]) => P('#4b443c', x, y));
     });
-    on('spMug', P => { // cold coffee
-      P('#cfd6d2', 2, 6, 12, 15); P('#eef1ea', 3, 6, 4, 15); P('#9fa9a6', 12, 7, 2, 14); P('#3a2418', 3, 5, 10, 3); P('#5a3a26', 4, 5, 6, 1); P('#eef1ea', 2, 4, 12, 1); P('#cfd6d2', 2, 5, 1, 3); P('#cfd6d2', 13, 5, 1, 3);
-      P('#cfd6d2', 14, 9, 4, 2); P('#9fa9a6', 16, 11, 2, 5); P('#cfd6d2', 14, 15, 3, 2); P('#34507a', 2, 12, 12, 2);
+    on('spMug', P => { // the last Treasurer's coffee, still hot
+      const dark = '#14100c', shade = '#8f9a98', mid = '#c6cec9', lit = '#eef1ea';
+      P(dark, 20, 6, 6, 2); P(dark, 25, 7, 2, 9); P(dark, 20, 15, 6, 2); P(mid, 20, 7, 5, 2); P(shade, 24, 8, 2, 7); P(mid, 20, 14, 4, 2);   // handle
+      P(dark, 1, 1, 20, 21); P(dark, 2, 22, 18, 1); P(mid, 2, 2, 18, 19); P(mid, 3, 21, 16, 1);
+      P(lit, 3, 5, 5, 16); P('#ffffff', 4, 6, 1, 12); P(shade, 17, 5, 3, 16); P(shade, 4, 21, 15, 1);
+      P(lit, 2, 1, 18, 1); P('#2a180f', 3, 2, 16, 3); P('#5f3b24', 4, 2, 10, 1); P('#7d5234', 5, 2, 4, 1); P(lit, 2, 5, 16, 1);                 // rim and coffee
+      [[4, 9], [5, 9], [6, 10], [7, 11], [8, 10], [9, 10], [10, 12], [11, 13], [12, 12], [13, 14], [14, 16], [15, 17]].forEach(([x, y]) => P('#b23a2a', x, y, 1, 2));
+      P('#b23a2a', 12, 18, 5, 1); P('#b23a2a', 16, 14, 1, 5);                                                                                // a chart, heading down
+      P('#4a2d1a', 0, 23, 22, 2); P('#6d4528', 0, 23, 20, 1);                                                                                // coaster
     });
     on('spStamp', P => { // rubber stamp and its ink pad
       P('#1a1310', 12, 13, 18, 8); P('#3a2a1d', 12, 12, 18, 7); P('#8e2c20', 14, 13, 14, 4); P('#b23a2a', 15, 13, 9, 1);
@@ -1031,6 +1037,20 @@
     });
   }
   drawDesk();
+  // three wisps of steam, redrawn ten times a second while the desk is on screen
+  function steam(t) {
+    const c = $('spSteam'), x = c.getContext('2d'), H0 = c.height; x.clearRect(0, 0, c.width, H0);
+    [[6, 0, 27], [11, 2.1, 36], [15, 4.4, 24]].forEach(([cx, ph, tall]) => {
+      for (let y = 0; y < tall; y++) {
+        const up = y / tall, puff = Math.sin(y * 0.33 - t * 2.1 + ph * 3) * 0.5 + 0.5, a = (1 - up) * (0.3 + 0.7 * puff);
+        if (a < 0.14) continue;
+        x.fillStyle = `rgba(255,240,216,${a > 0.6 ? 0.72 : a > 0.34 ? 0.5 : 0.28})`;
+        x.fillRect(Math.round(cx + Math.sin(y * 0.2 - t * 1.3 + ph) * (0.6 + up * 3.4)), H0 - 1 - y, a > 0.6 ? 3 : 2, 1);
+      }
+    });
+  }
+  steam(1.2);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden && !$('start').hidden) steam(performance.now() / 1000); }, 100);
   // pick a paper up to read it; click anywhere else to put it down
   document.querySelectorAll('#pile .doc').forEach(d => d.addEventListener('click', () => {
     const was = d.classList.contains('held');
