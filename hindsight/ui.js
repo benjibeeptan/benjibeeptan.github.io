@@ -72,6 +72,7 @@
     const s = data.game;
     if (!s || !Array.isArray(s.history) || !s.history.length || !s.startId || typeof s.year !== 'number') throw new Error('the save is missing its history');
     if (!STARTS.some(x => x.id === s.startId)) throw new Error('it is for a starting file this version does not have');
+    H.repair(s, (STARTS.find(x => x.id === s.startId) || {}).state);
     return { v: SAVE_VERSION, at: data.at || Date.now(), game: s };
   }
   function save() {

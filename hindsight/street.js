@@ -401,7 +401,10 @@
     start() { if (running || reduce || !canvas) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
     // s: the game state's latest numbers
-    setMood(s) {
+    setMood(raw) {
+      const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+      const s = { gap: n(raw.gap, 0), unemployment: n(raw.unemployment, 5), approval: n(raw.approval, 50), realWageGrowth: n(raw.realWageGrowth, 0),
+        inflation: n(raw.inflation, 2.5), unrest: n(raw.unrest, 10), housing: n(raw.housing, 0), emissions: n(raw.emissions, 100), growth: n(raw.growth, 0) };
       const m = Math.max(-1, Math.min(1, (s.gap * 0.18) - (s.unemployment - 5) * 0.22 + (s.approval - 50) / 60 + (s.realWageGrowth || 0) * 0.08 - Math.max(0, s.inflation - 4) * 0.08));
       mood = { m, unemp: s.unemployment, unrest: s.unrest, housing: s.housing, smog: Math.max(0, (s.emissions - 80) / 80), inflation: s.inflation, growth: s.growth, approval: s.approval };
       const key = [Math.round(m * 10), Math.round(s.unemployment * 2), Math.round(s.unrest / 10), Math.round(s.housing * 6), Math.round(mood.smog * 8), s.inflation > 4].join('|');

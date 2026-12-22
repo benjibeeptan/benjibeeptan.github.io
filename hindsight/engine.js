@@ -289,6 +289,7 @@
   function step(s) {
     if (s.gameOver) return s;
     if (s.pending) throw new Error('Answer the event first');
+    repair(s);
     const R = rng(0); R.state = s.rngState;
     applyMods(s);
 
@@ -724,7 +725,65 @@
 
   // ---------- saves ----------
   function save(s) { return JSON.stringify(s); }
-  function load(json) { return JSON.parse(json); }
+  function load(json, startState) { return repair(JSON.parse(json), startState); }
+
+  // Saves made by an older version can lack fields added later, and one bad
+  // number spreads to everything in a quarter. repair() fills gaps from the
+  // start's own settings (then the defaults), and if a value has gone bad it
+  // uses the last good quarter in the history. Returns the list of fixes.
+  const HIST_KEYS = ['gdpGrowth', 'gap', 'unemployment', 'inflation', 'cash', 'debt', 'deficit', 'fx', 'housePrice',
+    'realWage', 'gdpPerHead', 'emissions', 'inequality', 'approval', 'unrest', 'credibility', 'cab', 'tradeBal', 'nfl', 'usd'];
+  const ok = v => typeof v === 'number' && isFinite(v);
+  function repair(s, startState) {
+    const fixed = [];
+    if (!s || typeof s !== 'object') return s;
+    const src = startState || {};
+    const hist = Array.isArray(s.history) ? s.history : (s.history = []);
+    // the last history row where the core numbers are sound
+    let good = null;
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const r = hist[i];
+      if (ok(r.unemployment) && ok(r.inflation) && ok(r.gap) && ok(r.approval)) { good = r; break; }
+    }
+    const fallback = k => (good && ok(good[k])) ? good[k] : ok(src[k]) ? src[k] : BASE[k];
+    for (const k of Object.keys(BASE)) {
+      const d = BASE[k];
+      if (typeof d === 'number' && !ok(s[k])) { s[k] = fallback(k); fixed.push(k); }
+      else if (s[k] === undefined) { s[k] = JSON.parse(JSON.stringify(d)); fixed.push(k); }
+    }
+    for (const k of ['gdpGrowth', 'deficit', 'interest', 'netIncome', 'finAccount', 'realWageGrowth', 'prevGap', 'fxPrev']) {
+      if (s[k] !== undefined && !ok(s[k])) { s[k] = k === 'prevGap' ? s.gap : k === 'fxPrev' ? s.fx : (good && ok(good[k]) ? good[k] : 0); fixed.push(k); }
+    }
+    if (!ok(s.expInflation)) s.expInflation = s.inflation;
+    if (!ok(s.potential)) { s.potential = 100; fixed.push('potential'); }
+    if (s.usd === undefined || !ok(s.usd)) s.usd = s.usdPer100 * s.fx / 100;
+    if (s.home && typeof s.home === 'object') {
+      const h = s.home;
+      for (const k of ['govSpend', 'transfers', 'taxRate', 'nairu', 'tariff'])
+        if (!ok(h[k])) { h[k] = ok(src[k]) ? src[k] : s[k]; fixed.push('home.' + k); }
+      if (!ok(h.nfl)) { h.nfl = ok(src.nfl) ? src.nfl : s.nfl; fixed.push('home.nfl'); }
+      if (!ok(h.tradeBal)) {
+        const cab0 = ok(src.cab) ? src.cab : s.cab;
+        h.tradeBal = cab0 + h.nfl * (s.worldRate + 1.5) / 100; fixed.push('home.tradeBal');
+      }
+    }
+    if (!ok(s.tradeBal) || (fixed.includes('nfl') && s.home)) s.tradeBal = s.home ? s.home.tradeBal : 0;
+    if (s.temp) for (const k of Object.keys(s.temp)) if (!ok(s.temp[k])) s.temp[k] = 0;
+    if (Array.isArray(s.mods)) s.mods = s.mods.filter(m => m && Object.values(m).every(v => typeof v !== 'number' || ok(v)));
+    // history rows: fill gaps so charts do not drop to zero or show NaN
+    for (const r of hist) for (const k of Object.keys(r)) {
+      if (r[k] === null || (typeof r[k] === 'number' && !isFinite(r[k]))) { if (good && ok(good[k])) r[k] = good[k]; }
+    }
+    for (const r of hist) for (const k of HIST_KEYS) {
+      if (!ok(r[k])) {
+        const v = (good && ok(good[k])) ? good[k] : ok(s[k]) ? s[k] : null;
+        if (v !== null && (r[k] !== undefined || ['cab', 'tradeBal', 'nfl', 'usd'].includes(k))) { r[k] = v; }
+      }
+    }
+    for (const r of hist) if (!ok(r.score)) r.score = good && ok(good.score) ? good.score : 50;
+    if (fixed.length) s.repaired = (s.repaired || 0) + 1;
+    return s;
+  }
 
   // Advance several quarters (fast forward), stopping on events that need a choice.
   function fastForward(s, quarters, autoChoose) {
@@ -744,5 +803,5 @@
   }
 
   return { newGame, step, choose, setDial, enact, availableReforms, fastForward, costOf, yoy, needs,
-           save, load, score, DIALS, REFORMS, EVENTS, rng, taylor };
+           save, load, repair, score, DIALS, REFORMS, EVENTS, rng, taylor };
 });
