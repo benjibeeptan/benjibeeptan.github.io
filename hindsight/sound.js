@@ -8,11 +8,11 @@
   try { const p = localStorage.getItem(PREF); if (p != null) on = p === '1'; } catch (e) {}
   let a = null, master, music, sfx, noiseBuf, verb;
   let mood = 0, busy = 0.5;       // -1 slump .. 1 boom, street busyness 0..1
-  let started = false;
+  let started = false, touched = false;      // audio is set up; the player has clicked something
   const amb = {};
 
   function ctx() {
-    if (a) { if (a.state === 'suspended') a.resume(); return a; }
+    if (a) { if (a.state !== 'running') a.resume().catch(() => {}); return a; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     a = new AC();
@@ -107,9 +107,38 @@
   const LADDER = ['ruin', 'slump', 'calm', 'boom'];
   const files = {}, bufs = {};
   let want = 'home', now = null, changing = 0, wantTimer = 0;
-  function fetchTune(name) {
-    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=9`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
+  // onHead gets the first few seconds as soon as they land, so the opening tune needn't wait for the whole file
+  const HEAD = 170000, RATE = 14000;      // bytes, and bytes per second at 112 kbps
+  function fetchTune(name, onHead) {
+    if (!files[name]) files[name] = fetch(`music/${name}.mp3?v=9`).then(r => { if (!r.ok) throw new Error(r.status); return onHead && r.body ? readAll(r.body.getReader(), onHead) : r.arrayBuffer(); }).catch(e => { delete files[name]; throw e; });
     return files[name];
+  }
+  async function readAll(reader, onHead) {
+    const parts = []; let n = 0, told = false;
+    const join = () => { const all = new Uint8Array(n); let i = 0; parts.forEach(p => { all.set(p, i); i += p.length; }); return all.buffer; };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return join();
+      parts.push(value); n += value.length;
+      if (!told && n >= HEAD) { told = true; onHead(join(), n); }
+    }
+  }
+  // start on the opening seconds, then hand over to the full recording at the same spot
+  async function playHead(name, data, bytes) {
+    let b; try { b = await a.decodeAudioData(data); } catch (e) { return; }      // the full file is on its way
+    if (now || want !== name || !on) return;
+    const at = a.currentTime + 0.03, src = a.createBufferSource(), g = gain(0, music);
+    src.buffer = b; src.connect(g); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.2);
+    src.start(at, PAD); src.stop(at + Math.min(b.duration, bytes / RATE) - PAD - 0.3);
+    const mine = now = { name, src, g, t0: at };
+    let full; try { full = await tune(name); } catch (e) { if (now === mine) now = null; return; }
+    if (now !== mine) return;
+    const T = TUNES[name], t = Math.max(a.currentTime, at + 0.2) + 0.05, s2 = a.createBufferSource(), g2 = gain(0, music);
+    s2.buffer = full; s2.loop = true; s2.loopStart = PAD; s2.loopEnd = PAD + T.len; s2.connect(g2);
+    s2.start(t, PAD + (t - at) % T.len);
+    g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0, t + 0.03); src.stop(t + 0.04);
+    g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(1, t + 0.03);
+    now = { name, src: s2, g: g2, t0: at };
   }
   async function tune(name) {      // decoded audio is big, so only the last two tunes stay in memory
     if (bufs[name]) return bufs[name];
@@ -117,6 +146,8 @@
     Object.keys(bufs).forEach(k => { if (!now || k !== now.name) delete bufs[k]; });
     return (bufs[name] = b);
   }
+  // have the next tune of every mood ready, so a change never waits for a download
+  function stockUp() { LADDER.reduce((p, n) => p.then(() => fetchTune(PAIRS[n][((turn[n] == null ? -1 : turn[n]) + 1) % 2])).catch(() => {}), new Promise(r => setTimeout(r, 3000))); }
   // play a mood: the next tune of its pair, then the other one when that has been round once
   function playTune(mood, swap) {
     if (now && TUNES[now.name].mood === mood && !swap) { changing++; return; }      // already right: drop any change still loading
@@ -128,7 +159,7 @@
     let b; try { b = await tune(name); } catch (e) { if (ticket === changing) wantTimer = setTimeout(() => { if (on && !document.hidden) playTune(want); }, 5000); return; }      // no music offline: the rest still works, and it tries again
     if (ticket !== changing || (now && now.name === name)) return;
     const T = TUNES[name], t = a.currentTime, old = now;
-    let at = t + 0.15;
+    let at = t + 0.05;
     if (old) {
       const O = TUNES[old.name], worse = T.mood !== 'home' && LADDER.indexOf(T.mood) < LADDER.indexOf(O.mood), g = old.g.gain;
       const beat = O.bar / 4, fresh = t < old.t0;
@@ -145,11 +176,10 @@
     const src = a.createBufferSource(), g = gain(0, music); src.buffer = b; src.loop = true;
     src.loopStart = PAD; src.loopEnd = PAD + T.len; src.connect(g);
     const cue = T.cues[Math.floor(Math.random() * T.cues.length)] * T.bar;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' || name === 'home' ? 1.2 : 0.08));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (name === 'calm' ? 1.2 : name === 'home' ? (old ? 1.2 : 0.2) : 0.08));
     src.start(at, PAD + cue);
     now = { name, src, g, t0: at };
-    // have the next tune of every mood ready, so a change never waits for a download
-    LADDER.reduce((p, n) => p.then(() => fetchTune(PAIRS[n][((turn[n] == null ? -1 : turn[n]) + 1) % 2])).catch(() => {}), new Promise(r => setTimeout(r, 3000)));
+    if (touched) stockUp();
     clearTimeout(swapTimer);
     swapTimer = setTimeout(() => { if (on && !document.hidden && now && now.name === name) playTune(want, true); }, (at - t + Math.max(60, T.len * (T.rounds || 1) - cue)) * 1000);
   }
@@ -175,7 +205,7 @@
     const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.17; lg.gain.value = 0.02;
     lfo.connect(lg); lg.connect(amb.crowd.g.gain); lfo.start();
     amb.crackle = setInterval(() => { // vinyl dust, and fires crackling when times are bad
-      if (!a || !on) return;
+      if (!a || !on || a.state !== 'running') return;
       if (Math.random() < 0.5) noise(0.012, { type: 'highpass', freq: 3000, vol: 0.02, to: ambBus });
       if (mood < -0.3 && Math.random() < 0.6) noise(0.03, { type: 'bandpass', freq: 1500 + Math.random() * 2500, q: 3, vol: 0.05, to: ambBus });
       if (busy > 0.6 && Math.random() < 0.04) tone(520 + Math.random() * 300, 0.25, { type: 'square', vol: 0.008, to: ambBus, slide: 0.9 }); // a distant horn
@@ -191,13 +221,19 @@
 
   const Sound = {
     get on() { return on; },
+    // Load the opening tune with the page and line it up. Most browsers hold the sound until the first
+    // click, and then it starts at once; one that knows the player lets it start straight away.
+    ready() {
+      if (!on || started || document.hidden || !ctx()) return;
+      started = true; startAmbience();
+      if (want === 'home') fetchTune('home', (data, n) => playHead('home', data, n)).catch(() => {});
+      playTune(want);
+    },
     // call from a click, so the browser lets audio start
     wake() {
-      if (!on) return;
-      if (!ctx()) return;
-      if (!started) {
-        started = true; startAmbience(); playTune(want);
-      }
+      if (!on || !ctx()) return;
+      if (!started) Sound.ready();
+      if (!touched) { touched = true; stockUp(); }
     },
     toggle() {
       on = !on;
@@ -211,8 +247,9 @@
     get tune() { return now ? now.name : null; },
     get mood() { return now ? TUNES[now.name].mood : null; },
     pause() { if (a && a.state === 'running') a.suspend(); },
-    resume() { if (a && on && a.state === 'suspended') a.resume(); if (a && on && now && TUNES[now.name].mood !== want) playTune(want); }
+    resume() { if (a && on && a.state !== 'running') a.resume().catch(() => {}); if (a && on && now && TUNES[now.name].mood !== want) playTune(want); }
   };
   document.addEventListener('visibilitychange', () => document.hidden ? Sound.pause() : Sound.resume());
   window.Sound = Sound;
+  Sound.ready();
 })();

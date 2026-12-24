@@ -1277,7 +1277,7 @@
   document.querySelectorAll('.soundbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sound.toggle(); soundLabel(); }));
   soundLabel();
   // browsers only allow sound after a click or key press
-  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => Sound.wake(), { passive: true }));
+  ['pointerdown', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, () => Sound.wake(), { passive: true }));      // phones only allow sound once the finger lifts
   document.addEventListener('keydown', e => {
     if ($('game').hidden || e.target.closest('input, textarea') || e.metaKey || e.ctrlKey || e.altKey || !$('tour').hidden) return;
     if (!$('review').hidden) { if (e.key === 'n' || e.key === 'N') $('rvGo').click(); return; }
