@@ -57,7 +57,7 @@
   var nodes = [], by = {}, order = [];
   function add(n) { n.ox = n.oy = n.vx = n.vy = 0; n.g = 0; nodes.push(n); by[n.id] = n; n.a.draggable = false; n.a.id = "n-" + n.id; stage.appendChild(n.a); return n; }
 
-  var rootA = el("a", "n root", '<span aria-hidden="true"><span class="hand">hi, I\'m Benji</span><b>' + "Benjamin".replace(/./g, "<i>$&</i>") + "</b><span class=\"two\"><small>Sydney. Off to UNSW in 2027.</small><b>" + "Tan".replace(/./g, "<i>$&</i>") + "</b></span></span>");
+  var rootA = el("a", "n root", '<span aria-hidden="true"><span class="hand">hi, I\'m Benji</span><b>' + "Benjamin".replace(/./g, "<i>$&</i>") + "</b><span class=\"two\"><small>Sydney. Off to<br>UNSW in 2027</small><b>" + "Tan".replace(/./g, "<i>$&</i>") + "</b></span></span>");
   rootA.href = "#home"; rootA.setAttribute("aria-label", "Benjamin Tan. Show the whole map");
   var root = add({ id: "home", kind: "root", a: rootA });
   var letters = [].slice.call(rootA.querySelectorAll("i"));

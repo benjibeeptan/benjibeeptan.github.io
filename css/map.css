@@ -81,7 +81,7 @@ html:not(.map) #stage{display:none}
 .root i{display:inline-block;font-style:normal;font-variation-settings:"wdth" calc(74 + var(--w,0))}
 .root .hand{color:var(--mark);font-size:42px;rotate:-4deg;display:block;margin-bottom:8px}
 .root .two{display:flex;align-items:flex-start;gap:56px;padding-left:16px}
-.root small{font:600 26px/1.22 var(--body);text-align:left;width:190px;margin-top:24px}
+.root small{font:37px/1 var(--hand);color:var(--mark);text-align:left;width:190px;white-space:nowrap;margin:12px -14px 0 14px;rotate:-3deg}
 
 .hub>span{padding:13px 24px 15px;color:var(--ink);white-space:nowrap;rotate:var(--r)}
 .hub b{position:relative;display:block;font:850 34px/1 var(--head);font-variation-settings:"wdth" 105}
