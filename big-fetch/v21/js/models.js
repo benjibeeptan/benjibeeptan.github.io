@@ -4,7 +4,7 @@ import { U, patch, geo, unb64, SURF } from './gfx.js';
 export const G={}, META={}, LEAF={};
 // iB.a says what the thing is made of: 0-15 a wall texture, 200+ see SURFACE
 export const SURFACE={car:200,cloth:201,prop:202,trunk:204,old:205};
-const KIND=n=>/^(car|taxi|police|kei|bus|train|drift|sport|van|scoot|limo)/.test(n)?200:/^(torso|head|uarm|farm|thigh|shin|pauldron)/.test(n)?201:LEAF[n]?204:/^(temple|pagoda|gate|castle|torii|stonelamp|shrine)/.test(n)?205:202;
+const KIND=n=>/^(car|taxi|police|kei|bus|train|drift|sport|van|scoot|limo)/.test(n)?200:/^(torso|head|uarm|farm|thigh|shin|pauldron)/.test(n)?201:LEAF[n]||n==='roots'||n==='pit'?204:/^(temple|pagoda|gate|castle|torii|stonelamp|shrine)/.test(n)?205:202;
 const sMat = {
   vHead:`attribute vec4 col;attribute float mid;attribute vec4 iA;attribute vec4 iB;varying vec4 vC;varying float vM;varying vec4 vA;varying vec4 vB;varying vec3 vO,vON,vVX,vVY;varying float vUp;uniform float uTime;`,
   vBody:`vC=col;vM=mid;vA=iA;vB=iB;{vec3 X=instanceMatrix[0].xyz,Y=instanceMatrix[1].xyz;float sx=length(X);vO=position*vec3(sx,length(Y),length(instanceMatrix[2].xyz));vON=normal;vVX=(viewMatrix*vec4(X/sx,0.)).xyz;vVY=(viewMatrix*vec4(normalize(Y),0.)).xyz;vUp=normalize(Y).y>.9995?instanceMatrix[3].y:0.;}
@@ -36,8 +36,8 @@ const sMat = {
     else if(m_==7){c_*=roofT(.9);refl_=.35;rr_=.4;}
     else if(m_==3){float fl=1.;glow_=c_*(.35+2.1*uNight*uNight+.45*uNight+.5*uStorm)*fl;c_*=.75;rg_=.4;}
     else if(m_==4){refl_=1.;rr_=.08;rg_=.25;rt_=mix(vec3(1.),c_*1.6+.12,.6);if(s_==200)c_*=.35;}
-    else if(m_>=100){float r=fract((float(m_)-100.)/156.*3.71+vA.a*7.13);float on=smoothstep(r-.02,r+.02,uNight*.82+uStorm*.35+(m_>=230?1.1:.0));vec3 warm=mix(vec3(1.,.62,.28),vec3(.78,.9,1.),step(.74,fract(r*13.7)));
-      float cu;vec3 rm=room(r+vA.a,on,cu);float fz=1.-smoothstep(60.,220.,-vViewPosition.z);rm=mix(vec3(.10,.13,.15)+.22*on,rm,fz);glow_=rm*warm*on*(.42+1.45*uNight)+rm*(uHor*.16+uSunCol*.05)*(1.-uNight*.8);c_=vec3(.012,.018,.02)+cu*.05;rg_=.12;refl_=1.;rr_=.02;rt_=vec3(.93,1.,1.02);}
+    else if(m_>=100){float r=fract((float(m_)-100.)/156.*3.71+vA.a*7.13);float wr=step(5.,vA.a);float on=smoothstep(r-.02,r+.02,uNight*.82+uStorm*.35+(m_>=230?1.1:.0))*(1.-wr);vec3 warm=mix(vec3(1.,.62,.28),vec3(.78,.9,1.),step(.74,fract(r*13.7)));
+      float cu;vec3 rm=room(r+vA.a,on,cu);float fz=1.-smoothstep(60.,220.,-vViewPosition.z);rm=mix(vec3(.10,.13,.15)+.22*on,rm,fz);glow_=rm*warm*on*(.42+1.45*uNight)+rm*(uHor*.16+uSunCol*.05)*(1.-uNight*.8)*(1.-.9*wr)+wr*step(vA.a,18.)*step(.86,fract(r*9.3))*vec3(2.2,.55,.08)*(.6+.4*sin(uTime*7.+r*40.))*smoothstep(1.2,.0,fract(vO.y/3.3)*3.3);c_=vec3(.012,.018,.02)+cu*.05;rg_=.12;refl_=1.;rr_=.02;rt_=vec3(.93,1.,1.02);}
     else if(m_==0){float mxc=max(c_.r,max(c_.g,c_.b)),mnc=min(c_.r,min(c_.g,c_.b)),sat=(mxc-mnc)/(mxc+.001);
       if(s_<16){c_*=mix(vec3(1.),surfT(5,2.6,.6,.8),.7*near_+.1);}
       else if(s_==201)rg_=.62;
@@ -50,6 +50,7 @@ const sMat = {
     if(uWet>.3&&vON.y>.5){float w=(uWet-.3)*1.4;c_*=1.-.35*w;rg_=mix(rg_,.15,w);refl_=max(refl_,.6*w);rr_=mix(rr_,.1,w);}
     if(s_<16||s_>=202||s_==200)glow_+=c_*lightMap(vWP.xz)*exp(-max(vWP.y,0.)*.17)*(uNight*uNight+.35*uStorm)*1.5*(.55+.45*max(vON.y,0.));
     {vec4 hm=harm(vWP.xz);float hy=exp(-max(vWP.y,0.)*.055);float so=hm.r*hy*smoothstep(-.15,.55,hm.r*hy+vn(vWP.xz*.9+vWP.y*.7)*.7-.25);c_*=1.-.86*so;glow_*=1.-.7*so;refl_*=1.-.8*so;rg_=mix(rg_,.95,so);if(vON.y>.6)c_=mix(c_,vec3(.33,.31,.29),hm.g*.55*hy);glow_+=(c_*.7+.05)*vec3(1.6,.52,.12)*hm.a*exp(-max(vWP.y,0.)*.10)*(.75+.25*sin(uTime*9.+vWP.x*.3+vWP.z*.2));}
+    if(vA.a>5.&&vA.a<18.){float ch=vn(vO.xz*.7+vO.y*.9+vA.a);c_*=mix(.30,.78,ch);refl_*=.35;if(m_!=3&&m_<100)glow_*=.15;}/* burnt out */
     diffuseColor.rgb=c_;`,
   fOut:`if(refl_>0.){vec3 wn=inverseTransformDirection(normal,viewMatrix),vd=normalize(vWP-uCam),rd=reflect(vd,wn);float fr=mix(.045,1.,pow(1.-clamp(-dot(vd,wn),0.,1.),5.)*(1.-rr_*.8));if(m_==4)fr=max(fr,.42);if(m_>=100)fr=max(fr,.13);if(s_==200&&m_==1)fr=max(fr,.10);
       vec3 ev=envCol(rd,rr_);ev=(ev.x>=0.&&ev.x<6.&&ev.y<6.&&ev.z<6.)?ev:vec3(.4);outgoingLight=mix(outgoingLight,outgoingLight*(1.-fr*refl_),1.)+ev*rt_*refl_*fr*mix(ao_,1.,.35)+uSunCol*refl_*pow(max(dot(rd,uSunDir),0.),mix(900.,24.,rr_))*mix(9.,.35,sqrt(rr_))*(1.-uNight*.6)*(1.-uStorm)*SUNMASK*step(.5,ao_);}`,

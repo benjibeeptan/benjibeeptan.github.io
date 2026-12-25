@@ -105,3 +105,4 @@ label{position:absolute;clip-path:inset(50%)}
 /* phone held upright: the bill and clock sit top right, a boss top left, talk below them */
 @media(max-width:700px){.touch #bubble{top:118px}.touch #radio{top:178px}.touch #multi,.touch #feed{top:226px}.touch #bossbar{top:18px;left:16px;width:46vw;transform:none;text-align:left}.touch #hint{top:178px}}
 @media(max-width:700px){.touch #radio{top:186px}.touch #multi,.touch #feed{top:250px}.touch #bossbar{width:40vw}.touch #bossbar span{font-size:15px}}
+/* the radio waits under the boss bar */#radio{transition:.2s,top .25s}#bossbar.on~#radio{top:150px}@media(max-width:700px){#bossbar.on~#radio{top:212px}.touch #bossbar.on~#radio{top:186px}}
