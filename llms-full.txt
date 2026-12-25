@@ -750,3 +750,9 @@ Product controller (1-3 yrs): $110k-$130k (Robert Walters Salary Guide 2026); Se
 ### How much do property investment analyst / asset manager jobs pay in Australia?
 
 Analyst (real estate): $125k-$165k (Robert Walters Salary Guide 2026); Asset manager: $135k-$165k (Robert Walters Salary Guide 2026); Senior asset manager: $175k-$215k (Robert Walters Salary Guide 2026). To get in: Property economics, commerce/finance degree. Valuer registration if valuing.
+
+## Same Shape
+
+https://benjibeeptan.github.io/same-shape/
+
+Draw any line and it finds the real country statistic with the same shape. Searches 64 statistics across 200 countries and territories, back to 1960. Matches can be saved as a picture or sent as a link. Free, no account, no tracking.
