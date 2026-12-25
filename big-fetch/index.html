@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <link rel="preload" href="fonts/DelaGothicOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="v13/style.css">
+<link rel="stylesheet" href="v14/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body class="loading">
@@ -22,7 +22,7 @@
   <div id="multi"><b></b><i></i></div><div id="feed" aria-hidden="true"></div><div id="pop"></div><div id="radio"><b>Radio</b><span></span></div>
   <div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 36 33 20 26 4 33z"/></svg><span></span></div>
   <div id="bottom"><div id="size"><b id="tall">0.4 m</b><span id="need"></span></div><div id="grow"><i></i><em>Zoomies</em></div><div id="hp"><i></i></div></div>
-  <div id="stickpad"><i></i></div><div id="lookpad">Drag to swing</div><button id="jump">Jump</button><button id="dash">Dash</button><button id="slide">Slide</button><button id="barkB">Bark</button>
+  <div id="stickpad"><i></i></div><div id="lookpad">Drag to swing</div><div id="thumb"><button id="barkB" aria-label="Bark"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" fill-rule="evenodd" d="M8 14L8.500 4l5 4.500h5L23.500 4 24 14c0 5-1 8-3 11-1 2-3 3-5 3s-4-1-5-3c-2-3-3-6-3-11zM13 20c0 6 6 6 6 0z"/><path d="M4 16l-3-1.500M4 22l-3 1.500M28 16l3-1.500M28 22l3 1.500"/></svg></button><button id="slide" aria-label="Belly slide"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M9 24c-3 0-4-6 1-7l9-1 2-6 4 3c4 0 6 2 6 4 0 3-3 3-5 3l1 4z"/><path d="M2 12h9M1 18h3M3 28h25"/></svg></button><button id="jump" aria-label="Jump"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 17l8-8 8 8M16 10v15"/></svg></button><button id="dash" aria-label="Dash. Hold to sprint"><svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37"/><circle id="zring" cx="40" cy="40" r="37" pathLength="100"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9l8 7-8 7M15 9l8 7-8 7"/></svg></button></div>
 </div>
 <div id="hint"></div>
 <main id="title">
@@ -40,9 +40,9 @@
 <section id="how" class="sheet"><h2>How to play</h2>
 <dl id="howD"><div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Run</dd></div><div><dt><svg viewBox="0 0 34 44"><rect x="2" y="2" width="30" height="40" rx="15"/><path d="M17 9v8"/></svg></dt><dd>Move the cursor to swing the stick. Wind up, then flick for a home run</dd></div><div><dt><kbd class="w">Shift</kbd></dt><dd>Dash. Hold it to sprint. A click works too</dd></div><div><dt><kbd>Q</kbd></dt><dd>Belly slide through buildings</dd></div><div><dt><kbd class="w">Space</kbd></dt><dd>Jump. Jump at a wall to run up it</dd></div><div><dt><kbd>E</kbd></dt><dd>Bark. It gets bigger as you do</dd></div></dl>
 <p id="howGoal">Fetch each stick, bring it back to the yellow light, and grow. Eat snacks to refill Zoomies.</p><button id="howGo">Let's go</button><p class="tiny" id="howT"><b>H</b> opens this again. <b>Esc</b> pauses. Tap <b>R</b> twice to restart your run.</p></section>
-<section id="pause" class="sheet"><h2>Paused</h2><button id="resume">Keep playing</button><div class="row"><button id="snd" aria-pressed="true">Sound on</button><button id="mus" aria-pressed="true">Music on</button><button id="shk" aria-pressed="true">Screen shake on</button></div><button id="again" class="quiet">Start again</button></section>
+<section id="pause" class="sheet"><h2>Paused</h2><button id="resume">Keep playing</button><div class="row"><button id="snd" aria-pressed="true">Sound on</button><button id="mus" aria-pressed="true">Music on</button><button id="shk" aria-pressed="true">Screen shake on</button></div><button id="how2" class="quiet">How to play</button><button id="again" class="quiet">Start again</button></section>
 <section id="end" class="sheet"><p id="endtop"></p><h2 id="endh"></h2><dl id="stats"></dl><ol id="splits"></ol><p id="fine"></p><div class="row"><button id="copy">Copy my result</button><button id="re">Play again</button></div></section>
 <p id="fail">This game needs WebGL 2, and this browser has it switched off. Try the latest Chrome, Safari, Edge or Firefox.</p>
-<script type="module" src="v13/js/main.js"></script>
+<script type="module" src="v14/js/main.js"></script>
 </body>
 </html>

@@ -22,10 +22,12 @@ function key(L,t){let i=0;while(i<L.length-2&&t>L[i+1][0])i++;const a=L[i],b=L[i
 export const Robot={
   // every kind of hit ends up here. pw: how hard, Q: how well wound up
   strike(e,v,pw,Q=0,at){const S=this.S,K=e.kk,rt=this.ph.rate;if(e.st==='rag')return;const dir=new V3(v.x,0,v.z);if(dir.lengthSq()<1e-6)dir.set(Math.sin(this.yaw),0,Math.cos(this.yaw));dir.normalize();this.beamOff(e);e.inv=.34;
-    if(e.st==='tum'){e.jug=(e.jug||0)+1;e.hp-=pw*.5;this.pop_(e.jug>1?`Juggle ×${e.jug+1}!`:'Juggle!');this.send(e,dir,pw*.85,Q);}
+    // a boss tires: after a minute of fighting it takes twice the damage, after two, three times
+    e.t0=e.t0??this.t;const tire=1+Math.min(3,(this.t-e.t0)/60);
+    if(e.st==='tum'){e.jug=(e.jug||0)+1;e.hp-=pw*.5*tire;this.pop_(e.jug>1?`Juggle ×${e.jug+1}!`:'Juggle!');this.send(e,dir,pw*.85,Q);}
     else if(e.sh>0){const s0=e.sh;e.sh-=pw*(1+Q);e.shT=this.t;(e.shD||(e.shD=new V3())).copy(dir).negate();if(at)e.shD.set(at.x-e.x,at.y-K*.85,at.z-e.z).normalize();
-      if(e.sh<=0){e.sh=0;e.hp-=.2;this.shatter(e);if(Q>.4||pw-s0>.45){e.hp-=pw*.6;this.send(e,dir,pw,Q);}else this.stag(e,dir,1);}else{this.snd.play('clang',.7,1.3,[e.x,e.z]);this.stag(e,dir,.5);}}
-    else{e.hp-=pw;this.send(e,dir,pw,Q);}
+      if(e.sh<=0){e.sh=0;e.hp-=.2;this.shatter(e);if(Q>.4||pw-s0>.45){e.hp-=pw*.6*tire;this.send(e,dir,pw,Q);}else this.stag(e,dir,1);}else{this.snd.play('clang',.7,1.3,[e.x,e.z]);this.stag(e,dir,.5);}}
+    else{e.hp-=pw*tire;this.send(e,dir,pw,Q);}
     this.ui.boss(e.hp/BOSS,e.sh>0,e.nm);if(e.hp<=0){if(e.rag){this.ph.freeRag(e.rag);e.rag=null;}this.bossDown(e,dir.multiplyScalar(S*2));}},
   shatter(e){const K=e.kk,F=this.fx;this.pop_('Shield smashed!');this.pay(3e9,'Shield smashed',true);this.snd.real('glass',1.2,.6);this.snd.real('glass',1,.45,null,{gap:0,wait:.05});this.snd.play('boom',.8,1.1);F.ring(e.x,K*.85,e.z,K*1.3,[.4,.95,1]);
     for(let i=0;i<70;i++){const a=rnd(6.28),b=rnd(-.6,1),c=Math.sqrt(1-b*b*.8),R=K*.8;F.add(3,e.x+Math.cos(a)*c*R,K*.85+b*K,e.z+Math.sin(a)*c*R,K*rnd(.03,.09),{vx:Math.cos(a)*c*K*rnd(.6,2),vy:b*K+rnd(K),vz:Math.sin(a)*c*K*rnd(.6,2),g:K*2.4,dr:.3,l:rnd(.7,1.6),c:[.5,1.5,1.9],a:.9,w:rnd(-9,9)});}},
