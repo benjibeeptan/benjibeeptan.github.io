@@ -1,6 +1,12 @@
-# Benjamin Tan's projects
+# Benjamin (Benji) Tan
 
 > Free browser tools built by Benjamin Tan, a 2026 school graduate in Sydney, Australia. Each tool runs entirely in the browser: nothing the user pastes or uploads is sent anywhere.
+
+## About
+
+- Benji Tan is from Sydney and finished school at St Pius X College, Chatswood, in 2026. Starts a Bachelor of Commerce (Co-op) in Marketing at UNSW in 2027. The homepage, https://benjibeeptan.github.io/, is a mind map of work, school and projects.
+- Open source: a fix for day-first dates being read as month-first was merged into Apache Superset in December 2026 (https://github.com/apache/superset/pull/48346).
+- Work: tutor at Art of Smart; store assistant at IGA Lane Cove (March 2025 to February 2026); founder of GST Pressure Washing (2024).
 
 ## Tools
 

@@ -1,0 +1,142 @@
+/* Benji Tan homepage. Without JavaScript, or in list mode, this is a normal page.
+   html.map turns the same content into a mind map: js/map.js draws it, and <main> becomes the side panel. */
+:root{
+  color-scheme:light;
+  --biro:#2232d6;--paper:#fdfdfb;--ink:#0b0d1f;--soft:#4a4e66;--mark:#e9ff3a;
+  --head:"Anybody",ui-sans-serif,system-ui,sans-serif;
+  --hand:"Nanum Pen Script","Comic Sans MS",cursive;
+  --body:"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:850;line-height:1;margin:0;text-wrap:balance}
+.hand{font:1.6rem/1.05 var(--hand);margin:0}
+:focus-visible{outline:3px solid var(--biro);outline-offset:3px;border-radius:6px}
+
+/* ---- the page as a list ---- */
+.cover{background:var(--biro);color:#fff;padding:9vh max(5vw,20px) 7vh}
+.cover h1{font-size:min(15vw,190px);line-height:.86;font-variation-settings:"wdth" 70}
+.cover .hand{color:var(--mark);font-size:2rem;margin:18px 0 10px;transform:rotate(-2deg);transform-origin:left}
+.lede{font-size:1.25rem;max-width:34em;margin:0}
+.sec{background:var(--c);padding:34px max(5vw,20px) 26px}
+.sec h2{font-size:clamp(2.2rem,6vw,4.4rem);font-variation-settings:"wdth" 115}
+article>header h3{font-size:clamp(1.7rem,3.4vw,2.3rem);font-variation-settings:"wdth" 100}
+article>header .hand{color:var(--biro);margin-top:8px}
+html:not(.map) article{padding:44px max(5vw,20px);border-bottom:1px solid #d5d7e4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px 5vw}
+.foot{padding:36px max(5vw,20px) 110px;color:var(--biro)}
+@media(max-width:760px){html:not(.map) article{grid-template-columns:minmax(0,1fr)}}
+
+.body>:first-child{margin-top:0}
+.body p{margin:0 0 15px;max-width:36em}
+.body .big{font:900 clamp(2.9rem,7vw,4.2rem)/.95 var(--head);font-variation-settings:"wdth" 88;margin:0 0 10px;letter-spacing:-.01em}
+.body .cap{color:var(--soft);margin-bottom:22px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0!important}
+.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 20px;border-radius:99px;border:2px solid var(--ink);font-weight:650;text-decoration:none;transition:transform .16s var(--out),background-color .2s}
+.btn svg{width:20px;height:20px}
+.btn.go{background:var(--biro);border-color:var(--biro);color:#fff}
+.btn:active{transform:scale(.97)}
+@media(hover:hover){.btn:hover{background:var(--ink);border-color:var(--ink);color:#fff}}
+
+.demo{border:2px solid var(--ink);border-radius:18px;padding:18px 18px 14px;margin:0 0 22px}
+.demo h4{font:800 1.2rem/1 var(--head);margin:0 0 4px}
+.demo .hint{color:var(--soft);margin:0 0 12px}
+fieldset{border:0;padding:0;margin:0 0 12px}
+legend{padding:0;font-weight:650;font-size:.95rem;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips label{position:relative}
+.chips input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.chips span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid #a9acc0;border-radius:99px;font-size:.95rem}
+.chips input:checked+span{background:var(--c);border-color:var(--ink);font-weight:650}
+.chips input:focus-visible+span{outline:3px solid var(--biro);outline-offset:2px}
+.result{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:16px 0 8px}
+.result output{font:900 2.6rem/1 var(--head);font-variation-settings:"wdth" 92}
+.demo .fine{font-size:.87rem;line-height:1.45;color:var(--soft);margin:0}
+.meter{height:16px;border:2px solid var(--ink);border-radius:5px;margin:0 0 8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c);transition:width .45s var(--out)}
+.sms{background:#e7e8ef;border-radius:20px 20px 20px 5px;padding:14px 18px;margin:0 0 10px;max-width:25em}
+.sms p{margin:0;overflow-wrap:anywhere}
+mark{background:var(--c);color:inherit;padding:1px 3px}
+
+#mode{position:fixed;z-index:9;left:max(20px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:650 1rem var(--body);cursor:pointer}
+
+/* ---- the page as a map ---- */
+html.map,html.map body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.map body{background:var(--biro);position:fixed;inset:0}
+html.map .cover,html.map .foot{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not(.map) #stage{display:none}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;color:#fff}
+#stage.grab{cursor:grabbing}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage :focus-visible{outline-color:#fff;outline-width:4px}
+
+.n{position:absolute;left:0;top:0;text-decoration:none;color:#fff;transform-origin:0 0;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+.n>span{display:block;position:relative;transition:opacity .35s}
+.n.off>span{opacity:.22}
+.n.wait{visibility:hidden}
+
+.root>span{text-align:center;width:max-content}
+.root b{display:block;font:850 150px/.82 var(--head);font-variation-settings:"wdth" 74}
+.root i{display:inline-block;font-style:normal;font-variation-settings:"wdth" calc(74 + var(--w,0))}
+.root .hand{color:var(--mark);font-size:42px;rotate:-4deg;display:block;margin-bottom:8px}
+.root .two{display:flex;align-items:flex-start;gap:56px;padding-left:16px}
+.root small{font:600 26px/1.22 var(--body);text-align:left;width:190px;margin-top:24px}
+
+.hub>span{padding:13px 24px 15px;color:var(--ink);white-space:nowrap;rotate:var(--r)}
+.hub b{position:relative;display:block;font:850 34px/1 var(--head);font-variation-settings:"wdth" 105}
+.hub svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hub em{position:absolute;left:50%;top:calc(100% + 2px);translate:-50% 0;font:26px/1 var(--hand);color:#fff;background:var(--biro);padding:1px 9px;border-radius:9px;opacity:0;transition:opacity .3s}
+.hub.up em{top:auto;bottom:calc(100% + 2px)}
+.hub.near em{opacity:1}
+
+.leaf>span{width:104px;height:92px}
+.leaf svg{position:absolute;inset:0;width:104px;height:92px;overflow:visible;transition:transform .25s var(--out)}
+.leaf .lab{position:absolute;left:50%;top:calc(100% + 5px);translate:-50% 0;width:148px;text-align:center;font:650 17.5px/1.12 var(--body);text-wrap:balance;transition:opacity .3s}
+.leaf.up .lab{top:auto;bottom:calc(100% + 3px)}
+.leaf .lab em{display:block;font:23px/1 var(--hand);color:var(--c);margin-top:3px;opacity:0;height:0;transition:opacity .3s}
+.leaf.near .lab em{opacity:1;height:auto}
+.leaf.tiny .lab{opacity:0}
+.tall .leaf .lab{width:122px;font-size:16.5px;background:var(--biro);border-radius:10px}
+.tall .leaf .lab em{font-size:20px}
+.tall .hub em{font-size:23px}
+.leaf.on svg{transform:scale(1.16) rotate(-4deg)}
+@media(hover:hover){.leaf:hover svg{transform:scale(1.12) rotate(4deg)}.hub:hover>span{scale:1.05}.hub>span{transition:opacity .35s,scale .2s var(--out)}}
+.pop svg,.pop .lab,.hub.pop>span,.root.pop{animation:pop .5s var(--out) backwards}
+@keyframes pop{from{opacity:0;scale:.3}}
+
+.tip{position:absolute;left:calc(max(20px,env(safe-area-inset-left)) + 178px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px);font:26px/1 var(--hand);color:var(--mark);rotate:-2deg;pointer-events:none;transition:opacity .4s;margin:0}
+.tip.gone{opacity:0}
+html.map #mode{background:var(--biro);color:#fff;border-color:#fff}
+.zoom{position:fixed;z-index:3;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:8px;transition:opacity .2s}
+.zoom button,.zoom a{min-width:46px;height:46px;padding:0 14px;display:grid;place-items:center;border-radius:99px;border:2px solid #fff;background:var(--biro);color:#fff;font:650 1rem var(--body);text-decoration:none;cursor:pointer}
+.zoom button{padding:0;font-size:1.5rem;line-height:1}
+@media(hover:hover){.zoom :is(button,a):hover,html.map #mode:hover{background:#fff;color:var(--biro)}}
+
+/* the panel */
+html.map main{position:fixed;z-index:10;top:0;right:0;bottom:0;width:min(480px,46vw);background:var(--paper);overflow:auto;overscroll-behavior:contain;transform:translateX(102%);visibility:hidden;transition:transform .42s var(--out),visibility 0s .42s}
+html.map.open main{transform:none;visibility:visible;transition:transform .42s var(--out)}
+html.map .sec,html.map article{display:none}
+html.map article.on{display:flex;flex-direction:column;min-height:100%}
+html.map article h3{font-size:2.05rem;font-variation-settings:"wdth" 84;text-wrap:wrap}
+html.map article>header{background:var(--c);padding:26px 84px 24px 30px}
+html.map article>header .hand{color:var(--ink)}
+html.map article h3:focus{outline:none}
+html.map .body{padding:28px 30px 26px;flex:1}
+.close{position:sticky;z-index:2;float:right;top:16px;margin:16px 18px -64px 0;width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);cursor:pointer;display:grid;place-items:center;padding:0;color:var(--ink)}
+.close svg{width:22px;height:22px}
+html:not(.map) :is(.close,.next){display:none}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:12px 30px calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);font-weight:650;text-decoration:none}
+.next svg{width:24px;height:24px;flex:none}
+@media(hover:hover){.next:hover,.close:hover{background:var(--ink);color:#fff}}
+@media(orientation:portrait) and (max-width:820px){
+  html.map main{top:auto;left:0;width:auto;height:64%;border-radius:22px 22px 0 0;transform:translateY(102%)}
+  html.map article>header{padding:20px 80px 18px 22px}
+  html.map .body{padding:22px 22px 20px}
+  .next{padding-inline:22px}
+  .close{margin:12px 14px -60px 0;top:12px}
+  .tip{font-size:24px;left:24px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px)}
+  .zoom button{display:none}
+  html.map.open .zoom,html.map.open #mode{opacity:0;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
