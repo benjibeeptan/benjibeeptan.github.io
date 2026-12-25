@@ -57,7 +57,7 @@ function solid() { // the drawn stretch with any skipped gaps joined up
   }
   return out;
 }
-const box = (w, h, k = 1) => ({ l: 18 * k, r: w - 18 * k, t: 34 * k, b: h - 50 * k });
+const box = (w, h, k = 1) => ({ l: 18 * k, r: w - 18 * k, t: 34 * k, b: h - (PROMPTS[prompt].x.length > 2 ? 82 : 50) * k });
 function put(px, py) {
   const B = box(W, H), c = Math.max(0, Math.min(COLS - 1, Math.round((px - B.l) / (B.r - B.l) * (COLS - 1))));
   const y = Math.max(0, Math.min(1, (B.b - py) / (B.b - B.t)));
@@ -229,14 +229,22 @@ function paint(c, w, h, k, C, done) {
     c.textAlign = al; if (halo) { c.strokeStyle = C.paper; c.lineWidth = 6 * k; c.lineJoin = 'round'; c.strokeText(t, x, y); }
     c.fillStyle = col; c.fillText(t, x, y);
   };
+  const months = P.x.length > 2 ? P.x : null, yearY = B.b + (months ? 66 : 32) * k;
+  if (months) { // a column per month, with the one under the pen lit up
+    const cw = (B.r - B.l) / months.length, on = pen && !done ? Math.floor((pen.x - B.l) / cw) : -1, small = w < 700 * k;
+    months.forEach((m, i) => {
+      const x = B.l + i * cw;
+      if (i % 2) { c.globalAlpha = .55; c.fillStyle = C.grid; c.fillRect(x, 0, cw, B.b + 8 * k); c.globalAlpha = 1; }
+      if (i === on) { c.fillStyle = C.mark; c.beginPath(); c.roundRect(x + k, B.b + 13 * k, cw - 2 * k, 26 * k, 7 * k); c.fill(); }
+      c.font = small ? `650 ${12 * k}px "Schibsted Grotesk",sans-serif` : `${28 * k}px ${C.hand}`;
+      c.textAlign = 'center'; c.fillStyle = C.ink; c.fillText(m, x + cw / 2, B.b + (small ? 31 : 34) * k);
+    });
+  }
   c.strokeStyle = C.soft; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(B.l, B.b + 8 * k); c.lineTo(B.r, B.b + 8 * k); c.stroke();
   const [a, b] = ends(), age = done ? 1 : phase === 'shown' ? (calm.matches ? 1 : Math.min(1, (performance.now() - revealAt) / 1100)) : 0;
   const ease = 1 - (1 - age) ** 2;
   c.textBaseline = 'alphabetic'; hand(24);
-  if (!(hit && age) && P.x.length > 2) {
-    hand(w < 600 * k ? 18 : 24);
-    P.x.forEach((m, i) => text(m, B.l + (i + .5) / P.x.length * (B.r - B.l), B.b + 32 * k, 'center', C.soft)); hand(24);
-  } else if (!(hit && age)) { text(P.x[0], B.l, B.b + 32 * k, 'left', C.soft); text(P.x[1], B.r, B.b + 32 * k, 'right', C.soft); }
+  if (!(hit && age) && P.x.length <= 2) { text(P.x[0], B.l, B.b + 32 * k, 'left', C.soft); text(P.x[1], B.r, B.b + 32 * k, 'right', C.soft); }
   if (!hit) { text(P.y[0], B.l, 24 * k, 'left', C.soft); text(P.y[1], B.l, B.b - 2 * k, 'left', C.soft, true); }
 
   let real = null;
@@ -260,7 +268,7 @@ function paint(c, w, h, k, C, done) {
     const n = real.length, shown = p => p.x <= X(a) + (X(b) - X(a)) * ease + 1;
     c.fillStyle = C.ink; if (n <= 40) for (const p of real) if (shown(p)) { c.beginPath(); c.arc(p.x, p.y, 2.4 * k, 0, 7); c.fill(); }
     c.globalAlpha = Math.max(0, age * 3 - 2);
-    hand(24); text(hit.y0, Math.max(B.l, X(a)), B.b + 32 * k, 'left', C.ink); text(y1(hit), X(b), B.b + 32 * k, 'right', C.ink);
+    hand(24); text(months ? `really ${hit.y0}` : hit.y0, Math.max(B.l, X(a)), yearY, 'left', C.ink); text(months ? `really ${y1(hit)}` : y1(hit), X(b), yearY, 'right', C.ink);
     const { hi, lo } = peaks(hit), tag = (i, dy) => {
       const t = num(hit.values[i], hit) + (i && i < n - 1 ? ` in ${hit.y0 + i}` : ''), tw = c.measureText(t).width / 2, p = real[i];
       text(t, Math.max(B.l + tw, Math.min(B.r - tw, p.x)), Math.max(22 * k, Math.min(B.b + 2 * k, p.y + dy * k)), 'center', C.ink, true);
