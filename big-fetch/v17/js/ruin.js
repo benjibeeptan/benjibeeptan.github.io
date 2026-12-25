@@ -22,7 +22,7 @@ export class Ruin{
     this._fires(scene);this._plumes(scene);this._air(scene);this._rain(scene);this._bolt(scene);}
   // kinds: 0 scorch, 1 rubble dust, 2 paw crater, 3 cracked bowl
   stamp(k,x,z,r,o={}){if(this.q_.length<600)this.q_.push([x,z,r,0,k,o.rot??rnd(6.28),o.v??1,o.heat||0]);}
-  _fires(scene){const cap=this.fcap=this.q.fires||130,F=8,K=9,E=6,n=F+K+E,p=[],id=[],ix=[];for(let i=0;i<n;i++){const k=i*4;p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);const kind=i<F?0:i<F+K?1:2,l=kind===0?i/F:kind===1?(i-F)/K:(i-F-K)/E;for(let j=0;j<4;j++)id.push(kind,l,i*.618%1);ix.push(k,k+1,k+2,k,k+2,k+3);}
+  _fires(scene){const cap=this.fcap=this.q.fires||130,F=8,K=6,E=6,n=F+K+E,p=[],id=[],ix=[];for(let i=0;i<n;i++){const k=i*4;p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);const kind=i<F?0:i<F+K?1:2,l=kind===0?i/F:kind===1?(i-F)/K:(i-F-K)/E;for(let j=0;j<4;j++)id.push(kind,l,i*.618%1);ix.push(k,k+1,k+2,k,k+2,k+3);}
     const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('id',new THREE.Float32BufferAttribute(id,3));g.setIndex(ix);this.fA=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);this.fB=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);g.setAttribute('a',this.fA);g.setAttribute('b',this.fB);g.instanceCount=0;this.fg=g;this.f=[];
     const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:U,vertexShader:`attribute vec3 id;attribute vec4 a,b;uniform float uTime;uniform vec3 uCam;varying vec2 q;varying vec4 v;varying float vk,vs;
        float h(float p){return fract(sin(p*127.1)*43758.5);}
@@ -34,7 +34,7 @@ export class Ruin{
       fragmentShader:`varying vec2 q;varying vec4 v;varying float vk,vs;uniform float uTime,uNight,uStorm;uniform vec3 uHor,uSunCol,uZen;${NOISE}
        void main(){float r=length(q);if(r>1.)discard;
         if(vk<.5){vec2 p=q;p.y+=.25;float n=fbm(p*vec2(2.6,1.7)+vec2(vs*7.,-uTime*2.6));float w=1.-smoothstep(.05,.95,length(p*vec2(1.25+.7*max(p.y,0.),.85))+(n-.45)*1.15);float h=w*v.y*1.7;if(h<.02)discard;vec3 c=mix(vec3(1.7,.17,.01),vec3(4.2,1.75,.22),smoothstep(.12,.6,h));c=mix(c,vec3(5.,3.9,1.7),smoothstep(.6,1.1,h)*.8);float a=smoothstep(.02,.35,h);gl_FragColor=vec4(c*a,a*.55);}
-        else if(vk<1.5){float n=fbm(q*1.9+vs*5.+vec2(0.,-uTime*.12));float a=smoothstep(1.,.2,r+(n-.42)*1.15)*v.y*.62;if(a<.008)discard;float l=.5+.35*q.y+(n-.45)*1.1;vec3 am=uHor*.42+uZen*.22+uSunCol*.24*clamp(l,0.,1.);vec3 c=mix(vec3(.10,.095,.10),vec3(.34,.33,.33),v.x)*am*1.25;c+=vec3(1.5,.42,.06)*pow(1.-v.x,7.)*(.35+.65*uNight)*max(0.,.8-q.y);gl_FragColor=vec4(c*a,a);}
+        else if(vk<1.5){float n=fbm(q*1.9+vs*5.+vec2(0.,-uTime*.12));float a=smoothstep(1.,.2,r+(n-.42)*1.15)*v.y*.74;if(a<.008)discard;float l=.5+.35*q.y+(n-.45)*1.1;vec3 am=uHor*.42+uZen*.22+uSunCol*.24*clamp(l,0.,1.);vec3 c=mix(vec3(.10,.095,.10),vec3(.34,.33,.33),v.x)*am*1.25;c+=vec3(1.5,.42,.06)*pow(1.-v.x,7.)*(.35+.65*uNight)*max(0.,.8-q.y);gl_FragColor=vec4(c*a,a);}
         else{float a=exp(-r*r*3.)*v.y;gl_FragColor=vec4(vec3(5.,1.7,.35)*a,0.);}}`});
     const M=this.fm=new THREE.Mesh(g,m);M.frustumCulled=false;M.renderOrder=19;scene.add(M);}
   fire(x,y,z,s,life=60){const F=this.f;if(F.length>=this.fcap){let k=0,m=1e9;const t=U.uTime.value;for(let i=0;i<F.length;i++){const f=F[i],w=(f.s*.5+f.t0+f.l-t);if(w<m){m=w;k=i;}}F.splice(k,1);}F.push({x,y,z,s,t0:U.uTime.value,l:life,r:Math.random()*30});this.fd=1;if(s>2.4)this.plume(x,y,z,s,life);}
@@ -68,7 +68,7 @@ export class Ruin{
     for(let i=this.f.length-1;i>=0;i--)if(t>this.f[i].t0+this.f[i].l){this.f.splice(i,1);this.fd=1;}
     for(let i=this.pl.length-1;i>=0;i--)if(t>this.pl[i].t0+this.pl[i].l)this.pl.splice(i,1);
     if((this.pT=(this.pT||0)-dt)<0){this.pT=.2;const c=U.uCam.value,P=this.pl.sort((a,b)=>Math.hypot(b.x-c.x,b.z-c.z)-Math.hypot(a.x-c.x,a.z-c.z)),A=this.pA.array,B=this.pB.array;P.forEach((p,i)=>{A.set([p.x,p.y,p.z,p.s],i*4);B.set([p.t0,p.l,p.r,0],i*4);});this.pA.needsUpdate=this.pB.needsUpdate=true;this.pg.instanceCount=P.length;}
-    if(this.fd){this.fd=0;const A=this.fA.array,B=this.fB.array;this.f.forEach((f,i)=>{A.set([f.x,f.y,f.z,f.s],i*4);B.set([f.t0,f.l,f.r,0],i*4);});this.fA.needsUpdate=this.fB.needsUpdate=true;this.fg.instanceCount=this.f.length;}
+    if(this.fd||this.fe!==this.ease){this.fd=0;this.fe=this.ease;const A=this.fA.array,B=this.fB.array;const c=U.uCam.value;this.f.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)/a.s-Math.hypot(b.x-c.x,b.z-c.z)/b.s);this.f.forEach((f,i)=>{A.set([f.x,f.y,f.z,f.s],i*4);B.set([f.t0,f.l,f.r,0],i*4);});this.fA.needsUpdate=this.fB.needsUpdate=true;this.fg.instanceCount=Math.ceil(this.f.length*(1-.4*(this.ease||0)));}
     // keep the ground warm under live fires
     if((this.hT=(this.hT||0)-dt)<0){this.hT=.7;for(const f of this.f)if(f.y<6)this.stamp(0,f.x,f.z,f.s*1.5,{v:.7,heat:1,rot:f.r});}}
   draw(){const r=this.r;if(!this.q_.length&&!((this.cT=(this.cT||0)+1)%40===0))return;const o=r.getRenderTarget(),ac=r.autoClear;r.autoClear=false;r.setRenderTarget(this.rt);if(this.cT%40===0)r.render(this.cs,this.cam);

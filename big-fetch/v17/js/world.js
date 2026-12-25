@@ -23,32 +23,33 @@ export class World{
     if(this.deck)for(const l of this.deck)if(l.alive){const dx=x-l.x,dz=z-l.z,u=(l.ca*dx-l.sa*dz)/l.s,v=(l.sa*dx+l.ca*dz)/l.s;if(Math.abs(u)<2.7&&Math.abs(v)<20.4)y=Math.max(y,(.3+3*(1-Math.pow(v/20,2)))*l.s);}return y;}
   _ground(t){
     const u={m1:{value:t.m1},m2:{value:t.m2},hw:{value:this.HW},xr:{value:this.L.xr}};
-    const mat=patch(new THREE.MeshStandardMaterial({roughness:.95}),{key:'ground',uniforms:u,fHead:`${SURF}uniform sampler2D m1,m2;uniform float hw,xr;uniform float uTime,uRain,uSSR;uniform highp sampler2D tP;uniform mat4 uPV;float refl_=0.,rr_=.2;
+    const mat=patch(new THREE.MeshStandardMaterial({roughness:.95}),{key:'ground',uniforms:u,fHead:`${SURF}uniform sampler2D m1,m2;uniform float hw,xr;uniform float uTime,uRain,uSSR,uScale;uniform highp sampler2D tP;uniform mat4 uPV;float refl_=0.,rr_=.2;
       float cst(float x){return 372.-.10*(x-300.)+22.*sin(x/60.)+(x<120.?(120.-x)*1.35:0.);}
       float ln(vec2 p,float s,float w){vec2 g=abs(fract(p/s)-.5)*s,f=fwidth(p)+1e-4;vec2 k=smoothstep(s*.5-w-f,s*.5-w+f*.2,g);float fade=1.-smoothstep(s*.12,s*.5,max(f.x,f.y));return max(k.x,k.y)*fade;}
       vec2 pX_,pY_;vec3 nn_;
       // the same photo at two sizes, turned, so it never visibly repeats
       vec3 gT(vec2 p,int l,float s){float L=float(l);const mat2 R=mat2(.8,.6,-.6,.8);vec4 n=textureGrad(tN,vec3(p/s,L),pX_/s,pY_/s);vec3 a=textureGrad(tC,vec3(p/s,L),pX_/s,pY_/s).rgb;float t=s*4.3;vec3 b=textureGrad(tC,vec3(R*p/t+.37,L),R*pX_/t,R*pY_/t).rgb;nn_=n.xyz;return a*mix(vec3(1.),b/tM[l],.55);}
-      vec4 ssr(vec3 o,vec3 d){float t=.25+.012*length(o-uCam);vec3 lp=o;for(int i=0;i<22;i++){vec3 q=o+d*t;vec4 c=uPV*vec4(q,1.);if(c.w<=0.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float z=texture2D(tP,u).a;if(z<c.w&&z>c.w-t*.42-.4){vec3 a=lp,b=q;for(int k=0;k<4;k++){vec3 m=(a+b)*.5;vec4 e=uPV*vec4(m,1.);vec2 w=e.xy/e.w*.5+.5;if(texture2D(tP,w).a<e.w){b=m;u=w;}else a=m;}float f=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x)*smoothstep(1.,.86,u.y);return vec4(min(texture2D(tP,u).rgb,vec3(6.)),f);}lp=q;t*=1.33;}return vec4(0.);}`,
+      vec4 ssr(vec3 o,vec3 d){float t=.25+.012*length(o-uCam);vec3 lp=o;for(int i=0;i<15;i++){vec3 q=o+d*t;vec4 c=uPV*vec4(q,1.);if(c.w<=0.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float z=texture2D(tP,u).a;if(z<c.w&&z>c.w-t*.5-.4){vec3 a=lp,b=q;for(int k=0;k<4;k++){vec3 m=(a+b)*.5;vec4 e=uPV*vec4(m,1.);vec2 w=e.xy/e.w*.5+.5;if(texture2D(tP,w).a<e.w){b=m;u=w;}else a=m;}float f=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x)*smoothstep(1.,.86,u.y);return vec4(min(texture2D(tP,u).rgb,vec3(6.)),f);}lp=q;t*=1.5;}return vec4(0.);}`,
       fColor:`{vec2 p=vWP.xz;pX_=dFdx(p);pY_=dFdy(p);vec2 uvm=(p+hw)/(2.*hw);vec3 a=(texture2D(m1,uvm).rgb-.5)*20.;vec3 b=texture2D(m2,uvm).rgb;float pa=(b.r-.5)*20.;
         float mx_=max(abs(p.x),abs(p.y));if(mx_>hw){vec2 g=abs(p-46.*floor(p/46.+.5));float bk=h21(floor(p/46.)+7.);a=vec3(min(min(g.x,g.y)-4.5,abs(mx_-hw-5.)-7.),bk<.10?max(g.x,g.y)*0.+(5.8-min(g.x,g.y)):9.,min(cst(p.x)-p.y,p.y<-hw?abs(p.x-xr)-26.:99.));b=vec3(1.,1.,0.);pa=9.;}
         float far_=smoothstep(1215.,1290.,length(p));
         float fw=max(fwidth(p.x),fwidth(p.y));float n1=vn(p*.13),n2=fbm(p*.9);float e=max(.04,fw*.8);
         vec4 hm=harm(p);float cr=hm.b*(1.-far_);
         // paving
-        vec3 pav=gT(p,1,3.2)*1.28;vec3 pn=nn_;pav=mix(pav,pav*vec3(1.10,.86,.74),b.b*.6);pav*=.90+.16*n1;
+        // each surface is only worked out where it shows
+        vec3 pav=vec3(.4),pn=vec3(.5,.5,.9);if(a.r>-e&&a.g>-e){pav=gT(p,1,3.2)*1.28;pn=nn_;pav=mix(pav,pav*vec3(1.10,.86,.74),b.b*.6);pav*=.90+.16*n1;}
         // grass, with mown stripes far off and fallen petals under the cherries
-        vec3 gr=gT(p,2,2.6);vec3 gn=nn_;gr=mix(gr*vec3(1.35,1.30,1.2),vec3(.16,.275,.05)*(.72+.5*n2),.38);gr*=mix(vec3(1.25,1.08,.75),vec3(.82,1.,.9),fbm(p*.045+3.));
-        float pz=fbm(p*.06+8.);float pet=smoothstep(.80,.86,h21(floor(p*7.)))*smoothstep(.42,.7,pz);vec2 pf=fract(p*7.)-.5;gr=mix(gr,vec3(.95,.55,.68),pet*smoothstep(.40,.22,length(pf*vec2(1.,1.6)))*(1.-smoothstep(.10,.5,fw)));gr=mix(gr,vec3(.80,.44,.54),.26*smoothstep(.5,.8,pz)*smoothstep(.1,.5,fw));
-        vec3 gv=gT(p,3,2.4)*vec3(.88,.92,.95);vec3 vn_=nn_;
-        vec3 as=gT(p,0,3.6)*vec3(1.55,1.6,1.75)*(.82+.3*n2);vec3 an=nn_;as*=1.-.18*smoothstep(.45,.0,abs(fract((a.r+.6)/3.3)-.5)*1.1)*step(a.r,0.);
+        vec3 gr=vec3(.2,.3,.1),gn=vec3(.5,.5,.9);if(a.g<e||far_>0.){gr=gT(p,2,2.6);gn=nn_;gr=mix(gr*vec3(1.35,1.30,1.2),vec3(.16,.275,.05)*(.72+.5*n2),.38);gr*=mix(vec3(1.25,1.08,.75),vec3(.82,1.,.9),fbm(p*.045+3.));
+        float pz=fbm(p*.06+8.);float pet=smoothstep(.80,.86,h21(floor(p*7.)))*smoothstep(.42,.7,pz);vec2 pf=fract(p*7.)-.5;gr=mix(gr,vec3(.95,.55,.68),pet*smoothstep(.40,.22,length(pf*vec2(1.,1.6)))*(1.-smoothstep(.10,.5,fw)));gr=mix(gr,vec3(.80,.44,.54),.26*smoothstep(.5,.8,pz)*smoothstep(.1,.5,fw));}
+        vec3 gv=vec3(.4),vn_=vec3(.5,.5,.9);if(pa<e){gv=gT(p,3,2.4)*vec3(.88,.92,.95);vn_=nn_;}
+        vec3 as=vec3(.2),an=vec3(.5,.5,.9);if(a.r<e){as=gT(p,0,3.6)*vec3(1.55,1.6,1.75)*(.82+.3*n2);an=nn_;}as*=1.-.18*smoothstep(.45,.0,abs(fract((a.r+.6)/3.3)-.5)*1.1)*step(a.r,0.);
         vec3 c=pav,N_=pn;float g=smoothstep(e,-e,a.g);c=mix(c,gr,g);N_=mix(N_,gn,g);float ed=smoothstep(.16+e,.16,abs(pa))*step(-.5,-a.g);float gk=smoothstep(e,-e,pa);c=mix(c,gv,gk);N_=mix(N_,vn_,gk);c=mix(c,vec3(.52,.49,.45),ed*.6*(1.-smoothstep(.1,.6,fw)));
         float rd=smoothstep(e,-e,a.r);c=mix(c,as,rd);N_=mix(N_,an,rd);float kb=smoothstep(.0,.02+e,a.r)*smoothstep(.26+e,.24,a.r);c=mix(c,vec3(.60,.58,.54),kb*(1.-smoothstep(.12,.5,fw)));
-        float wk=smoothstep(.9,.6,a.b);c=mix(c,gT(p,5,2.8)*1.05,wk);
-        {vec3 o_=mix(mix(gr,vec3(.20,.33,.12),.5),vec3(.44,.42,.38),smoothstep(.38,.5,fbm(p*.006+2.)));c=mix(c,o_,far_);N_=mix(N_,vec3(.5,.5,.9),far_);}
+        float wk=smoothstep(.9,.6,a.b);if(wk>0.)c=mix(c,gT(p,5,2.8)*1.05,wk);
+        if(far_>0.){vec3 o_=mix(mix(gr,vec3(.20,.33,.12),.5),vec3(.44,.42,.38),smoothstep(.38,.5,fbm(p*.006+2.)));c=mix(c,o_,far_);N_=mix(N_,vec3(.5,.5,.9),far_);}
         // damage: dust, soot, cracks with depth, embers in the cracks
         {float du=smoothstep(.05,.75,hm.g+(n2-.5)*.7);vec3 ds=vec3(.37,.345,.31)*(.7+.6*n2);c=mix(c,ds,du*.72);float so=smoothstep(.05,.8,hm.r+(n2-.5)*.75);c=mix(c,vec3(.018,.016,.016)*(1.+1.6*n2),so*.93);float ck=smoothstep(.15,.7,cr);c*=1.-.82*ck;vec2 hg=vec2(dFdx(cr),dFdy(cr));vec3 gx=normalize(vec3(pX_.x,0.,pX_.y)+1e-6),gy=normalize(vec3(pY_.x,0.,pY_.y)+1e-6);nO_-=(viewMatrix*vec4(gx*hg.x+gy*hg.y,0.)).xyz/max(fw,.02)*.22*(1.-smoothstep(.5,2.5,fw));
-         N_.z=mix(N_.z,.97,max(so,du));float hot=hm.a*(.55+.45*sin(uTime*2.3+n2*19.));glow_+=vec3(2.6,.52,.05)*pow(hot,1.5)*smoothstep(.50,.66,fbm(p*2.7+uTime*.05))*.9*(1.-smoothstep(.4,2.,fw)*.6)+c*vec3(1.6,.6,.16)*hm.a*1.6;N_.xy=mix(N_.xy,vec2(.5),du*.4);}
+         N_.z=mix(N_.z,.97,max(so,du));float hot=hm.a*(.55+.45*sin(uTime*2.3+n2*19.));if(hm.a>.004)glow_+=vec3(2.6,.52,.05)*pow(hot,1.5)*smoothstep(.50,.66,fbm(p*2.7+uTime*.05))*.9*(1.-smoothstep(.4,2.,fw)*.6)+c*vec3(1.6,.6,.16)*hm.a*1.6;N_.xy=mix(N_.xy,vec2(.5),du*.4);}
         float bmp=(1.-smoothstep(.02,.35,fw))*mix(1.,.65,rd);nO_+=(viewMatrix*vec4(N_.x*2.-1.,0.,N_.y*2.-1.,0.)).xyz*bmp;rg_=clamp(N_.z,.3,1.);
         // wet streets: puddles gather in the low spots
         {float hard=1.-max(g,gk)*.9;float lo=fbm(p*.21+4.)*.7+vn(p*1.3)*.16+(1.-smoothstep(.0,.8,a.r))*.03;float pu=smoothstep(.62-.40*uWet,.56-.40*uWet+.0,1.-lo)*0.;pu=smoothstep(.40+.02,.40-.05,lo-.20*uWet+.02)*smoothstep(.1,.25,uWet)*hard*(1.-far_);float w=max(pu,uWet*.55*hard);c*=1.-.42*w;rg_=mix(rg_,.06,pu);rg_=mix(rg_,.32,uWet*.6*hard*(1.-pu));nO_*=1.-pu*.95;
@@ -56,11 +57,11 @@ export class World{
           refl_=max(pu,uWet*.34*hard)*(1.-.85*smoothstep(.1,.7,hm.r));rr_=mix(.42,.03,pu);}
         glow_+=c*lightMap(p)*(uNight*uNight*1.9+.4*uStorm)*(1.-far_)*(1.-.75*smoothstep(.2,.8,hm.r));
         ao_=mix(.45,1.,b.g)*mix(1.,.86,smoothstep(.9,.0,a.r)*step(0.,a.r));if(a.b<0.)discard;diffuseColor.rgb=c;}`,
-      fOut:`if(refl_>.02){vec3 wn=inverseTransformDirection(normal,viewMatrix),vd=normalize(vWP-uCam);wn=normalize(mix(vec3(0.,1.,0.),wn,.35));vec3 r_=reflect(vd,wn);r_.y=abs(r_.y);float fr=mix(.04,1.,pow(1.-clamp(-dot(vd,wn),0.,1.),4.))*refl_;vec3 ev=envCol(r_,rr_);if(uSSR>.5){vec4 s_=ssr(vWP,r_);ev=mix(ev,s_.rgb,s_.a*(1.-rr_*.6));}outgoingLight=mix(outgoingLight,ev,min(fr*1.35,.92));}`});
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.ground=m;
+      fOut:`if(refl_>.02){vec3 wn=inverseTransformDirection(normal,viewMatrix),vd=normalize(vWP-uCam);wn=normalize(mix(vec3(0.,1.,0.),wn,.35));vec3 r_=reflect(vd,wn);r_.y=abs(r_.y);float fr=mix(.04,1.,pow(1.-clamp(-dot(vd,wn),0.,1.),4.))*refl_;vec3 ev=envCol(r_,rr_);if(uSSR>.5&&fr>.03&&length(vWP-uCam)<60.+uScale*7.){vec4 s_=ssr(vWP,r_);ev=mix(ev,s_.rgb,s_.a*(1.-rr_*.6));}outgoingLight=mix(outgoingLight,ev,min(fr*1.35,.92));}`});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=3;/* last, so nothing is painted behind a building */this.scene.add(m);this.ground=m;
     // road paint
     const pm=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),patch(new THREE.MeshStandardMaterial({color:'#e9e6dc',roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,transparent:true}),{key:'paint',fColor:`{float w=fbm(vWP.xz*2.3);diffuseColor.a=.62+.4*w-.0;}`}),this.L.paint.length);const M=new THREE.Matrix4(),S=new THREE.Matrix4();
-    this.L.paint.forEach(([x,z,a,w,l],i)=>pm.setMatrixAt(i,M.makeRotationY(a).setPosition(x,.012,z).multiply(S.makeScale(w,1,l))));pm.receiveShadow=true;pm.frustumCulled=false;pm.renderOrder=1;this.scene.add(pm);this.paint=pm;
+    this.L.paint.forEach(([x,z,a,w,l],i)=>pm.setMatrixAt(i,M.makeRotationY(a).setPosition(x,.012,z).multiply(S.makeScale(w,1,l))));pm.receiveShadow=true;pm.frustumCulled=false;pm.renderOrder=4;this.scene.add(pm);this.paint=pm;
     // quay walls and bridge decks
     const V=[],N=[],I=[];const wall=(a,b,y0,y1)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,k=V.length/3;V.push(a[0],y1,a[1],b[0],y1,b[1],b[0],y0,b[1],a[0],y0,a[1]);for(let i=0;i<4;i++)N.push(-dz/l,0,dx/l);I.push(k,k+1,k+2,k,k+2,k+3);};
     for(const q of this.L.quay)for(let i=0;i<q.length-1;i++)wall(q[i],q[i+1],-3.2,.02);

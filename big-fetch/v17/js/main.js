@@ -4,7 +4,7 @@ import { COATS } from './dog.js';
 const $=i=>document.getElementById(i),B=document.body,Q=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer:coarse)').matches||Q.has('touch');if(touch)B.classList.add('touch');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bigfetch-'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('bigfetch-'+k,JSON.stringify(v));}catch{}}};
-const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:70,small:.013,crowd:40,cars:18,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8,tex:512,ruin:1536,fires:46,motes:260,plumes:14,drops:1100},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:95,small:.009,crowd:80,cars:30,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9,tex:512,ssr:1,ruin:2048,fires:80,motes:500,plumes:20,drops:2200},high:{shadow:2048,msaa:2,bloom:6,fur:16,fx:640,near:115,small:.010,crowd:115,cars:38,bodies:110,tops:8,rock:12,rags:9,pr:1.5,res:1,tex:1024,ssr:1,ruin:2048,fires:100,motes:600,drops:3000}};
+const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:70,small:.013,crowd:40,cars:18,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8,tex:512,ruin:1536,fires:46,motes:260,plumes:14,drops:1100},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:380,near:95,small:.009,crowd:80,cars:30,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9,tex:512,ssr:1,ruin:2048,fires:80,motes:500,plumes:20,drops:2200},high:{shadow:2048,msaa:2,bloom:6,fur:16,fx:460,near:115,small:.010,crowd:115,cars:38,bodies:110,tops:8,rock:12,rags:9,pr:1.5,res:1,tex:1024,ssr:1,ruin:2048,fires:84,motes:600,drops:3000}};
 const tier=Q.get('q')||(touch?'low':'high');const q={...TIERS[tier],keep:Q.has('keep')};
 const fmtY=n=>n>=1e12?'¥'+(n/1e12).toFixed(2)+' trillion':n>=1e9?'¥'+(n/1e9).toFixed(1)+' billion':n>=1e6?'¥'+Math.round(n/1e6)+' million':'¥'+Math.round(n).toLocaleString('en');
 const short=n=>n>=1e12?'¥'+(n/1e12).toFixed(1)+' tn':n>=1e9?'¥'+(n/1e9).toFixed(n<1e10?1:0)+' bn':n>=1e8?'¥'+Math.round(n/1e6)+' m':'¥'+Math.round(n).toLocaleString('en');
@@ -43,7 +43,9 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
 // A step up that did not hold is not tried again for a while, so the picture never flickers between two sizes.
 const LADDER=[[1],[.86],[.76,1.25],[.68,1.5,1],[.6,1.8,1,.8],[.52,2.2,1,.65]];let rung=Math.min(LADDER.length-1,store.get('rung',0)),wait=0,cap=0,capT=0,good=0;const base={res:q.res,small:q.small};
 function setRung(i){rung=i;const [r,s=1,d=0,n=1]=LADDER[i];q.res=base.res*r;q.small=base.small*s;q.dull=d;g.world.nearR=(base.near||(base.near=g.world.nearR))*n;const f=Math.round(q.fur*(i<2?1:i<4?.75:.55));g.dog.mesh.geometry.instanceCount=f;g.dog.u.uShells.value=f;g.world.dirty=true;g.resize();store.set('rung',i);acc=slow=0;wait=1.2;}
-function pace(dt){if(g.t<2||g.paused)return;if(wait>0){wait-=dt;return;}if(!base.on){base.on=1;if(rung)return setRung(rung);}
+// The quick helper: when a frame or two runs late it thins far dust, small fires and the deepest fur, and lets them back in slowly.
+let ema=.016,ease=0;function relief(dt){ema+=(Math.min(dt,.06)-ema)*Math.min(1,dt*7);if(ema>.0195)ease=Math.min(1,ease+dt*1.6);else if(ema<.0175)ease=Math.max(0,ease-dt*.16);const e=Math.round(ease*4)/4;if(e===relief.e)return;relief.e=e;g.fx.ease=g.ruin.ease=e;const f=Math.round(q.fur*(rung<2?1:rung<4?.75:.55)*(1-.25*e));g.dog.mesh.geometry.instanceCount=f;g.dog.u.uShells.value=f;}
+function pace(dt){relief(dt);if(g.t<2||g.paused)return;if(wait>0){wait-=dt;return;}if(!base.on){base.on=1;if(rung)return setRung(rung);}
   if(dt>.0225)slow+=dt;acc+=dt;capT-=dt;if(capT<0)cap=0;if(acc<.8)return;const k=slow/acc;acc=slow=0;
   if(k>.5&&rung<LADDER.length-1){good=0;cap=rung+1;capT=60;setRung(rung+1);}else if(k<.04){if(++good>12&&rung>cap){good=0;setRung(rung-1);}}else good=0;}
 let cur='',bubT=0,yen=0;
