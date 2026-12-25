@@ -5,7 +5,7 @@ export const U = { tS0:{value:null}, tS1:{value:null},            // uniforms sh
   uZen:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uGlow:{value:new THREE.Color()},
   uHaze:{value:.0009}, uNight:{value:0}, uCam:{value:new THREE.Vector3()}, uScale:{value:1},
   uWet:{value:.18}, uRain:{value:0}, uStorm:{value:0}, uBolt:{value:0}, uDW:{value:1000}, uHW:{value:640},
-  tC:{value:null}, tN:{value:null}, tM:{value:Array.from({length:16},()=>new THREE.Vector3(.5,.5,.5))}, tL:{value:null}, tP:{value:null}, uPV:{value:new THREE.Matrix4()}, uSSR:{value:0}, tD:{value:null}, uAsh:{value:0},
+  tC:{value:null}, tN:{value:null}, tM:{value:Array.from({length:16},()=>new THREE.Vector3(.5,.5,.5))}, tL:{value:null}, tP:{value:null}, uPV:{value:new THREE.Matrix4()}, uSSR:{value:0}, tD:{value:null}, uAsh:{value:0}, uSmk:{value:0},
 };
 // Two sun lights share the work: a sharp shadow map round the dog and a wide one for the city.
 {const C=THREE.ShaderChunk;const k='directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
@@ -24,7 +24,7 @@ export const U = { tS0:{value:null}, tS1:{value:null},            // uniforms sh
  // a wide smooth filter in place of the noisy one
  const a=C.shadowmap_pars_fragment,i=a.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'),j=a.indexOf(') * 0.2;',i);if(i<0||j<0)console.error('three.js shadow chunk changed');
  else C.shadowmap_pars_fragment=a.slice(0,i)+`shadow=0.;for(int y_=-1;y_<=1;y_++)for(int x_=-1;x_<=1;x_++)shadow+=texture(shadowMap,vec3(shadowCoord.xy+vec2(x_,y_)*radius,shadowCoord.z))*float((2-abs(x_))*(2-abs(y_)));shadow/=16.;`+a.slice(j+8);}
-const _sp=new THREE.Vector3();const _storm=new THREE.Color(.34,.40,.50);
+const _sp=new THREE.Vector3();const _ember=new THREE.Color(1.,.42,.13),_soot=new THREE.Color(.62,.44,.40),_storm=new THREE.Color(.34,.40,.50);
 const lin = h => new THREE.Color(h);
 // afternoon, gold, dusk, night
 const KEYS = [
@@ -47,16 +47,18 @@ uniform sampler2D tD;uniform float uAsh,uDW;vec4 harm(vec2 p){vec2 u=(p+uDW)/(2.
 vec3 lightMap(vec2 p){vec2 u=(p+uHW)/(2.*uHW);vec3 c=texture2D(tL,u).rgb;return c*c*1.6*step(max(abs(u.x-.5),abs(u.y-.5)),.5);}
 `;
 const SKYFN = /*glsl*/`
-uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uCam;uniform float uHaze,uNight,uStorm,uBolt;
+uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uCam;uniform float uHaze,uNight,uStorm,uBolt,uSmk;
+// the city's own light on its own smoke: fire orange low down, soot overhead
+vec3 smkCol(float h){return mix(vec3(.80,.25,.065)*(.55+.25*uNight),mix(vec3(.105,.070,.060),vec3(.050,.040,.042),uNight),pow(smoothstep(-.02,.46,h),.55));}
 vec3 skyCol(vec3 d){float h=clamp(d.y,0.,1.);vec3 c=mix(uHor,uZen,pow(smoothstep(0.,.62,h),.62));
  vec2 a=normalize(d.xz+1e-5),b=normalize(uSunDir.xz);float s=max(dot(a,b),0.);
- c+=uGlow*(.42*pow(s,5.)*exp(-h*5.)+.18*pow(max(dot(d,uSunDir),0.),12.))*(1.-.45*uNight);c=mix(c,mix(vec3(.30,.35,.42),vec3(.13,.16,.21),smoothstep(0.,.7,h))*(1.-.62*uNight),uStorm*.88)+vec3(.55,.62,.85)*uBolt*(.4+.6*h);return c;}
+ c+=uGlow*(.42*pow(s,5.)*exp(-h*5.)+.18*pow(max(dot(d,uSunDir),0.),12.))*(1.-.45*uNight);c=mix(c,mix(vec3(.30,.35,.42),vec3(.13,.16,.21),smoothstep(0.,.7,h))*(1.-.62*uNight),uStorm*.88)+vec3(.55,.62,.85)*uBolt*(.4+.6*h);return mix(c,smkCol(h),uSmk*.72);}
 // what a shiny surface sees: sky, a soft skyline and the street
 vec3 envCol(vec3 d,float ro){vec3 sk=skyCol(vec3(d.x,abs(d.y)*.98+.02,d.z));float a=atan(d.z,d.x)*13.;float i=floor(a),f=fract(a);float e=.12+ro*.5;float h0=h11(i+3.),h1=h11(i+4.);float h=mix(.05+.34*h0*h0,.05+.34*h1*h1,smoothstep(1.-e,1.,f));float k=smoothstep(h+.012+ro*.25,h-.012-ro*.25,d.y);
  float w=step(.35,fract(d.y*46.))*step(.3,fract(a*7.))*(1.-smoothstep(.0,.35,ro));vec3 bl=mix(uHor*.42,vec3(.40,.36,.33)*(.35+.65*length(uSunCol)*.6)*(1.-.75*uNight),.55)*(.75+.5*h0);bl+=vec3(1.,.72,.40)*w*uNight*step(.45,h21(vec2(i,floor(d.y*46.))))*1.1;bl=mix(bl,bl*.6,w*(1.-uNight)*.6);
  vec3 c=mix(sk,bl,k);vec3 g=mix(vec3(.20,.195,.19),uHor*.3,.3)*(1.-.7*uNight);return mix(c,g,smoothstep(.02+ro*.2,-.10-ro*.2,d.y));}
 float cloudSh(vec3 w){vec2 p=w.xz*.0042+uTimeC*vec2(.006,.003);float n=vn(p)*.62+vn(p*2.3+9.)*.38;return mix(1.,mix(.42,1.,smoothstep(.36,.60,n)),1.-uNight*.8)*(1.-.80*uStorm);}
-vec3 haze(vec3 c,vec3 wp){vec3 v=wp-uCam;float d=length(v);float f=1.-exp(-pow(d*uHaze*(1.+.6*uStorm),1.25));f*=mix(1.,.55,smoothstep(0.,260.,wp.y));
+vec3 haze(vec3 c,vec3 wp){vec3 v=wp-uCam;float d=length(v);float f=1.-exp(-pow(d*uHaze*(1.+.6*uStorm+.75*uSmk),1.25));f*=mix(1.,.55,smoothstep(0.,260.,wp.y));
  return mix(c,skyCol(normalize(vec3(v.x,max(v.y,0.)*.25+d*.02,v.z))),clamp(f,0.,.97));}
 `;
 // inject shared haze and AO into a built-in material
@@ -101,8 +103,10 @@ export class Gfx {
         vec4 a=textureGrad(tS0,e,gx,gy);float low=smoothstep(.55,.25,uSunDir.y);
         vec3 lit=uSunCol*mix(.92,1.05,low)*mix(a.g,a.b,low),amb=(uZen*.55+uHor*.42)*(.50+.55*a.g)+uGlow*.10*low;vec3 cc=lit*(1.-.25*uNight)+amb;cc=mix(cc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.16,n.y))*.42);float ca=a.r*(1.-uStorm*.9);c=mix(c,cc,ca);k=max(k,ca);
         if(uStorm>.01){vec4 st=textureGrad(tS1,vec2(fract(e.x+uTime*.0012),e.y),gx,gy);vec3 sc=mix(vec3(.075,.092,.125),vec3(.52,.57,.66),pow(st.g*1.25,1.1))*(1.-.42*uNight)+uSunCol*.16*st.b*low;sc+=vec3(.75,.82,1.1)*uBolt*(.25+2.2*st.g);sc=mix(sc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.13,n.y))*.6);float sa=smoothstep(0.,.55,uStorm)*(.55+.45*st.r);c=mix(c,sc,sa);k=max(k,sa);}
+        // smoke from a burning city: it thickens with every fire, rolls slowly and glows underneath
+        if(uSmk>.01){vec2 m=n.xz/(n.y+.20)*.9+vec2(uTime*.010,uTime*.004);float w=fbm(m*1.1);float f1=fbm(m*1.5+w*1.7),f2=fbm(m*4.2+f1*2.+uTime*.012);float g=f1*.72+f2*.34;float s=smoothstep(.70-.46*uSmk,.92-.40*uSmk,g+.22*(1.-n.y));float bel=smoothstep(.35,.85,f2+.25*(f1-.45));float lo=pow(1.-n.y,3.2);vec3 mc=mix(vec3(.028,.022,.023),vec3(.115,.088,.082),bel*(1.-.5*uNight))+vec3(.95,.23,.04)*lo*lo*(.10+1.0*bel*bel)*(.55+.45*uNight);mc+=vec3(.6,.65,.9)*uBolt*(.2+bel);mc=mix(mc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.11,n.y))*.55);s*=min(1.,uSmk*1.6);c=mix(c,mc,s*.94);k=max(k,s);}
         vec2 sp=n.xz/(n.y+.35)*70.;vec2 id=floor(sp);float st=h21(id);vec2 o=fract(sp)-.5-(vec2(h21(id+3.),h21(id+7.))-.5)*.6;c+=(1.-k)*smoothstep(.955,1.,st)*smoothstep(.10,.0,length(o))*uNight*uNight*(1.2+.8*sin(uTime*2.+st*400.));}
-       c+=uSunCol*smoothstep(.99955,.9998,sd)*mix(14.,3.,uNight)*(1.-uStorm);gl_FragColor=vec4(c,1.);}`}));
+       c+=uSunCol*smoothstep(.99955,.9998,sd)*mix(14.,3.,uNight)*(1.-uStorm)*(1.-.85*uSmk);gl_FragColor=vec4(c,1.);}`}));
     this.sky.frustumCulled=false; this.sky.renderOrder=-1000; this.scene.add(this.sky);
     this._post(); this.shake=0; this.blur=0; this.flash=0; this.day(0);
   }
@@ -111,7 +115,7 @@ export class Gfx {
     const a=KEYS[i],b=KEYS[i+1],k=THREE.MathUtils.smoothstep(t,a.t,b.t), m=(x)=>a[x]+(b[x]-a[x])*k, c=(u,x)=>u.copy(a[x]).lerp(b[x],k);
     const az=m('az')+Math.PI*.5, el=m('el'); U.uSunDir.value.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)).normalize();
     c(U.uSunCol.value,'sun');c(U.uZen.value,'zen');c(U.uHor.value,'hor');c(U.uGlow.value,'glow');U.uHaze.value=m('haze')*(1+.45*U.uAsh.value);U.uNight.value=m('night');
-    const wx=U.uStorm.value;for(const l of[this.sun,this.sun2]){l.color.copy(U.uSunCol.value);l.intensity=m('si');}c(this.hemi.color,'hs');c(this.hemi.groundColor,'hg');this.hemi.intensity=m('hi')*(1+.25*wx)+U.uBolt.value*5;if(wx){this.hemi.color.lerp(_storm,wx*.6);this.hemi.groundColor.lerp(_storm,wx*.45);}this.ex=m('ex')*(1+.12*wx);
+    const wx=U.uStorm.value;for(const l of[this.sun,this.sun2]){l.color.copy(U.uSunCol.value);l.intensity=m('si');}c(this.hemi.color,'hs');c(this.hemi.groundColor,'hg');this.hemi.intensity=m('hi')*(1+.25*wx)+U.uBolt.value*5;if(wx){this.hemi.color.lerp(_storm,wx*.6);this.hemi.groundColor.lerp(_storm,wx*.45);}this.ex=m('ex')*(1+.12*wx);const sk=U.uSmk.value;if(sk){for(const l of[this.sun,this.sun2]){l.intensity*=1-.3*sk;l.color.lerp(_ember,sk*.35);}this.hemi.groundColor.lerp(_ember,sk*.55);this.hemi.color.lerp(_soot,sk*.35);this.hemi.intensity*=1+.12*sk;}
   }
   shadowAt(p, r, p1, r1) {this._shad(this.sun,p1,r1);const f=this.sun2.shadow;f.autoUpdate=false;this.shN=(this.shN||0)+1;if(this.shN>=(r<45?2:3)||!this.shR||Math.abs(r/this.shR-1)>.2){this.shN=0;this.shR=r;f.needsUpdate=true;this._shad(this.sun2,p,r);}}
   _shad(s, p, r) { // p: focus, r: half-width; snapped so edges do not crawl
