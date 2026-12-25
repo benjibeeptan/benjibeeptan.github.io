@@ -29,6 +29,7 @@ export class Snd{
   _pat(t,g,r){this.noise(t,g,{f:900*r,f2:400*r,d:.04,v:.8});return .1;}
   _land(t,g,r){this.tone(t,g,{f:120*r,f2:34*r,d:.4,v:1.4});this.noise(t,g,{buf:this.bb,type:'lowpass',f:1000*r,f2:120,d:.5,v:1});return .7;}
   _ding(t,g,r){this.tone(t,g,{f:1174*r,d:.34,v:.55});this.tone(t,g,{f:2349*r,d:.2,v:.22});this.tone(t,g,{f:3522*r,d:.09,v:.12});return .45;}
+  _laser(t,g,r){for(const k of[1,1.01,1.5,2.02])this.tone(t,g,{f:190*r*k,f2:150*r*k,type:'sawtooth',d:1.7,a:.03,v:.45,vib:9,vf:31,filt:[2600,900,1.4]});this.noise(t,g,{f:2400*r,f2:1300*r,d:1.7,a:.02,v:.8,q:.8});this.tone(t,g,{f:70*r,f2:48*r,d:1.6,v:1.1});return 2;}
   _dash(t,g,r){this.noise(t,g,{f:420*r,f2:2600*r,d:.2,a:.02,v:1.3,q:.9});this.tone(t,g,{f:150*r,f2:420*r,d:.14,v:.5,type:'triangle'});return .4;}
   _skid(t,g,r){this.noise(t,g,{f:1500*r,f2:500*r,d:.22,v:.9,q:.7});return .3;}
   _jump(t,g,r){this.noise(t,g,{f:500*r,f2:1500*r,d:.2,v:.6,a:.03});return .3;}

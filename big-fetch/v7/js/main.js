@@ -14,7 +14,7 @@ const ui={side:touch&&innerWidth<innerHeight?0:1,
   goal(i,n,carry){ui.g={i,n,carry};$('arrow').classList.toggle('home',!!carry);},
   pop(s){const p=$('pop');p.textContent=s;p.classList.remove('on');void p.offsetWidth;p.classList.add('on');},
   score(label,n,m,mega){const F=$('feed'),now=performance.now();ui.m=m;let e=ui.rows.find(q=>q.label===label&&now-q.t<1500);if(e){e.n+=n;e.c++;e.t=now;e.b.textContent='+'+short(e.n);e.s.textContent=label+(e.c>1?' ×'+e.c:'');e.el.classList.remove('hit');void e.el.offsetWidth;e.el.classList.add('hit');return;}
-    const el=document.createElement('div');el.className='hit'+(mega?' mega':'');const b=document.createElement('b'),s=document.createElement('span');b.textContent='+'+short(n);s.textContent=label;el.append(b,s);F.prepend(el);ui.rows.unshift({label,n,c:1,t:now,el,b,s});while(ui.rows.length>7)ui.rows.pop().el.remove();},
+    const el=document.createElement('div');el.className='hit'+(mega?' mega':'');const b=document.createElement('b'),s=document.createElement('span');b.textContent='+'+short(n);s.textContent=label;el.append(b,s);F.prepend(el);ui.rows.unshift({label,n,c:1,t:now,el,b,s});while(ui.rows.length>(innerHeight<560?4:6))ui.rows.pop().el.remove();},
   tick(){const now=performance.now();for(let i=ui.rows.length-1;i>=0;i--){const e=ui.rows[i];if(now-e.t>2600){e.el.remove();ui.rows.splice(i,1);}else if(now-e.t>2100)e.el.classList.add('out');else e.el.classList.remove('out');}},rows:[],
   hint(s,d=4500){const h=$('hint');h.textContent=s;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),d);},
   nudge(){const b=$('bottom');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');},
