@@ -20,7 +20,8 @@ export class World{
   water(x,z){if(this.out(x,z))return Math.min(coast(x)-z,z<-this.HW?Math.abs(x-this.L.xr)-26:99,20);return this.at(x,z,2);} path(x,z){return this.out(x,z)?10:this.at(x,z,0,this.sd2);}
   // height of the ground: hills, the shrine mountain, and the decks of the red bridges
   hill(x,z){let y=0;if(this.hr>Math.hypot(x,z)&&x>-600){}else for(const h of ALLH){const d=Math.hypot(x-h[2],z-h[3]);if(d<h[0]*1.09)y=Math.max(y,hillY(h,x,z));}
-    if(this.deck)for(const l of this.deck)if(l.alive){const dx=x-l.x,dz=z-l.z,u=(l.ca*dx-l.sa*dz)/l.s,v=(l.sa*dx+l.ca*dz)/l.s;if(Math.abs(u)<2.7&&Math.abs(v)<20.4)y=Math.max(y,(.3+3*(1-Math.pow(v/20,2)))*l.s);}return y;}
+    if(this.deck)for(const l of this.deck)if(l.alive){const dx=x-l.x,dz=z-l.z,u=(l.ca*dx-l.sa*dz)/l.s,v=(l.sa*dx+l.ca*dz)/l.s;if(Math.abs(u)<2.7&&Math.abs(v)<20.4)y=Math.max(y,(.3+3*(1-Math.pow(v/20,2)))*l.s+l.y);}return y;}
+  onDeck(x,z,m=0){for(const l of this.deck)if(l.alive){const dx=x-l.x,dz=z-l.z;if(Math.abs(l.ca*dx-l.sa*dz)<2.7*l.s+m&&Math.abs(l.sa*dx+l.ca*dz)<20.4*l.s+m)return l;}return null;}
   _ground(t){
     const u={m1:{value:t.m1},m2:{value:t.m2},hw:{value:this.HW},xr:{value:this.L.xr}};
     const mat=patch(new THREE.MeshStandardMaterial({roughness:.95}),{key:'ground',uniforms:u,fHead:`${SURF}uniform sampler2D m1,m2;uniform float hw,xr;uniform float uTime,uRain,uSSR,uScale;uniform highp sampler2D tP;uniform mat4 uPV;float refl_=0.,rr_=.2;
@@ -153,11 +154,11 @@ export class World{
     const B=[[],[],[]],C=[[],[],[]];this.nb=0;
     for(const b of this.b){if(b.top<=0&&!b.dead)continue;const h=b.h/2,s=sh(b.x,b.z,b.r+h);if(!s&&!vis(b.x,h,b.z,b.r+h+3))continue;B[nr(b.x,b.z,b.r+Math.min(b.h,60))?0:s?1:2].push(b);this.nb++;}
     const thr=this.q.small,m=_m,sm=shR*2/900;
-    for(const [,c] of this.cells)for(let i=0;i<c.length;i++){const o=c[i],d=Math.hypot(o.x-cx,cy,o.z-cz);if(i===0&&d>1700)break;const n=nr(o.x,o.z,o.sz);if(o.sz/d<(THIN[o.k]||1)*thr&&!n)continue;const s=!THIN[o.k]&&o.sz>sm*3&&sh(o.x,o.z,o.sz);if(!n&&!s&&!vis(o.x,o.sz*.5,o.z,o.sz))continue;o.d_=d;C[n?0:s?1:2].push(o);}
+    for(const [,c] of this.cells)for(let i=0;i<c.length;i++){const o=c[i],d=Math.hypot(o.x-cx,cy,o.z-cz);if(i===0&&d>1700)break;const n=nr(o.x,o.z,o.sz);const e_=o.sz/d/((THIN[o.k]||1)*thr);if(e_<1&&!n)continue;o.e_=n||e_>1.25?1:.15+3.4*(e_-1);const s=!THIN[o.k]&&o.sz>sm*3&&sh(o.x,o.z,o.sz);if(!n&&!s&&!vis(o.x,o.sz*.5,o.z,o.sz))continue;o.d_=d;C[n?0:s?1:2].push(o);}
     const far=55+S*2.2;
     for(let g=0;g<3;g++){
       for(const b of B[g]){const d=Math.hypot(b.x-cx,cy>b.h?cy-b.h:0,b.z-cz);this.putBuilding(b,d<near*(b.f==='T'?1.15:1));}
-      for(const o of C[g]){m.makeRotationY(o.a);m.scale(_v.setScalar(o.s));m.setPosition(o.x,o.y||0,o.z);this.bag(o.k).put(m.elements,o.c,o.r);if(o.tree){const k=o.d_>far?o.k+'~':o.k;(this.leaf[k]||(this.leaf[k]=new Bag(k,this.scene,{leaf:true}))).put(m.elements,LC[o.k],o.r);}}
+      for(const o of C[g]){m.makeRotationY(o.a);m.scale(_v.setScalar(o.s*o.e_));m.setPosition(o.x,o.y||0,o.z);this.bag(o.k).put(m.elements,o.c,o.r);if(o.tree){const k=o.d_>far?o.k+'~':o.k;(this.leaf[k]||(this.leaf[k]=new Bag(k,this.scene,{leaf:true}))).put(m.elements,LC[o.k],o.r);}}
       if(g===0)this._land(m,vis);
       if(g<2)for(const L of[this.bags,this.leaf])for(const k in L)L[k][g?'n1':'n0']=L[k].n;
     }
