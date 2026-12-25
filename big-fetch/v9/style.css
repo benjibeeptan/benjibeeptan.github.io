@@ -72,3 +72,14 @@ label{position:absolute;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){#pop.on{animation-duration:1.5s;animation-timing-function:steps(1)}*{transition-duration:.01s!important}}
 
 #radio{position:absolute;left:50%;top:86px;transform:translate(-50%,-8px);display:flex;gap:10px;align-items:center;max-width:min(560px,86vw);background:#12201ae8;color:#b6f5cf;border-radius:8px;padding:8px 14px;font-weight:700;font-size:16px;opacity:0;transition:.2s}#radio.on{opacity:1;transform:translate(-50%,0)}#radio b{font-size:12px;background:#b6f5cf;color:#12201a;border-radius:4px;padding:2px 6px}
+
+#clock{position:absolute;left:50%;top:22px;transform:translateX(-50%);text-align:center;color:var(--paper);text-shadow:0 2px 0 #0006,0 0 10px #0007;font-variant-numeric:tabular-nums}#clock b{display:block;font:400 30px/1 Dela,sans-serif;font-variant-numeric:tabular-nums}#clock small{display:block;font-size:16px;font-weight:900;min-height:20px;opacity:0;transition:opacity .4s}#clock.split small{opacity:1}#clock small.up{color:#8dff9c}#clock small.dn{color:#ffb1a6}
+#helpB{width:48px;padding:0;font-family:Dela,sans-serif;font-size:21px}
+#how{width:min(620px,calc(100vw - 32px))}#howD{display:grid;gap:9px;margin:0}#howD div{display:grid;grid-template-columns:176px 1fr;gap:16px;align-items:center}#howD dt{display:flex;gap:4px;justify-content:flex-end}#howD dd{margin:0;font-size:18px;line-height:1.3}#howD kbd{font:400 18px/1 Dela,sans-serif;background:var(--ink);color:var(--paper);border-radius:9px;min-width:38px;height:38px;display:grid;place-items:center;box-shadow:0 4px 0 #0004}#howD kbd.w{padding:0 14px}#howD svg{height:42px;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+#howGoal{font-size:18px;background:#ffe9b0;border-radius:14px;padding:11px 16px;font-weight:900}#how .tiny{font-size:16px;text-align:center;opacity:.8}
+#splits{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:4px 12px;font-size:15px}#splits li{display:flex;flex-direction:column;line-height:1.25}#splits b{font:400 17px Dela,sans-serif}
+#radio{top:104px}
+.touch #clock{top:14px}.touch #clock b{font-size:22px}
+@media(max-width:700px){#clock{top:86px;left:auto;right:16px;transform:none;text-align:right}#clock b{font-size:20px}#howD div{grid-template-columns:104px 1fr;gap:12px}#howD dd,#howGoal{font-size:16px}#feed{top:140px}}
+@media(max-height:520px){#howD{gap:5px;grid-template-columns:1fr 1fr}#howD div{grid-template-columns:96px 1fr}#howD dd{font-size:14px}#howGoal{font-size:14px;padding:6px 12px}#howD kbd{height:30px;min-width:30px;font-size:14px}}
+@media(max-height:690px) and (min-height:521px){#how{padding:18px 28px;gap:10px}#how h2{font-size:32px}#howD{gap:5px}#howD kbd{height:32px;min-width:33px;font-size:15px}#howD svg{height:34px}#howD dd,#howGoal{font-size:16px}#howGoal{padding:8px 14px}#how .tiny{font-size:14px}}
