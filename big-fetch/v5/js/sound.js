@@ -14,7 +14,7 @@ export class Snd{
   mood(a,b,c,low){if(!this.lay)return;const k=[a,b,c,low].join();if(k===this.mk)return;this.mk=k;const t=this.x.currentTime;[a,b,c].forEach((v,i)=>this.lay[i].gain.setTargetAtTime(v,t,v?.5:1.1));this.tone_.frequency.setTargetAtTime(low?380:18000,t,.25);}
   pause(v){if(this.x)v?this.x.suspend():this.x.resume();}
   mute(k,v){this.off[k]=v;const g=k==='sfx'?this.sfx:this.mus;if(g)g.gain.setTargetAtTime(v?0:k==='sfx'?.8:.5,this.x.currentTime,.05);}
-  play(n,vol=.5,r=1,pos){const x=this.x;if(!x||this.off.sfx||x.state!=='running')return;const t=x.currentTime;const gap={crash:.05,metal:.06,thud:.05,yelp:.09,step:.03,boom:.05,chomp:.05}[n]??.02;if(t-(this.last[n]||-1)<gap||this.live>34)return;this.last[n]=t;let pan=0;if(pos&&this.at){const[px,pz,S,yaw]=this.at(),dx=pos[0]-px,dz=pos[1]-pz,d=Math.hypot(dx,dz);vol*=1/(1+Math.pow(d/(10+S*5),1.6));if(vol<.015)return;pan=cl(-(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(d+4),-1,1)*.7;}
+  play(n,vol=.5,r=1,pos){const x=this.x;if(!x||this.off.sfx||x.state!=='running')return;const t=x.currentTime;const gap={crash:.05,metal:.06,thud:.05,yelp:.09,step:.03,boom:.05,chomp:.05,ding:.04}[n]??.02;if(t-(this.last[n]||-1)<gap||this.live>34)return;this.last[n]=t;let pan=0;if(pos&&this.at){const[px,pz,S,yaw]=this.at(),dx=pos[0]-px,dz=pos[1]-pz,d=Math.hypot(dx,dz);vol*=1/(1+Math.pow(d/(10+S*5),1.6));if(vol<.015)return;pan=cl(-(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(d+4),-1,1)*.7;}
     if(!isFinite(vol+r+pan))return;const g=x.createGain();g.gain.value=vol;let o=g;if(x.createStereoPanner){const p=x.createStereoPanner();p.pan.value=pan;g.connect(p);o=p;}o.connect(this.sfx);this.live++;const end=(this['_'+n]||this._thud).call(this,t,g,r);setTimeout(()=>{this.live--;o.disconnect();},(end+.1)*1000);}
   env(g,t,a,d,v=1){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);}
   noise(t,to,{f=800,f2,q=.8,type='bandpass',a=.002,d=.2,v=1,buf,rate=1}){const x=this.x,s=x.createBufferSource();s.buffer=buf||this.nb;s.playbackRate.value=rate;s.loop=true;const b=x.createBiquadFilter();b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);const g=x.createGain();this.env(g,t,a,d,v);s.connect(b).connect(g).connect(to);s.start(t,Math.random()*1.5);s.stop(t+a+d+.05);}
@@ -28,6 +28,7 @@ export class Snd{
   _step(t,g,r){this.tone(t,g,{f:74*r,f2:26*r,d:.32/r,v:1.5});this.noise(t,g,{buf:this.bb,type:'lowpass',f:420*r,f2:80,d:.4,v:.9});return .6;}
   _pat(t,g,r){this.noise(t,g,{f:900*r,f2:400*r,d:.04,v:.8});return .1;}
   _land(t,g,r){this.tone(t,g,{f:120*r,f2:34*r,d:.4,v:1.4});this.noise(t,g,{buf:this.bb,type:'lowpass',f:1000*r,f2:120,d:.5,v:1});return .7;}
+  _ding(t,g,r){this.tone(t,g,{f:1174*r,d:.34,v:.55});this.tone(t,g,{f:2349*r,d:.2,v:.22});this.tone(t,g,{f:3522*r,d:.09,v:.12});return .45;}
   _dash(t,g,r){this.noise(t,g,{f:420*r,f2:2600*r,d:.2,a:.02,v:1.3,q:.9});this.tone(t,g,{f:150*r,f2:420*r,d:.14,v:.5,type:'triangle'});return .4;}
   _skid(t,g,r){this.noise(t,g,{f:1500*r,f2:500*r,d:.22,v:.9,q:.7});return .3;}
   _jump(t,g,r){this.noise(t,g,{f:500*r,f2:1500*r,d:.2,v:.6,a:.03});return .3;}

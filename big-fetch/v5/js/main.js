@@ -7,11 +7,15 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('bigfetch-'+k))
 const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:85,small:.013,crowd:26,cars:14,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:120,small:.009,crowd:44,cars:22,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9},high:{shadow:3072,msaa:4,bloom:6,fur:22,fx:700,near:165,small:.006,crowd:64,cars:32,bodies:130,tops:9,rock:13,rags:9,pr:2,res:1}};
 const tier=Q.get('q')||(touch?'low':'high');const q={...TIERS[tier],keep:Q.has('keep')};
 const fmtY=n=>n>=1e12?'¥'+(n/1e12).toFixed(2)+' trillion':n>=1e9?'¥'+(n/1e9).toFixed(1)+' billion':n>=1e6?'¥'+Math.round(n/1e6)+' million':'¥'+Math.round(n).toLocaleString('en');
+const short=n=>n>=1e12?'¥'+(n/1e12).toFixed(1)+' tn':n>=1e9?'¥'+(n/1e9).toFixed(n<1e10?1:0)+' bn':n>=1e8?'¥'+Math.round(n/1e6)+' m':'¥'+Math.round(n).toLocaleString('en');
 const fmtM=s=>s<10?s.toFixed(1)+' m':Math.round(s)+' m',fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 let g,name=store.get('name','Mochi'),coat=store.get('coat','shiba'),popT,hintT;
 const ui={side:touch&&innerWidth<innerHeight?0:1,
   goal(i,n,carry){ui.g={i,n,carry};$('arrow').classList.toggle('home',!!carry);},
   pop(s){const p=$('pop');p.textContent=s;p.classList.remove('on');void p.offsetWidth;p.classList.add('on');},
+  score(label,n,m,mega){const F=$('feed'),now=performance.now();ui.m=m;let e=ui.rows.find(q=>q.label===label&&now-q.t<1500);if(e){e.n+=n;e.c++;e.t=now;e.b.textContent='+'+short(e.n);e.s.textContent=label+(e.c>1?' ×'+e.c:'');e.el.classList.remove('hit');void e.el.offsetWidth;e.el.classList.add('hit');return;}
+    const el=document.createElement('div');el.className='hit'+(mega?' mega':'');const b=document.createElement('b'),s=document.createElement('span');b.textContent='+'+short(n);s.textContent=label;el.append(b,s);F.prepend(el);ui.rows.unshift({label,n,c:1,t:now,el,b,s});while(ui.rows.length>7)ui.rows.pop().el.remove();},
+  tick(){const now=performance.now();for(let i=ui.rows.length-1;i>=0;i--){const e=ui.rows[i];if(now-e.t>2600){e.el.remove();ui.rows.splice(i,1);}else if(now-e.t>2100)e.el.classList.add('out');else e.el.classList.remove('out');}},rows:[],
   hint(s,d=4500){const h=$('hint');h.textContent=s;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),d);},
   nudge(){const b=$('bottom');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');},
   level(i){ui.pop(['','Growing boy!','Bigger!','Even bigger!','Much bigger!','Enormous!','Colossal!'][i]);if(i===1)ui.hint(touch?'Tap Dash to dart, hold it to sprint. Snacks refill it':'Click to dash, hold to sprint. Snacks refill your zoomies',6000);if(i===2)ui.hint(touch?'Drag the right side to swing the stick':'Flick the cursor to swing the stick',5000);},
@@ -33,8 +37,8 @@ let last=0,slow=0,fast=0,res=q.res,acc=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||.016);last=t;if(document.hidden)return;g.frame(dt);hud(dt);
   // keep it smooth: lower the drawing size on slow machines, then trim detail
   if(dt>.024)slow+=dt;else fast+=dt;acc+=dt;if(acc>2&&g.t>4){const f=slow/acc;if(f>.6&&q.res>.5){q.res=Math.max(.5,q.res-.12);if(q.res<.75){g.world.nearR=Math.max(70,g.world.nearR*.8);q.small=Math.min(.016,q.small*1.3);g.dog.mesh.geometry.instanceCount=Math.max(9,g.dog.mesh.geometry.instanceCount-3);g.dog.u.uShells.value=g.dog.mesh.geometry.instanceCount;}g.resize();}else if(f<.03&&q.res<res){q.res=Math.min(res,q.res+.05);g.resize();}acc=slow=fast=0;}}
-let cur='',bubT=0;
-export function hud(dt){const S=g.S,st=STAGES[g.stage];$('yen').textContent=fmtY(g.bill);$('tall').textContent=fmtM(S*1.65);const carry=g.phase==='carry',G=ui.g;$('grow').firstElementChild.style.width=g.zoom+'%';$('bottom').classList.toggle('low',g.zoom<18||!!g.puffed);$('bottom').classList.toggle('full',g.zoom>99);
+let cur='',bubT=0,yen=0;
+export function hud(dt){const S=g.S,st=STAGES[g.stage];{const t=performance.now(),k=Math.min(1,dt*9);yen+=(g.bill-yen)*k;if(Math.abs(g.bill-yen)<Math.max(1,g.bill*1e-4))yen=g.bill;$('yen').textContent=fmtY(yen);const on=g.combo>=12&&g.comboT>0;$('multi').classList.toggle('on',on);if(on){const m=1+Math.min(9,Math.floor(g.combo/12));if($('multi').dataset.m!==''+m){$('multi').dataset.m=m;$('multi').firstChild.textContent='×'+m;$('multi').classList.remove('hit');void $('multi').offsetWidth;$('multi').classList.add('hit');}$('multi').lastChild.style.transform=`scaleX(${Math.min(1,g.comboT/2.6)})`;}else $('multi').dataset.m='';ui.tick();}$('tall').textContent=fmtM(S*1.65);const carry=g.phase==='carry',G=ui.g;$('grow').firstElementChild.style.width=g.zoom+'%';$('bottom').classList.toggle('low',g.zoom<18||!!g.puffed);$('bottom').classList.toggle('full',g.zoom>99);
   if(G)$('need').textContent=carry?'Bring it back!':`Go get ${G.n}`;
   $('hp').classList.toggle('on',g.hp<97);$('hp').firstElementChild.style.width=g.hp+'%';
   const T=g.toast;if(T.length&&T[0].t<=g.t&&(g.t>bubT||T[0].t<g.t-1.2)){$('say').textContent=T.shift().s;$('bubble').classList.add('on');bubT=g.t+2.5;}else if(g.t>bubT+.6)$('bubble').classList.remove('on');
