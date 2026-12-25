@@ -11,7 +11,7 @@ export class Rig{
     _e.set(p.lean||0,this.a,p.roll||0,'YXZ');J.root.makeRotationFromEuler(_e);J.root.setPosition(this.x,this.y+(.80+(p.y||0))*h,this.z);
     s(J.torso,J.root,0,0,0,p.tx||0,p.ty||0,0);s(J.head,J.torso,0,.56,0,p.hx||0,p.hy||0,p.hz||0);
     s(J.uL,J.torso,.23,.47,0,p.al||0,0,p.alz??.12);s(J.uR,J.torso,-.23,.47,0,p.ar||0,0,-(p.arz??.12));s(J.fL,J.uL,0,-.25,0,p.el??-.25);s(J.fR,J.uR,0,-.25,0,p.er??-.25);
-    s(J.tL,J.root,.095,0,0,p.ll||0,0,.02);s(J.tR,J.root,-.095,0,0,p.lr||0,0,-.02);s(J.sL,J.tL,0,-.36,0,p.kl||0);s(J.sR,J.tR,0,-.36,0,p.kr||0);return J;}
+    s(J.tL,J.root,.095,0,0,p.ll||0,0,.02+(p.lz||0));s(J.tR,J.root,-.095,0,0,p.lr||0,0,-.02-(p.lz||0));s(J.sL,J.tL,0,-.36,0,p.kl||0);s(J.sR,J.tR,0,-.36,0,p.kr||0);return J;}
   // walking cycle, f = phase, r = 0 walk .. 1 sprint, flail = arms up in panic
   gait(f,r,flail=0){const s=Math.sin(f),c=Math.cos(f),A=.45+.5*r;const p=this.p={y:-.02-.03*Math.abs(c)*r+Math.abs(s)*.03,lean:.05+.22*r,ll:-s*A,lr:s*A,kl:Math.max(0,c)*(.6+.9*r)+.05,kr:Math.max(0,-c)*(.6+.9*r)+.05,al:s*A,ar:-s*A,el:-.3-r*1.1,er:-.3-r*1.1,ty:s*.1,hx:-.05};if(flail){p.al=-2.7+Math.sin(f*1.7)*.5;p.ar=-2.7+Math.cos(f*1.9)*.5;p.el=p.er=-.2;p.alz=.4;p.arz=.4;p.hx=-.2;}return p;}
   draw(bag,k=1,J=this.J){const m=this.kind==='mech',h=k*this.h;const put=(n,M,c)=>{_m.copy(M).scale(_v.setScalar(h));bag(n).put(_m.elements,c,this.r);};const held=(n,H)=>{_g.copy(J.fR).scale(_v.setScalar(h)).multiply(H);bag(n).put(_g.elements,null,0);};

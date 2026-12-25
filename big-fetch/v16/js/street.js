@@ -1,5 +1,5 @@
 // What people in the street say. One person speaks at a time, and what they say fits what just happened to them.
-// Groups are the takes in music/ben.json?v=15: t_* are the jokes from the voice lab, b* are the first recordings.
+// Groups are the takes in music/ben.json?v=16: t_* are the jokes from the voice lab, b* are the first recordings.
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const WHY={
   launch:(g)=>[['t_fly',4],['bfly',3],['t_big',g.S>8?1:0],['bpan',1.2]],
@@ -8,6 +8,7 @@ const WHY={
   house:()=>[['t_house',4],['bpan',.6]],
   fire:()=>[['t_fire',6],['bpan',.8]],
   flee:(g)=>{const big=g.S>3?1:0,c=g.phase==='carry';return[['t_what',3],['t_calm',.8],['t_big',big*3],['bdog',big*2.5],['bback',c?1.5:.4],['btrain',c&&g.stage===4?5:0],['t_stick',c?3:0],['t_tower',c&&g.stage===5?5:0],['bpan',1.4]];},
+  splat:()=>[['t_splat',6],['bleg',.6]],
   cute:()=>[['t_small',3],['baww',2.5],['bhey',.6]],
 };
 export const Street={
