@@ -46,20 +46,20 @@ export class Dog {
   // spring helper: each named value eases toward its target
   e(n,t,r,dt){const v=this.k[n]??t;return this.k[n]=v+(t-v)*(1-Math.exp(-r*dt));}
   update(dt) {
-    const s=this.st,N=this.N; this.t+=dt; const t=this.t,u=this.e('u',s.u,10,dt),mv=ss(.05,.5,u),run=ss(3,5.5,u),air=this.e('air',s.air,14,dt),sit=this.e('sit',s.sit,7,dt),turn=this.e('turn',s.turn,7,dt);
+    const s=this.st,N=this.N; this.t+=dt; const t=this.t,u=this.e('u',s.u,10,dt),mv=ss(.05,.5,u),run=ss(3,5.5,u),air=this.e('air',s.air,14,dt),sit=this.e('sit',s.sit,7,dt),turn=this.e('turn',s.turn,7,dt),sl=this.e('sl',s.slide||0,16,dt),dz=this.e('dz',s.daze||0,20,dt),dk=this.e('dk',s.duck||0,6,dt);
     const Ls=.62+.27*u, f=u/Ls, d=lerp(.62,.34,ss(1.2,5,u)); this.f=f; this.ph=(this.ph+f*dt)%1; const ph=this.ph,T=Math.PI*2;
     const breath=Math.sin(t*2.6)*.5+.5, sq=this.e('sq',s.squash,22,dt);
     const bob=mv*lerp(Math.abs(Math.sin(ph*T))*.045,Math.sin(ph*T+.6)*.085,run)-run*.05;
-    const lift=-sit*.235-sq*.22+bob-(1-mv)*(1-sit)*.01*(1-breath)-s.brace*.12;
+    const lift=-sit*.235-sq*.22+bob-(1-mv)*(1-sit)*.01*(1-breath)-s.brace*.12-sl*(.40+bob)-dk*.30-dz*.10;
     N.root.position.copy(N.root.userData.p0).add(V.set(0,lift,0));
-    const rp=run*mv*Math.sin(ph*T+1.9)*.13-sit*.62+air*cl(-s.vy*.09,-.5,.55)-s.carry*0; const roll=-turn*.16*mv, yaw=0;
+    const rp=(run*mv*Math.sin(ph*T+1.9)*.13-sit*.62+air*cl(-s.vy*.09,-.5,.55)-s.carry*0)*(1-sl)-sl*.05-dz*.42; const roll=-turn*.16*mv, yaw=0;
     N.root.rotation.set(rp,yaw,roll+mv*(1-run)*Math.sin(ph*T)*.03);
     const flex=run*mv*Math.sin(ph*T-.2)*.24; const hp=flex-sit*.25+sq*.1, cp=-flex*.8+sit*.10; N.hips.rotation.set(hp,-turn*.18,mv*Math.sin(ph*T)*.05); N.chest.rotation.set(cp,turn*.22,0);
     const ly=this.e('ly',cl(s.lookY+turn*.35,-1.2,1.2),8,dt), lp=this.e('lp',s.lookP,8,dt), hb=mv*(1-run*.3)*Math.sin(ph*T*(run>.5?1:2)+.8)*.05; const bodyP=rp+cp;
-    N.neck.rotation.set(-bodyP*.5+lp*.4+hb+run*.22+s.brace*.3,ly*.45,0); N.head.rotation.set(-bodyP*.45+lp*.6-hb-run*.20,ly*.55,Math.sin(t*.7)*.05*(1-mv)+(s.tilt?this.e('tilt',s.tilt,9,dt):this.e('tilt',0,9,dt)));
+    N.neck.rotation.set(-bodyP*.5+lp*.4+hb+dk*.55-dz*.2+run*.22+s.brace*.3,ly*.45,0); N.head.rotation.set(-bodyP*.45+lp*.6-hb-run*.20,ly*.55+dz*Math.sin(t*26)*.5,Math.sin(t*.7)*.05*(1-mv)+dz*Math.sin(t*26+1)*.35+(s.tilt?this.e('tilt',s.tilt,9,dt):this.e('tilt',0,9,dt)));
     const mo=this.e('mo',Math.max(s.mouth,s.carry?.32:0,(1-s.carry)*(.16+.16*Math.sin(t*9)*.5)*s.happy),26,dt); N.jaw.rotation.x=mo*.95; const out=(1-s.carry)*s.happy*cl(mo*3); this.tongue.position.z=.90-.74+out*.05; this.tongue.scale.z=.10+.04*out; this.tongue.rotation.x=.12+out*.35+Math.sin(t*9)*.05*out;
     const wagS=lerp(9,15,s.happy), wag=Math.sin(t*wagS)*lerp(.12,.55,s.happy)*(1-run*.6); N.tail1.rotation.set(.25*run+.12*sit,wag*.7,0);N.tail2.rotation.set(.1*run,wag*.45,0);N.tail3.rotation.set(0,wag*.35,0);N.tail4.rotation.set(0,wag*.3,0);
-    const ef=run*.55+air*.35, et=mv*Math.sin(ph*T*2)*.07; N.earL.rotation.set(-ef+et,0,-.10-ef*.25+s.brace*-.3);N.earR.rotation.set(-ef+et,0,.10+ef*.25+s.brace*.3);
+    const ef=run*.55+air*.35+dz*.9+dk*.5, et=mv*Math.sin(ph*T*2)*.07; N.earL.rotation.set(-ef+et,0,-.10-ef*.25+s.brace*-.3);N.earR.rotation.set(-ef+et,0,.10+ef*.25+s.brace*.3);
     // legs
     const pW=[0,.5,.25,.75],pT=[0,.5,.5,0],pG=[0,.14,.52,.66],tr=ss(1.2,2.6,u);
     LEGS.forEach(([a,b],i)=>{
@@ -69,12 +69,13 @@ export class Dog {
       let fy=L.P.y+y,fz=L.P.z+z; if(sit){fz=lerp(fz,front?.30:-.02,sit);fy=lerp(fy,front?.11:.10,sit);}
       if(s.dig&&front){fy+=Math.max(0,Math.sin(t*18+i*3))*.2;fz+=Math.cos(t*18+i*3)*.12;}
       if(air>.01){const tk=cl(-s.vy*.12+.2,0,1);fy=lerp(fy,L.P.y+lift+lerp(front?.18:.02,.10,tk),air);fz=lerp(fz,L.P.z+(front?lerp(.36,.14,tk):lerp(-.34,.16,tk)),air);}
+      if(sl>.01){fy=lerp(fy,(front?.16:.12)+Math.sin(t*22+i)*.03,sl);fz=lerp(fz,L.P.z+(front?.62:-.62),sl);}
       // joint position in dog space after root and torso pitch
       const R0=N.root.userData.rest,J=N[front?'chest':'hips'].userData.rest; const rot=(yy,zz,an)=>[yy*Math.cos(an)-zz*Math.sin(an),yy*Math.sin(an)+zz*Math.cos(an)];
       let [jy,jz]=rot(J.y-R0.y,J.z-R0.z,rp),[hy,hz]=rot(L.H.y-J.y,L.H.z-J.z,par); hy+=jy+R0.y+lift;hz+=jz+R0.z;
       const ty=fy-hy,tz=fz-hz,D=cl(Math.hypot(ty,tz),Math.abs(L.a-L.b)+.02,(L.a+L.b)*.998),ang=Math.atan2(tz,-ty); const A=Math.acos(cl((L.a*L.a+D*D-L.b*L.b)/(2*L.a*D),-1,1)),B=Math.acos(cl((L.a*L.a+L.b*L.b-D*D)/(2*L.a*L.b),-1,1)); const bend=front?-1:1;
       const au=ang+bend*A, al=au-bend*(Math.PI-B); const r1=-(au-L.ra)-par, r2=-(al-L.rb)-par-r1;
-      N[a+b+'U'].rotation.set(r1,0,sgn*(roll*-.5+sit*(front?0:.16)));N[a+b+'L'].rotation.set(r2,0,0);N[a+b+'P'].rotation.set(-(par+r1+r2)+(p>=d?mv*.55*Math.sin((p-d)/(1-d)*Math.PI):0)+air*.5,0,0);
+      N[a+b+'U'].rotation.set(r1,0,sgn*(roll*-.5+sit*(front?0:.16)+sl*(front?.85:.6)));N[a+b+'L'].rotation.set(r2,0,0);N[a+b+'P'].rotation.set(-(par+r1+r2)+(p>=d?mv*.55*Math.sin((p-d)/(1-d)*Math.PI):0)+air*.5,0,0);
     });
     const bl=(t%3.7)<.12||s.shut?.12:1; this.eyes.forEach(e=>e.scale.y=.060*bl);
     this.tag.rotation.z=Math.sin(t*7)*.12*mv; this.u.uWind.value.set(-turn*.3,-.05,-.5*run*mv-air*.2);
