@@ -28,7 +28,7 @@ export class Game{
   constructor(canvas,ui,q){this.ui=ui;this.q=q;this.canvas=canvas;this.keys={};this.cur={x:0,y:0};this.joy=null;this.t=0;this.mode='title';this.bill=0;this.stage=0;this.S=STAGES[0].S;this.time=0;this.cnt={people:0,buildings:0,cars:0,snacks:0,jets:0,missiles:0,tanks:0,ninjas:0};this.hp=100;this.zoom=100;this.dashT=0;this.paused=false;}
   get lv(){return STAGES[this.stage].lv;}
   async load(tick){const j=u=>fetch(u).then(r=>r.json());const TL=new THREE.TextureLoader(),T=(u,s)=>TL.loadAsync(u).then(t=>{t.flipY=!!s;t.colorSpace=s?THREE.SRGBColorSpace:THREE.NoColorSpace;t.generateMipmaps=!!s;t.minFilter=s?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.anisotropy=8;return t;});
-    let n=0;const w=p=>p.then(r=>{tick(++n/8);return r;});const[md,L,dg,m1,m2,sg]=await Promise.all([w(j('v5/data/models.json')),w(j('v5/data/layout.json')),w(j('v5/data/dog.json')),w(T('v5/data/map1.png')),w(T('v5/data/map2.png')),w(T('v5/data/signs.png',1)),w(Phys.init())]);
+    let n=0;const w=p=>p.then(r=>{tick(++n/8);return r;});const[md,L,dg,m1,m2,sg]=await Promise.all([w(j('v6/data/models.json')),w(j('v6/data/layout.json')),w(j('v6/data/dog.json')),w(T('v6/data/map1.png')),w(T('v6/data/map2.png')),w(T('v6/data/signs.png',1)),w(Phys.init())]);
     await loadModels(md);this.gfx=new Gfx(this.canvas,this.q);const sc=this.scene=this.gfx.scene;this.world=new World(sc,L,{m1,m2},this.q);this.world.signsInit(sg);backdrop(sc);this.L=L;this.dog=new Dog(dg,this.q);sc.add(this.dog.g);this.fx=new FX(sc,this.q.fx);this.ph=new Phys();this.ph.cap=this.q.bodies;tick(1);
     this.dy={};this.dyl={};this.snd=new Snd();this.dog.onStep=i=>this.step_(i);this.snd.at=()=>[this.pos.x,this.pos.z,this.S,this.camYaw];this.start=L.start;this.scr=L.scramble;this._beacon();this.reset();this.resize();}
   bag(n){return this.dy[n]||(this.dy[n]=new Bag(n,this.scene,{cap:32}));}
@@ -99,7 +99,7 @@ export class Game{
     this.input(dt);this.move(dt);
     // dog pose
     const st=D.st,sp=Math.hypot(this.vel.x,this.vel.z)/S,uMax=this.uMax;st.u=Math.min(1.45,sp/uMax)*6.3;st.turn=cl(this.turn*.5,-1,1);st.air=this.air?1:0;st.vy=this.vy/(S*rt*2.2);const gb=this.gaze;st.lookY=cl(gb.y,-1.2,1.2);st.lookP=gb.p;st.carry=P.stick?1:0;st.sit=this.mode==='nap'?1:(this.mode==='title'||this.sitT>0)?1:0;st.shut=this.mode==='nap';st.squash=this.sq=Math.max(0,(this.sq||0)-dt*5);st.happy=this.hurtT>0?0:.75;st.tilt=this.mode==='title'?Math.sin(t*.6)*.22:0;st.mouth=this.munch>0?.5+.5*Math.sin(t*34):this.barkT>0?.9:0;this.munch-=dt;this.barkT-=dt;this.hurtT-=dt;this.inv-=dt;this.sitT-=dt;
-    D.S=S;D.g.position.set(this.pos.x,this.pos.y,this.pos.z);D.g.rotation.set(0,this.yaw,0);D.update(dt*Math.min(1,rt*1.25));D.g.updateMatrixWorld(true);
+    D.S=S;D.g.position.set(this.pos.x,this.pos.y,this.pos.z);D.g.rotation.set(0,this.yaw+(this.mode==='play'?this.tw||0:0),0);D.update(dt*Math.min(1,rt*1.25));D.g.updateMatrixWorld(true);
     // mouth, and how fast it moves
     D.mouth.matrixWorld.decompose(_mp,_mq,_s);if(!this.mp){this.mp=_mp.clone();this.mq=_mq.clone();}_mv.subVectors(_mp,this.mp).divideScalar(dt);_mv.clampLength(0,S*30);_q.copy(this.mq).invert().premultiply(_mq);if(_q.w<0)_q.set(-_q.x,-_q.y,-_q.z,-_q.w);_mw.set(_q.x,_q.y,_q.z).multiplyScalar(2/dt).clampLength(0,14);this.mp.copy(_mp);this.mq.copy(_mq);
     // tip the stick up when it would dig into the ground
@@ -117,7 +117,12 @@ export class Game{
   input(dt){const k=this.keys,g=this.gaze||(this.gaze={y:0,p:0});let f=0,r=0;if(k.KeyW||k.ArrowUp)f+=1;if(k.KeyS||k.ArrowDown)f-=1;if(k.KeyA||k.ArrowLeft)r+=1;if(k.KeyD||k.ArrowRight)r-=1;if(this.joy){f=-this.joy.y;r=-this.joy.x;}if(this.bot)[f,r]=this.bot;if(this.mode!=='play'){f=r=0;}
     let go=Math.min(1,Math.hypot(f,r));if(go<.12)go=0;this.inp={go,a:go?Math.atan2(r,f):0};const cx=this.mode==='play'?this.cur.x:Math.sin(this.t*.5)*.3,cy=this.mode==='play'?this.cur.y:0;const rt=this.ph.rate;
     // cursor aims the head; a spring gives the neck weight
-    const kx=90*rt*rt,kd=13*rt;g.vy=(g.vy||0)+((-cx*1.35-g.y)*kx-(g.vy||0)*kd)*dt;g.vp=(g.vp||0)+((-cy*.85-g.p)*kx-(g.vp||0)*kd)*dt;g.y+=g.vy*dt;g.p+=g.vp*dt;}
+    const kx=90*rt*rt,kd=13*rt;g.vy=(g.vy||0)+((-cx*1.35-g.y)*kx-(g.vy||0)*kd)*dt;g.vp=(g.vp||0)+((-cy*.85-g.p)*kx-(g.vp||0)*kd)*dt;g.y+=g.vy*dt;g.p+=g.vp*dt;
+    // a fast flick throws the whole body round: a small one lashes the stick, a big one spins right through
+    const st=this.ph.stick,wt=rt/Math.sqrt(Math.max(1,st?cl(st.s.len/(this.S*4),.5,2.2):1)),dx=this.mode==='play'?this.cur.x-(this.lcx??this.cur.x):0;this.lcx=this.cur.x;const fl=Math.sign(dx)*Math.max(0,Math.abs(dx)-1.6*dt);
+    this.tv=cl((this.tv||0)-fl*15*wt-cl((this.turn||0)-(this.lturn||0),-3,3)*-.28*wt,-15*wt,15*wt);this.lturn=this.turn||0;this.tw=(this.tw||0)+this.tv*dt;const T=Math.PI*2,rest=Math.round((this.tw+this.tv*.16/rt)/T)*T,sp=Math.abs(this.tv);
+    this.tv+=((rest-this.tw)*46*rt*rt*cl(1.35-sp/(9*wt),.08,1)-this.tv*(sp>6*wt?2.2:8)*rt)*dt;if(Math.abs(this.tw)>T*.999&&sp<1){this.tw-=Math.round(this.tw/T)*T;}
+    if(sp>7*wt&&!(this.swT>this.t)){this.swT=this.t+.34/rt;this.snd.play('swish',.55,1.25-cl(this.S/60)*.7);this.jolt(.5);if(!this.air)this.fx.dust(this.pos.x,0,this.pos.z,this.S*.5,4);}}
   // Dogs only run head first: the keys give a direction on screen and the body whips round to face it.
   move(dt){const S=this.S,rt=this.ph.rate,g=this.gaze,{go,a}=this.inp,live=this.mode==='play';this.uMax=S<1?9:8.4*Math.pow(S,-.28);const ay=Math.abs(g.y),look=Math.sign(g.y)*Math.max(0,ay-.2)*(this.joy?.35:.8)*(.5+.5*Math.cos(a));
     const run=this.sprint&&go>0&&live&&!this.puffed&&!this.air0;this.sprinting=run;if(run){this.zoom-=dt*20;if(this.zoom<=0){this.zoom=0;this.puffed=1;}}else this.zoom=Math.min(100,this.zoom+dt*17);if(this.puffed&&this.zoom>28)this.puffed=0;this.dashCd=(this.dashCd||0)-dt;if(this.wantDash&&live&&this.dashCd<0){if(this.zoom>=18){this.zoom-=18;this.dashT=.26/Math.sqrt(rt);this.dashCd=this.dashT+.12;this.dashA=go?this.camYaw+a:this.yaw+g.y*.6;this.inv=Math.max(this.inv,this.dashT+.05);this.snd.play('dash',.6,1.25-cl(S/60)*.7);this.fx.dust(this.pos.x,0,this.pos.z,S*.7,6);this.barkT=.12;}else this.ui.nudge();}this.wantDash=false;const dash=this.dashT>0;this.dashT-=dt;

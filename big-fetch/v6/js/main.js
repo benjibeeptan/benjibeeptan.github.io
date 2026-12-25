@@ -30,7 +30,7 @@ async function boot(){
   g=new Game(cv,ui,q);window.game=g;await g.load(p=>$('load').firstElementChild.style.width=p*100+'%');g.dog.coat(coat);
   $('coats').innerHTML=Object.entries(COATS).map(([k,c])=>`<button role="radio" aria-checked="${k===coat}" aria-label="${c.name}" title="${c.name}" data-k="${k}" style="background:linear-gradient(135deg,${c.base} 55%,${c.white} 56%)"></button>`).join('');
   $('coats').onclick=e=>{const k=e.target.dataset.k;if(!k)return;coat=k;store.set('coat',k);g.dog.coat(k);$('coats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===k));};
-  $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Double tap W to sprint. Click to dash. Space to jump. Cursor swings your head.';
+  $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Double tap W to sprint. Click to dash. Space to jump. Flick the mouse to swing the stick.';
   g.update(1/60);g.render(1/60);B.classList.remove('loading');B.classList.add('ready');addEventListener('resize',()=>{ui.side=touch&&innerWidth<innerHeight?0:1;g.resize();});window.ready=1;g.snd.preload();addEventListener('pointerdown',()=>g.snd.start(),{once:true});if(!Q.has('manual'))requestAnimationFrame(loop);
 }
 let last=0,slow=0,fast=0,res=q.res,acc=0;
