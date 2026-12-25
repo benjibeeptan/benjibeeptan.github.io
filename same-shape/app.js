@@ -177,6 +177,29 @@ const source = h => h.code[0] === '@'
   ? 'https://ourworldindata.org/grapher/share-elec-by-source'
   : `https://data.worldbank.org/indicator/${h.code.toUpperCase().replaceAll('_', '.')}?locations=${h.iso}`;
 
+/* ---------- finding out why ---------- */
+// Gemini's own site can't be opened with a question filled in, but Google's AI Mode (which runs on Gemini) can.
+function why(h) {
+  const n = h.values.length - 1, { hi, lo } = peaks(h), v = i => num(h.values[i], h), y = i => h.y0 + i, up = h.values[n] > h.values[0];
+  const unit = h.unit === '%' ? '' : h.fmt === 'pct' ? ` (${h.unit})` : ` (measured in ${h.unit})`, when = `between ${h.y0} and ${y1(h)}`;
+  let q;
+  if (h.flat) q = `Why did ${title(h)}${unit} barely change ${when}?`;
+  else {
+    const mid = [[hi, 'peak'], [lo, 'low point']].filter(([i]) => i > 0 && i < n).sort((a, b) => a[0] - b[0]).map(([i, w]) => `a ${w} of ${v(i)} in ${y(i)}`);
+    q = `What happened to ${title(h)}${unit} ${when}, and why? It went from ${v(0)} to ${v(n)}` + (mid.length ? `, with ${mid.join(' and ')}.` : '.');
+  }
+  return 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(q);
+}
+const FULL = { 'the USA': 'the United States', 'the UK': 'the United Kingdom', 'the UAE': 'the United Arab Emirates', Georgia: 'Georgia (country)' };
+function wiki(h) {
+  const p = FULL[h.place] || h.place, c = h.code;
+  const t = h.iso === '1W' ? cap(h.noun)
+    : /^(ag_|er_)/.test(c) && !/frst/.test(c) ? `Agriculture in ${p}` : c[0] === '@' || /^eg_/.test(c) ? `Energy in ${p}`
+    : /^st_/.test(c) ? `Tourism in ${p}` : /^is_(air|rrs)/.test(c) ? `Transport in ${p}` : /^it_/.test(c) ? `Telecommunications in ${p}`
+    : /^(sp_|sm_)/.test(c) ? `Demographics of ${p}` : `Economy of ${p}`;
+  return [t, 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(t)];
+}
+
 /* ---------- showing a result ---------- */
 function show(i, fresh) {
   hit = hits[i]; phase = 'shown'; guess = ''; say(''); revealAt = performance.now();
@@ -187,6 +210,8 @@ function show(i, fresh) {
   $('story').textContent = story(hit) + measured(hit.unit);
   $('source').href = source(hit);
   $('source').textContent = hit.code[0] === '@' ? 'Check it at Our World in Data' : 'Check it at the World Bank';
+  $('why').href = why(hit);
+  [$('wiki').textContent, $('wiki').href] = wiki(hit); $('wiki').textContent = 'Wikipedia: ' + $('wiki').textContent;
   if (fresh) {
     $('others').replaceChildren(...hits.map((h, k) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'other';
@@ -195,10 +220,12 @@ function show(i, fresh) {
       b.querySelector('b').textContent = cap(title(h));
       b.querySelector('small').textContent = `${h.y0} to ${y1(h)}` + (h.flat ? '' : `, ${pct(h)}%`);
       b.onclick = () => { show(k); if (cv.getBoundingClientRect().top < 0) $('stage').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); };
-      return b;
+      const row = document.createElement('div'), a = document.createElement('a'); row.className = 'row';
+      a.className = 'ask'; a.textContent = 'Why?'; a.href = why(h); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `Ask Google what happened to ${title(h)}, opens in a new tab`);
+      row.append(b, a); return row;
     }));
   }
-  [...$('others').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  [...$('others').children].forEach((b, k) => b.firstChild.setAttribute('aria-pressed', k === i));
   history.replaceState(null, '', link());
   layout();
 }

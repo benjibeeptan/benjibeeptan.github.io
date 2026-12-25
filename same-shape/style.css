@@ -46,14 +46,20 @@ button:disabled{opacity:.45;cursor:default}
 #toast{min-height:26px;margin:8px 0 0;color:var(--soft);overflow-wrap:anywhere}
 .note{font:28px/1.1 var(--hand);color:var(--pen);transform:rotate(-1deg);transform-origin:left;margin:0 0 12px}
 .others{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.row{display:flex;gap:6px}
+.row .other{flex:1}
+.ask,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font:600 15px/1.2 var(--body);text-decoration:none;color:var(--ink);background:var(--sheet);border:1.5px solid var(--ink);border-radius:12px 7px 13px 8px}
+.ask{padding:0 13px}
+.ask:hover,.button:hover{background:var(--hot);color:var(--on-mark)}
 .other{display:flex;gap:14px;align-items:center;text-align:left;padding:10px 14px;min-height:72px}
-.other svg{width:104px;flex:none;overflow:visible}
+.other svg{width:84px;flex:none;overflow:visible}
 .other path{fill:none;stroke:var(--hot);stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
 .other b{display:block;font-weight:650;line-height:1.25}.other small{color:var(--soft);font-weight:500;font-size:14px}
 .other[aria-pressed=true]{border-color:var(--pen);box-shadow:inset 0 0 0 1.5px var(--pen)}
-.more{padding-block:clamp(36px,6vw,72px)}
+.more{padding-block:clamp(28px,4vw,52px)}
 .more p{max-width:68ch}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px)}
+.steps{margin:18px 0 0;padding-left:1.4em}.steps li{padding-left:.3em;margin-bottom:14px}.steps li::marker{font:800 18px var(--head);color:var(--pen)}.steps p{margin:2px 0 0}
 details{border-top:1px solid var(--rule)}details:last-of-type{border-bottom:1px solid var(--rule)}
 summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px}summary::before{content:"+";font:700 22px/1 var(--body);color:var(--pen);width:16px}details[open] summary::before{content:"\2212"}
 details p{margin:0 0 14px}
