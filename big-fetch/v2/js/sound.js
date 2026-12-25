@@ -1,12 +1,15 @@
 // All sound effects are made on the spot from noise and oscillators. Music is a set of loops in step.
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const VO={oi1:[0,.411],oi2:[.531,.526],kora:[1.177,.629],matte:[1.926,.649],inu:[2.695,.603],dekai:[3.418,.706],itai:[4.244,.443],uwa:[4.806,.499],uwa2:[5.425,.732],yabai:[6.277,.54],ikuzo:[6.937,.769],tasukete:[7.826,.704]};
 export class Snd{
   constructor(){this.off={sfx:false,mus:false};this.last={};this.live=0;}
   start(){if(this.x){this.x.resume();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const x=this.x=new A();this.out=x.createDynamicsCompressor();this.out.threshold.value=-14;this.out.ratio.value=5;this.out.connect(x.destination);this.sfx=x.createGain();this.sfx.gain.value=this.off.sfx?0:.8;this.sfx.connect(this.out);this.mus=x.createGain();this.mus.gain.value=this.off.mus?0:.5;this.mus.connect(this.out);
     const n=x.createBuffer(1,x.sampleRate*2,x.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=n;const b=x.createBuffer(1,x.sampleRate*2,x.sampleRate),e=b.getChannelData(0);let v=0;for(let i=0;i<e.length;i++){v=(v+(Math.random()*2-1)*.06)*.985;e[i]=v*2.4;}this.bb=b;this.music();}
+  // shouts, all in one small file: name -> start, length
+  voice(names,vol=.7,r=1,pos){const x=this.x;if(!x||this.off.sfx||!this.vb||x.state!=='running')return;const t=x.currentTime;if(t-(this.vT||-9)<.22)return;if(pos&&this.at){const[px,pz,S,yaw]=this.at(),dx=pos[0]-px,dz=pos[1]-pz;vol*=1/(1+Math.pow(Math.hypot(dx,dz)/(12+S*5),1.6));if(vol<.04)return;var pan=cl(-(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(Math.hypot(dx,dz)+4),-1,1)*.7;}this.vT=t;const v=VO[names[Math.random()*names.length|0]],s=x.createBufferSource(),g=x.createGain();s.buffer=this.vb;s.playbackRate.value=r;g.gain.value=vol*1.1;let o=g;if(pan&&x.createStereoPanner){const p=x.createStereoPanner();p.pan.value=pan;g.connect(p);o=p;}s.connect(g);o.connect(this.sfx);s.start(t,v[0],v[1]+.05);}
   // one tune in three layers of equal length: the band joins in as the dog grows and trouble arrives
-  preload(){this.raw=['puppy','street','giant'].map(n=>fetch(`music/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));}
-  music(){const x=this.x,LEN=48*4*60/108;if(!this.raw)this.preload();this.tone_=x.createBiquadFilter();this.tone_.type='lowpass';this.tone_.frequency.value=18000;this.tone_.connect(this.mus);this.lay=[0,0,0].map((_,i)=>{const g=x.createGain();g.gain.value=i?0:1;g.connect(this.tone_);return g;});
+  preload(){this.vr=fetch('music/voices.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);this.raw=['puppy','street','giant'].map(n=>fetch(`music/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));}
+  music(){const x=this.x,LEN=48*4*60/108;if(!this.raw)this.preload();this.vr.then(a=>a&&x.decodeAudioData(a)).then(b=>{this.vb=b;}).catch(()=>{});this.tone_=x.createBiquadFilter();this.tone_.type='lowpass';this.tone_.frequency.value=18000;this.tone_.connect(this.mus);this.lay=[0,0,0].map((_,i)=>{const g=x.createGain();g.gain.value=i?0:1;g.connect(this.tone_);return g;});
     this.raw.reduce((q,r,i)=>q.then(async()=>{const a=await r;if(!a)return;const b=await x.decodeAudioData(a);if(this.t0==null)this.t0=x.currentTime+.03;const s=x.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.5;s.loopEnd=.5+LEN;s.connect(this.lay[i]);const t=Math.max(this.t0,x.currentTime+.03);s.start(t,.5+(t-this.t0)%LEN);}),Promise.resolve()).catch(()=>{});}
   mood(a,b,c,low){if(!this.lay)return;const k=[a,b,c,low].join();if(k===this.mk)return;this.mk=k;const t=this.x.currentTime;[a,b,c].forEach((v,i)=>this.lay[i].gain.setTargetAtTime(v,t,v?.5:1.1));this.tone_.frequency.setTargetAtTime(low?380:18000,t,.25);}
   pause(v){if(this.x)v?this.x.suspend():this.x.resume();}
@@ -25,6 +28,8 @@ export class Snd{
   _step(t,g,r){this.tone(t,g,{f:74*r,f2:26*r,d:.32/r,v:1.5});this.noise(t,g,{buf:this.bb,type:'lowpass',f:420*r,f2:80,d:.4,v:.9});return .6;}
   _pat(t,g,r){this.noise(t,g,{f:900*r,f2:400*r,d:.04,v:.8});return .1;}
   _land(t,g,r){this.tone(t,g,{f:120*r,f2:34*r,d:.4,v:1.4});this.noise(t,g,{buf:this.bb,type:'lowpass',f:1000*r,f2:120,d:.5,v:1});return .7;}
+  _dash(t,g,r){this.noise(t,g,{f:420*r,f2:2600*r,d:.2,a:.02,v:1.3,q:.9});this.tone(t,g,{f:150*r,f2:420*r,d:.14,v:.5,type:'triangle'});return .4;}
+  _skid(t,g,r){this.noise(t,g,{f:1500*r,f2:500*r,d:.22,v:.9,q:.7});return .3;}
   _jump(t,g,r){this.noise(t,g,{f:500*r,f2:1500*r,d:.2,v:.6,a:.03});return .3;}
   _chomp(t,g,r){for(const o of[0,.07]){this.noise(t+o,g,{f:1700*r,f2:600*r,d:.045,v:1.1,q:1.4});this.tone(t+o,g,{f:260*r,f2:130*r,d:.05,v:.7,type:'triangle'});}return .2;}
   _yelp(t,g,r){const f=290*r;this.tone(t,g,{f,f2:f*(1.2+Math.random()*.8),type:'sawtooth',d:.32+Math.random()*.25,a:.02,v:1.5,vib:f*.05,vf:9,filt:[700*r,1250*r,3]});return .8;}

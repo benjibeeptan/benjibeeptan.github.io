@@ -1,6 +1,6 @@
 // Rapier world: the held stick, falling buildings, thrown cars and ragdolls.
 import * as THREE from 'three';
-import R from '../vendor/rapier.js';
+import R from '../../vendor/rapier.js';
 import { META, LEAF } from './models.js';
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M4=THREE.Matrix4;
 const STAT=1,DOG=2,DYN=4,STICK=8,RAG=16; const grp=(a,b)=>(a<<16)|b;
@@ -9,7 +9,8 @@ const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 const RZ=new M4().makeRotationZ(-Math.PI/2);
 export const STICKS=[
   {name:'a twig',len:.84,grip:.42,rad:.04,parts:[['stick0',new M4()]],mass:1},
-  {name:'a bamboo pole',len:3,grip:1.5,rad:.09,parts:[['stick1',new M4()]],mass:1},
+  {name:'a bamboo pole',len:4.6,grip:2.3,rad:.09,parts:[['stick1',new M4().makeScale(4.6/3,1.15,1.15),0,1.5]],mass:1},
+  {name:'a cherry tree',len:6.2,grip:1.5,rad:.30,tree:1,parts:[['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.5,0,0)),0],['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.5,0,0)),1]],mass:1},
   {name:'a street light',len:7.4,grip:3.3,rad:.22,parts:[['lamp',RZ.clone().premultiply(new M4().makeTranslation(-3.3,0,0))]],mass:1},
   {name:'the train',len:56.4,grip:28.2,rad:1.4,parts:[['train',new M4().makeRotationY(Math.PI/2).premultiply(new M4().makeTranslation(0,-1.9,0))]],mass:1,train:1},
   {name:'Tokyo Tower',len:130,grip:47,rad:3.4,parts:[['tokyotower',RZ.clone().premultiply(new M4().makeTranslation(-47,0,0))]],mass:1,taper:1},
@@ -42,7 +43,7 @@ export class Phys{
     else add(L/2-g,L/2,s.rad);
     const n=s.train?15:13;for(let k=0;k<n;k++){st.pts.push(new V3());st.pv.push(new V3());}st.t=0;return st;}
   drop(keep){const s=this.stick;if(!s)return;const m=new M4();const mk=(b,parts)=>{const p=b.translation(),q=b.rotation(),h=s.s.train?[9.2,1.4,1.4]:[s.s.len/2,s.s.rad,s.s.rad];const off=s.s.train?0:s.s.len/2-s.s.grip;_q.copy(q);_v.set(off,0,0).applyQuaternion(_q);const v=b.linvel(),w=b.angvel();
-      this.box({x:p.x+_v.x,y:p.y+_v.y,z:p.z+_v.z},_q,h,{v,w,ttl:keep==null?1e9:24,kind:keep==null?'stick':'oldstick',data:s.i,parts:parts.map(([n,M])=>[n,M.clone().premultiply(m.makeTranslation(-off,0,0)),WH,.3]),ad:1.2});};
+      this.box({x:p.x+_v.x,y:p.y+_v.y,z:p.z+_v.z},_q,h,{v,w,ttl:keep==null?1e9:24,kind:keep==null?'stick':'oldstick',data:s.i,parts:parts.map(([n,M,lf])=>[n,M.clone().premultiply(m.makeTranslation(-off,0,0)),lf?BLO:WH,.3,lf]),ad:1.2});};
     mk(s.b,s.s.parts);for(const j of s.J)this.w.removeImpulseJoint(j,true);for(const c of s.cars){mk(c.b,this.carParts(c.e));this.w.removeRigidBody(c.b);}this.w.removeRigidBody(s.b);this.stick=null;}
   carParts(e){return[['trainF',new M4().makeRotationY(e*Math.PI/2).setPosition(0,-1.9,0)]];}
   // Jaws pull the stick to the mouth with limited strength, so weight and swing are real.
@@ -62,4 +63,4 @@ export class Phys{
   step(){this.tick=(this.tick||0)+1;this.w.step();if(this.tick%20===0)this.sweep();}
   mat(b,out){const p=b.translation(),q=b.rotation();return out.compose(_v.set(p.x,p.y,p.z),_q.set(q.x,q.y,q.z,q.w),ONE);}
 }
-const _v=new V3(),_a=new V3(),_s=new V3(),_q=new Q4(),UP=new V3(0,1,0),ONE=new V3(1,1,1),WH=[1,1,1];
+const _v=new V3(),_a=new V3(),_s=new V3(),_q=new Q4(),UP=new V3(0,1,0),ONE=new V3(1,1,1),WH=[1,1,1],BLO=[1,.40,.57];
