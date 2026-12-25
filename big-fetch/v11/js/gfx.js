@@ -4,7 +4,7 @@ export const U = { tS0:{value:null}, tS1:{value:null},            // uniforms sh
   uTime:{value:0}, uTimeC:{value:0}, uSunDir:{value:new THREE.Vector3(.5,.5,.5)}, uSunCol:{value:new THREE.Color()},
   uZen:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uGlow:{value:new THREE.Color()},
   uHaze:{value:.0009}, uNight:{value:0}, uCam:{value:new THREE.Vector3()}, uScale:{value:1},
-  uWet:{value:.18}, uRain:{value:0}, uStorm:{value:0}, uBolt:{value:0}, uHW:{value:640},
+  uWet:{value:.18}, uRain:{value:0}, uStorm:{value:0}, uBolt:{value:0}, uDW:{value:1000}, uHW:{value:640},
   tC:{value:null}, tN:{value:null}, tM:{value:Array.from({length:16},()=>new THREE.Vector3(.5,.5,.5))}, tL:{value:null}, tP:{value:null}, uPV:{value:new THREE.Matrix4()}, uSSR:{value:0}, tD:{value:null}, uAsh:{value:0},
 };
 // Two sun lights share the work: a sharp shadow map round the dog and a wide one for the city.
@@ -29,8 +29,8 @@ const lin = h => new THREE.Color(h);
 // afternoon, gold, dusk, night
 const KEYS = [
   {t:0,   az:-.62, el:.86, sun:'#fff1d8', si:4.3, hs:'#a9cfff', hg:'#c9b797', hi:1.55, zen:'#1f6fdc', hor:'#bfe2fb', glow:'#fff3d8', haze:.00055, night:0,   ex:.96},
-  {t:.38, az:-.95, el:.50, sun:'#ffd9a4', si:4.5, hs:'#a6c4fb', hg:'#cfa883', hi:1.45, zen:'#2f74dc', hor:'#ffe6c4', glow:'#ffd79a', haze:.0005, night:.08, ex:.98},
-  {t:.66, az:-1.2, el:.235, sun:'#ffae62', si:4.7, hs:'#8fb0ee', hg:'#b98c78', hi:1.25, zen:'#2a62c4', hor:'#ffc08a', glow:'#ff9340', haze:.0005, night:.5,  ex:1.04},
+  {t:.38, az:-.95, el:.50, sun:'#ffd9a4', si:4.5, hs:'#a6c4fb', hg:'#cfa883', hi:1.8, zen:'#2f74dc', hor:'#ffe6c4', glow:'#ffd79a', haze:.0005, night:.08, ex:.98},
+  {t:.66, az:-1.2, el:.235, sun:'#ffae62', si:4.7, hs:'#8fb0ee', hg:'#b98c78', hi:1.6, zen:'#2a62c4', hor:'#ffc08a', glow:'#ff9340', haze:.0005, night:.5,  ex:1.04},
   {t:1,   az:-1.4, el:.62, sun:'#a9c2ff', si:1.7, hs:'#5f7cf0', hg:'#6a5c98', hi:1.35, zen:'#0b1a50', hor:'#4c62a8', glow:'#d08a80', haze:.0005, night:1,   ex:1.25},
 ].map(k=>({...k,sun:lin(k.sun),hs:lin(k.hs),hg:lin(k.hg),zen:lin(k.zen),hor:lin(k.hor),glow:lin(k.glow)}));
 export const NOISE = /*glsl*/`
@@ -43,8 +43,8 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a
 // Photo surfaces: 16 layers of colour, and of normal + roughness. mean colours let a texture tint a paint colour.
 export const SURF = /*glsl*/`
 uniform highp sampler2DArray tC,tN;uniform vec3 tM[16];uniform sampler2D tL;uniform float uHW,uWet;
-uniform sampler2D tD;uniform float uAsh;vec4 harm(vec2 p){vec2 u=(p+uHW)/(2.*uHW);return texture2D(tD,u)*step(max(abs(u.x-.5),abs(u.y-.5)),.5);}
-vec3 lightMap(vec2 p){vec2 u=(p+uHW)/(2.*uHW);vec3 c=texture2D(tL,u).rgb;return c*c*1.6;}
+uniform sampler2D tD;uniform float uAsh,uDW;vec4 harm(vec2 p){vec2 u=(p+uDW)/(2.*uDW);return texture2D(tD,u)*step(max(abs(u.x-.5),abs(u.y-.5)),.5);}
+vec3 lightMap(vec2 p){vec2 u=(p+uHW)/(2.*uHW);vec3 c=texture2D(tL,u).rgb;return c*c*1.6*step(max(abs(u.x-.5),abs(u.y-.5)),.5);}
 `;
 const SKYFN = /*glsl*/`
 uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uCam;uniform float uHaze,uNight,uStorm,uBolt;
@@ -86,7 +86,7 @@ export class Gfx {
     const r = this.r = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance', preserveDrawingBuffer:!!q.keep});
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset=false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50,1,.05,4000);
-    const s = this.sun = new THREE.DirectionalLight(0xffffff,3); s.castShadow = true; s.shadow.mapSize.set(q.shadow,q.shadow); s.shadow.radius = 1.7; this.scene.add(s, s.target);const s2=this.sun2=new THREE.DirectionalLight(0xffffff,3);s2.castShadow=true;s2.shadow.mapSize.set(q.shadow,q.shadow);s2.shadow.radius=1.35;this.scene.add(s2,s2.target);
+    const s = this.sun = new THREE.DirectionalLight(0xffffff,3); s.castShadow = true; s.shadow.mapSize.set(q.shadow,q.shadow); s.shadow.radius = 1.7; this.scene.add(s, s.target);s.shadow.camera.userData.near=1;const s2=this.sun2=new THREE.DirectionalLight(0xffffff,3);s2.castShadow=true;s2.shadow.mapSize.set(q.shadow,q.shadow);s2.shadow.radius=1.35;this.scene.add(s2,s2.target);
     this.hemi = new THREE.HemisphereLight(0xffffff,0x888888,1); this.scene.add(this.hemi);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1,48,24), new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:U,
       vertexShader:`varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position=p;}`,
@@ -113,7 +113,7 @@ export class Gfx {
     c(U.uSunCol.value,'sun');c(U.uZen.value,'zen');c(U.uHor.value,'hor');c(U.uGlow.value,'glow');U.uHaze.value=m('haze')*(1+.45*U.uAsh.value);U.uNight.value=m('night');
     const wx=U.uStorm.value;for(const l of[this.sun,this.sun2]){l.color.copy(U.uSunCol.value);l.intensity=m('si');}c(this.hemi.color,'hs');c(this.hemi.groundColor,'hg');this.hemi.intensity=m('hi')*(1+.25*wx)+U.uBolt.value*5;if(wx){this.hemi.color.lerp(_storm,wx*.6);this.hemi.groundColor.lerp(_storm,wx*.45);}this.ex=m('ex')*(1+.12*wx);
   }
-  shadowAt(p, r, p1, r1) {this._shad(this.sun,p1,r1);this._shad(this.sun2,p,r);}
+  shadowAt(p, r, p1, r1) {this._shad(this.sun,p1,r1);const f=this.sun2.shadow;f.autoUpdate=false;this.shN=(this.shN||0)+1;if(this.shN>=(r<45?2:3)||!this.shR||Math.abs(r/this.shR-1)>.2){this.shN=0;this.shR=r;f.needsUpdate=true;this._shad(this.sun2,p,r);}}
   _shad(s, p, r) { // p: focus, r: half-width; snapped so edges do not crawl
     const c=s.shadow.camera; const R=Math.pow(2,Math.ceil(Math.log2(r)*4)/4);
     if(c.right!==R){c.left=c.bottom=-R;c.right=c.top=R;c.near=1;c.far=R*8+700;c.updateProjectionMatrix();s.shadow.normalBias=R*2/this.q.shadow*1.6;s.shadow.bias=-.0004;}
@@ -160,7 +160,7 @@ export class Gfx {
   render(t) {
     U.uTime.value=U.uTimeC.value=t; U.uCam.value.copy(this.cam.position); const r=this.r,cam=this.cam; r.info.reset(); U.tP.value=this.hist[0].texture; r.setRenderTarget(this.main); r.render(this.scene,cam);
     r.shadowMap.autoUpdate=false; let src=this.main;
-    {const h=this.hist[1],u=this.mHist.uniforms;u.t.value=this.main.texture;u.z.value=this.main.depthTexture;u.n.value=cam.near;u.f.value=cam.far;U.tP.value=null;this.pass(this.mHist,h);this.hist.reverse();U.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);U.uSSR.value=this.q.ssr?1:0;
+    {const h=this.hist[1],u=this.mHist.uniforms;u.t.value=this.main.texture;u.z.value=this.main.depthTexture;u.n.value=cam.near;u.f.value=cam.far;U.tP.value=null;this.pass(this.mHist,h);this.hist.reverse();U.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);U.uSSR.value=this.q.ssr&&!this.q.dull?1:0;
       const ty=Math.tan(cam.fov*Math.PI/360),a=this.mAO.uniforms;a.t.value=h.texture;a.px.value.set(1/h.width,1/h.height);a.tan_.value.set(ty*cam.aspect,ty);a.rad.value=.10*(this.S||1);this.pass(this.mAO,this.aoA);const b=this.mAOb.uniforms;b.t.value=this.aoA.texture;b.h.value=h.texture;b.px.value.copy(a.px.value);this.pass(this.mAOb,this.aoB);
       const sp=_sp.copy(U.uSunDir.value).multiplyScalar(1000).add(cam.position).project(cam),q=this.mRay.uniforms,o=this.mOut.uniforms;const on=sp.z<1?Math.max(0,1.35-Math.max(Math.abs(sp.x),Math.abs(sp.y))*.62):0;o.rk.value=on*(.30+.35*U.uNight.value*(1-U.uNight.value)*4)*(1-U.uStorm.value);if(on>0){q.t.value=h.texture;q.sp.value.set(sp.x*.5+.5,sp.y*.5+.5);q.asp.value=cam.aspect;this.pass(this.mRay,this.rayT);}o.ao.value=this.aoB.texture;o.ray.value=this.rayT.texture;o.rc.value.set(U.uSunCol.value.r,U.uSunCol.value.g,U.uSunCol.value.b);}
     this.d.forEach((x,i)=>{const u=this.mDown.uniforms;u.t.value=src.texture;u.px.value.set(.5/src.width,.5/src.height).multiplyScalar(1);u.first.value=i?0:1;this.pass(this.mDown,x);src=x;});

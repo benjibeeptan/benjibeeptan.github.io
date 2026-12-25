@@ -23,6 +23,7 @@ export class Phys{
     for(const b of this.dog)this.w.removeRigidBody(b.b);this.dog=[['chest',.32],['hips',.30],['head',.30],['flP',.12],['frP',.12],['blP',.12],['brP',.12]].map(([n,r])=>{const b=this.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased());this.w.createCollider(R.ColliderDesc.ball(r*S).setFriction(.6).setCollisionGroups(grp(DOG,DYN|RAG)),b);return{n,b};});this.fresh=true;}
   moveDog(dog){for(const d of this.dog){dog.N[d.n].getWorldPosition(_v);if(this.fresh)d.b.setTranslation(_v,true);else d.b.setNextKinematicTranslation(_v);}this.fresh=false;}
   // solid boxes only for things the dog cannot break yet
+  land(V,I){const b=this.w.createRigidBody(R.RigidBodyDesc.fixed());this.w.createCollider(R.ColliderDesc.trimesh(V,I).setFriction(.9).setCollisionGroups(grp(STAT,DYN|STICK|RAG)),b);}
   wall(key,x,y,z,w,h,d,a){let s=this.stat.get(key);if(s){s.t=this.tick;return;}const b=this.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x,y+h/2,z).setRotation(_q.setFromAxisAngle(UP,a)));this.w.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setFriction(.5).setCollisionGroups(grp(STAT,DYN|STICK|RAG)),b);this.stat.set(key,{b,t:this.tick});}
   dropWall(k){const s=this.stat.get(k);if(s){this.w.removeRigidBody(s.b);this.stat.delete(k);}}
   sweep(){for(const [k,s] of this.stat)if(this.tick-s.t>50){this.w.removeRigidBody(s.b);this.stat.delete(k);}}

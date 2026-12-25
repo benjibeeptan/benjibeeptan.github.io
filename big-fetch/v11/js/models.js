@@ -69,15 +69,20 @@ function leafMat(kind){return leafMats[kind]||(leafMats[kind]=patch(new THREE.Me
   fHead:`varying vec4 vC;varying vec4 vA;`, fColor:`diffuseColor.rgb*=vA.rgb*(.86+.28*vC.r);ao_=mix(.35,1.,vC.g);`,
   fLight:`{vec3 V=normalize(vViewPosition);vec3 sv=(viewMatrix*vec4(uSunDir,0.)).xyz;reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*(.10+.55*pow(max(dot(-V,sv),0.),3.))*ao_*vC.g;}`}));}
 export async function loadModels(url){const d=typeof url==='string'?await(await fetch(url)).json():url;for(const k in d.m){G[k]=geo(d.m[k]);META[k]=d.m[k].meta;}
-  for(const k in d.leaves){const g=geo(d.leaves[k]);g.setAttribute('uv',new THREE.BufferAttribute(unb64(d.leaves[k].uv,Uint8Array),2,true));LEAF[k]=g;}}
+  for(const k in d.leaves){const g=geo(d.leaves[k]);g.setAttribute('uv',new THREE.BufferAttribute(unb64(d.leaves[k].uv,Uint8Array),2,true));LEAF[k]=g;LEAF[k+'~']=thin(g);}}
+// far trees: one card in four, each drawn larger, so the crown keeps its size
+function thin(g){const p=g.attributes.position,q=p.array.slice(),I=[],ix=g.index.array;for(let i=0;i+5<ix.length;i+=24){const t=[...ix.slice(i,i+6)],u=[...new Set(t)];let c=[0,0,0];for(const j of u)for(let k=0;k<3;k++)c[k]+=q[j*3+k]/u.length;for(const j of u)for(let k=0;k<3;k++)q[j*3+k]=c[k]+(q[j*3+k]-c[k])*1.85;I.push(...t);}
+  const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setAttribute('position',new THREE.BufferAttribute(q,3));o.setIndex(I);return o;}
 // A growable bag of instances sharing one mesh.
 export class Bag{
   constructor(name,scene,{leaf=false,shadow=true,cap=64,receive=true}={}){this.name=name;this.kd=KIND(name);this.leaf=leaf;this.scene=scene;this.n=0;this.shadow=shadow;this.receive=receive;this._make(cap);}
   _make(cap){const old=this.mesh,g=new THREE.BufferGeometry(),src=this.leaf?LEAF[this.name]:G[this.name];if(!src)throw Error('no model '+this.name);for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setIndex(src.index);
     this.a=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);this.b=new THREE.InstancedBufferAttribute(new Uint8Array(cap*4),4,true);this.a.setUsage(THREE.DynamicDrawUsage);this.b.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iA',this.a);if(!this.leaf)g.setAttribute('iB',this.b);
     const kind=this.name.startsWith('cherry')?'cherry':this.name.startsWith('pine')?'pine':'leaf';const m=this.mesh=new THREE.InstancedMesh(g,this.leaf?leafMat(kind):worldMat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.castShadow=this.shadow;m.receiveShadow=this.receive;m.count=0;this.cap=cap;
+    m.onBeforeShadow=(r,o,c,sc)=>{o.count=sc.userData.near?Math.min(this.n,this.n0??this.n):this.far0?0:Math.min(this.n,this.n1??this.n);};m.onAfterShadow=()=>{m.count=this.n;};
     if(old){m.instanceMatrix.array.set(old.instanceMatrix.array);this.a.array.set(this._a);this.b.array.set(this._b);this.scene.remove(old);old.dispose();}this._a=this.a.array;this._b=this.b.array;this.M=m.instanceMatrix.array;this.scene.add(m);}
-  begin(){this.n=0;}
+  // n0: how many of the instances cast into the sharp shadow map round the dog, n1: into the wide one
+  begin(){this.n=0;this.n0=this.n1=undefined;}
   put(m,c,r=0,c2,sf){ // m: Matrix4 elements, c/c2: linear [r,g,b]
     if(this.n>=this.cap)this._make(this.cap*2);const i=this.n++;this.M.set(m,i*16);const a=this._a,j=i*4;a[j]=c?c[0]:1;a[j+1]=c?c[1]:1;a[j+2]=c?c[2]:1;a[j+3]=r;if(!this.leaf){const b=this._b;b[j]=c2?c2[0]*255:255;b[j+1]=c2?c2[1]*255:255;b[j+2]=c2?c2[2]*255:255;b[j+3]=sf??this.kd;}return i;}
   end(){const m=this.mesh;m.count=this.n;m.visible=this.n>0;if(!this.n)return;for(const [t,k] of [[m.instanceMatrix,16],[this.a,4],[this.b,4]]){t.clearUpdateRanges();t.addUpdateRange(0,this.n*k);t.needsUpdate=true;}}

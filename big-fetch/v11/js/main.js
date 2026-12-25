@@ -4,7 +4,7 @@ import { COATS } from './dog.js';
 const $=i=>document.getElementById(i),B=document.body,Q=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer:coarse)').matches||Q.has('touch');if(touch)B.classList.add('touch');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bigfetch-'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('bigfetch-'+k,JSON.stringify(v));}catch{}}};
-const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:85,small:.013,crowd:26,cars:14,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8,tex:512,ruin:1024,fires:46,motes:260,drops:1100},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:120,small:.009,crowd:44,cars:22,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9,tex:512,ssr:1,ruin:2048,fires:80,motes:500,drops:2200},high:{shadow:3072,msaa:4,bloom:6,fur:22,fx:700,near:165,small:.006,crowd:64,cars:32,bodies:130,tops:9,rock:13,rags:9,pr:2,res:1,tex:1024,ssr:1,ruin:2048,fires:130,motes:800,drops:3600}};
+const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:70,small:.013,crowd:40,cars:18,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8,tex:512,ruin:1536,fires:46,motes:260,drops:1100},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:95,small:.009,crowd:80,cars:30,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9,tex:512,ssr:1,ruin:2048,fires:80,motes:500,drops:2200},high:{shadow:2048,msaa:2,bloom:6,fur:16,fx:640,near:115,small:.010,crowd:115,cars:38,bodies:110,tops:8,rock:12,rags:9,pr:1.5,res:1,tex:1024,ssr:1,ruin:2048,fires:100,motes:600,drops:3000}};
 const tier=Q.get('q')||(touch?'low':'high');const q={...TIERS[tier],keep:Q.has('keep')};
 const fmtY=n=>n>=1e12?'¥'+(n/1e12).toFixed(2)+' trillion':n>=1e9?'¥'+(n/1e9).toFixed(1)+' billion':n>=1e6?'¥'+Math.round(n/1e6)+' million':'¥'+Math.round(n).toLocaleString('en');
 const short=n=>n>=1e12?'¥'+(n/1e12).toFixed(1)+' tn':n>=1e9?'¥'+(n/1e9).toFixed(n<1e10?1:0)+' bn':n>=1e8?'¥'+Math.round(n/1e6)+' m':'¥'+Math.round(n).toLocaleString('en');
@@ -36,10 +36,16 @@ async function boot(){
   $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Shift to dash and sprint. Q to belly slide. Space to jump. E to bark. Flick the cursor to swing the stick.';
   g.update(1/60);g.render(1/60);B.classList.remove('loading');B.classList.add('ready');addEventListener('resize',()=>{ui.side=touch&&innerWidth<innerHeight?0:1;g.resize();});window.ready=1;g.snd.preload();addEventListener('pointerdown',()=>g.snd.start(),{once:true});if(!Q.has('manual'))requestAnimationFrame(loop);if(sessionStorage.getItem('bigfetch-go')){sessionStorage.removeItem('bigfetch-go');addEventListener('keydown',()=>g.snd.start(),{once:true});start();}
 }
-let last=0,slow=0,fast=0,res=q.res,acc=0;
+let last=0,slow=0,acc=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||.016);last=t;if(document.hidden)return;g.frame(dt);hud(dt);
-  // keep it smooth: lower the drawing size on slow machines, then trim detail
-  if(dt>.024)slow+=dt;else fast+=dt;acc+=dt;if(acc>2&&g.t>4){const f=slow/acc;if(f>.6&&q.res>.5){q.res=Math.max(.5,q.res-.12);if(q.res<.75){g.world.nearR=Math.max(70,g.world.nearR*.8);q.small=Math.min(.016,q.small*1.3);g.dog.mesh.geometry.instanceCount=Math.max(9,g.dog.mesh.geometry.instanceCount-3);g.dog.u.uShells.value=g.dog.mesh.geometry.instanceCount;}g.resize();}else if(f<.03&&q.res<res){q.res=Math.min(res,q.res+.05);g.resize();}acc=slow=fast=0;}}
+  pace(dt);}
+// Keep it smooth. Each step down gives up a little sharpness first, then things you would only miss in a screenshot.
+// A step up that did not hold is not tried again for a while, so the picture never flickers between two sizes.
+const LADDER=[[1],[.86],[.76,1.25],[.68,1.5,1],[.6,1.8,1,.8],[.52,2.2,1,.65]];let rung=Math.min(LADDER.length-1,store.get('rung',0)),wait=0,cap=0,capT=0,good=0;const base={res:q.res,small:q.small};
+function setRung(i){rung=i;const [r,s=1,d=0,n=1]=LADDER[i];q.res=base.res*r;q.small=base.small*s;q.dull=d;g.world.nearR=(base.near||(base.near=g.world.nearR))*n;const f=Math.round(q.fur*(i<2?1:i<4?.75:.55));g.dog.mesh.geometry.instanceCount=f;g.dog.u.uShells.value=f;g.world.dirty=true;g.resize();store.set('rung',i);acc=slow=0;wait=1.2;}
+function pace(dt){if(g.t<2||g.paused)return;if(wait>0){wait-=dt;return;}if(!base.on){base.on=1;if(rung)return setRung(rung);}
+  if(dt>.0225)slow+=dt;acc+=dt;capT-=dt;if(capT<0)cap=0;if(acc<.8)return;const k=slow/acc;acc=slow=0;
+  if(k>.5&&rung<LADDER.length-1){good=0;cap=rung+1;capT=60;setRung(rung+1);}else if(k<.04){if(++good>12&&rung>cap){good=0;setRung(rung-1);}}else good=0;}
 let cur='',bubT=0,yen=0;
 export function hud(dt){const S=g.S,st=STAGES[g.stage];{const t=performance.now(),k=Math.min(1,dt*9);yen+=(g.bill-yen)*k;if(Math.abs(g.bill-yen)<Math.max(1,g.bill*1e-4))yen=g.bill;$('yen').textContent=fmtY(yen);$('clock').firstElementChild.textContent=fmtT(g.time);const on=g.combo>=12&&g.comboT>0;$('multi').classList.toggle('on',on);if(on){const m=1+Math.min(9,Math.floor(g.combo/12));if($('multi').dataset.m!==''+m){$('multi').dataset.m=m;$('multi').firstChild.textContent='×'+m;$('multi').classList.remove('hit');void $('multi').offsetWidth;$('multi').classList.add('hit');}$('multi').lastChild.style.transform=`scaleX(${Math.min(1,g.comboT/2.6)})`;}else $('multi').dataset.m='';ui.tick();}$('tall').textContent=fmtM(S*1.65);const carry=g.phase==='carry',G=ui.g;$('grow').firstElementChild.style.width=g.zoom+'%';$('bottom').classList.toggle('low',g.zoom<18||!!g.puffed);$('bottom').classList.toggle('full',g.zoom>99);
   if(G)$('need').textContent=carry?'Bring it back!':`Go get ${G.n}`;
