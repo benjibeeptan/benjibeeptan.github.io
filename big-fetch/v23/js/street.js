@@ -1,5 +1,5 @@
 // What people in the street say. One person speaks at a time, and what they say fits what just happened to them.
-// Groups are the takes in music/ben.json?v=22: t_* are the jokes from the voice lab, b* are the first recordings.
+// Groups are the takes in music/ben.json?v=23: t_* are the jokes from the voice lab, b* are the first recordings.
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const BABBLE=['bpan','bpan','bpan','bpan','bscr','bfall','bow','bdog','bback','bcar','bleg','bsay','bfly','btrain','t_what','t_what','t_big','t_house','t_car'];
 // once the dog is the size of a tower the jokes turn dark

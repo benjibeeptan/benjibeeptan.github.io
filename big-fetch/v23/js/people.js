@@ -15,9 +15,10 @@ export class Rig{
   // walking cycle, f = phase, r = 0 walk .. 1 sprint, flail = arms up in panic
   gait(f,r,flail=0){const s=Math.sin(f),c=Math.cos(f),A=.45+.5*r;const p=this.p={y:-.02-.03*Math.abs(c)*r+Math.abs(s)*.03,lean:.05+.22*r,ll:-s*A,lr:s*A,kl:Math.max(0,c)*(.6+.9*r)+.05,kr:Math.max(0,-c)*(.6+.9*r)+.05,al:s*A,ar:-s*A,el:-.3-r*1.1,er:-.3-r*1.1,ty:s*.1,hx:-.05};if(flail){p.al=-2.7+Math.sin(f*1.7)*.5;p.ar=-2.7+Math.cos(f*1.9)*.5;p.el=p.er=-.2;p.alz=.4;p.arz=.4;p.hx=-.2;}return p;}
   draw(bag,k=1,J=this.J){const m=this.kind==='mech',h=k*this.h;const put=(n,M,c)=>{_m.copy(M).scale(_v.setScalar(h));bag(n).put(_m.elements,c,this.r);};const held=(n,H)=>{_g.copy(J.fR).scale(_v.setScalar(h)).multiply(H);bag(n).put(_g.elements,null,0);};
-    if(m){put('m_torso',J.torso);put('m_head',J.head);put('m_uarm',J.uL);put('m_uarm',J.uR);put('m_farm',J.fL);put('m_farm',J.fR);put('m_thigh',J.tL);put('m_thigh',J.tR);put('m_shin',J.sL);put('m_shin',J.sR);}
+    if(m){const g=this.rgr?'g_':'m_';put(g+'torso',J.torso);put(g+'head',J.head);put(g+'uarm',J.uL);put(g+'uarm',J.uR);put(g+'farm',J.fL);put(g+'farm',J.fR);put(g+'thigh',J.tL);put(g+'thigh',J.tR);put(g+'shin',J.sL);put(g+'shin',J.sR);}
     else{put(this.torso,J.torso,this.top);put(this.head,J.head,this.hair);put('uarm',J.uL,this.top);put('uarm',J.uR,this.top);put('farm',J.fL,this.top);put('farm',J.fR,this.top);put('thigh',J.tL,this.bot);put('thigh',J.tR,this.bot);put('shin',J.sL,this.bot);put('shin',J.sR,this.bot);}
     if(this.kind==='samurai'){put('pauldron',J.uL);put('pauldron',J.uR);}
+    if(this.rgr){held('g_gun',HANDG);if(this.hl)return;_g.copy(J.fL).scale(_v.setScalar(h)).multiply(HANDG);bag('g_gun').put(_g.elements,null,0);return;}
     const g=this.kind==='samurai'?'katana':m?'m_katana':this.kind==='soldier'?'rifle':null;if(g)held(g,m||g==='katana'?HAND:HANDG);
     if(this.kind==='ninja'&&this.star)held('shuriken',HAND);}
 }

@@ -24,7 +24,7 @@ export class Dog {
         for(int i=0;i<8;i++){vec3 o=vec3(i&1,(i>>1)&1,(i>>2)&1)+step(.5,f)-1.;vec3 h=h33(id+o);float d=length(o+.15+h*.7-f);if(d<best){best=d;rnd=h.x;}}
         float len=.45+.55*rnd;if(vS>0.){if(inside||vC.a<.03)discard;float w=(1.-vS/len);if(w<=0.||best>.62*pow(w,.55)+.06)discard;}
         float clump=.5+.5*vn(vR.xy*9.+vR.z*7.);vec3 c=mix(uBase,uDark,clamp(vC.g*.75+(clump-.5)*.18,0.,1.));float wm=smoothstep(.38,.62,vC.r+(rnd-.5)*.22);c=mix(c,uWhite,wm);{vec3 a_=vec3(abs(vR.x),vR.yz);c=mix(c,vec3(1.,.42,.40),.42*smoothstep(.115,.02,distance(a_,uCheek)));vec3 e_=(a_-vec3(.288,1.625,.68))/vec3(.62,1.25,.8);c=mix(c,vec3(1.,.50,.50),.6*smoothstep(.085,.03,length(e_))*wm);}
-        c*=mix(mix(.52,.70,wm),1.14,pow(vS,.8))*(.9+.2*rnd);if(inside)c=vec3(.33,.035,.05);diffuseColor.rgb=c;ao_=vC.b*mix(.6,1.,vS);}`,
+        c*=mix(mix(.52,.70,wm),1.14,pow(max(vS,0.),.8))*(.9+.2*rnd);if(inside)c=vec3(.33,.035,.05);diffuseColor.rgb=c;ao_=vC.b*mix(.6,1.,vS);}`,
       fLight:`{vec3 V=normalize(vViewPosition);float rim=pow(1.-clamp(dot(normal,V),0.,1.),3.);vec3 sv=(viewMatrix*vec4(uSunDir,0.)).xyz;float back=pow(max(dot(-V,sv)*.5+.5,0.),2.);
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*rim*(uHor*.55+uSunCol*back*1.1)*ao_*vS;reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uHor*.30+vec3(.10,.08,.07))*uNight*ao_;}`});
     this.mat.uniforms_=this.u;

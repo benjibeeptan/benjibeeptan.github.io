@@ -82,6 +82,8 @@ export function patch(mat, o={}) {
   mat.customProgramCacheKey = () => o.key || 'p';
   return mat;
 }
+// swaps a not-a-number or infinite value for black. The bits are tested because some graphics drivers optimise isnan() away
+const FIX='bool ok1(float x){return (floatBitsToUint(x)&0x7f800000u)!=0x7f800000u;}vec3 fix(vec3 c){return vec3(ok1(c.r)?max(c.r,0.):0.,ok1(c.g)?max(c.g,0.):0.,ok1(c.b)?max(c.b,0.):0.);}';
 export class Gfx {
   constructor(canvas, q) {
     this.q = q;
@@ -104,7 +106,7 @@ export class Gfx {
         vec3 lit=uSunCol*mix(.92,1.05,low)*mix(a.g,a.b,low),amb=(uZen*.55+uHor*.42)*(.50+.55*a.g)+uGlow*.10*low;vec3 cc=lit*(1.-.25*uNight)+amb;cc=mix(cc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.16,n.y))*.42);float ca=a.r*(1.-uStorm*.9);c=mix(c,cc,ca);k=max(k,ca);
         if(uStorm>.01){vec4 st=textureGrad(tS1,vec2(fract(e.x+uTime*.0012),e.y),gx,gy);vec3 sc=mix(vec3(.075,.092,.125),vec3(.52,.57,.66),pow(st.g*1.25,1.1))*(1.-.42*uNight)+uSunCol*.16*st.b*low;sc+=vec3(.75,.82,1.1)*uBolt*(.25+2.2*st.g);sc=mix(sc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.13,n.y))*.6);float sa=smoothstep(0.,.55,uStorm)*(.55+.45*st.r);c=mix(c,sc,sa);k=max(k,sa);}
         // smoke from a burning city: it thickens with every fire, rolls slowly and glows underneath
-        if(uSmk>.01){vec2 m=n.xz/(n.y+.20)*.9+vec2(uTime*.010,uTime*.004);float w=fbm(m*1.1);float f1=fbm(m*1.5+w*1.7),f2=fbm(m*4.2+f1*2.+uTime*.012);float g=f1*.72+f2*.34;float s=smoothstep(.70-.46*uSmk,.92-.40*uSmk,g+.22*(1.-n.y));float bel=smoothstep(.35,.85,f2+.25*(f1-.45));float lo=pow(1.-n.y,3.2);vec3 mc=mix(vec3(.028,.022,.023),vec3(.115,.088,.082),bel*(1.-.5*uNight))+vec3(.95,.23,.04)*lo*lo*(.10+1.0*bel*bel)*(.55+.45*uNight);mc+=vec3(.6,.65,.9)*uBolt*(.2+bel);mc=mix(mc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.11,n.y))*.55);s*=min(1.,uSmk*1.6);c=mix(c,mc,s*.94);k=max(k,s);}
+        if(uSmk>.01){vec2 m=n.xz/(n.y+.20)*.9+vec2(uTime*.010,uTime*.004);float w=fbm(m*1.1);float f1=fbm(m*1.5+w*1.7),f2=fbm(m*4.2+f1*2.+uTime*.012);float g=f1*.72+f2*.34;float s=smoothstep(.70-.46*uSmk,.92-.40*uSmk,g+.22*(1.-n.y));float bel=smoothstep(.35,.85,f2+.25*(f1-.45));float lo=pow(max(1.-n.y,0.),3.2);vec3 mc=mix(vec3(.028,.022,.023),vec3(.115,.088,.082),bel*(1.-.5*uNight))+vec3(.95,.23,.04)*lo*lo*(.10+1.0*bel*bel)*(.55+.45*uNight);mc+=vec3(.6,.65,.9)*uBolt*(.2+bel);mc=mix(mc,skyCol(vec3(n.x,.03,n.z)),(1.-smoothstep(.0,.11,n.y))*.55);s*=min(1.,uSmk*1.6);c=mix(c,mc,s*.94);k=max(k,s);}
         vec2 sp=n.xz/(n.y+.35)*70.;vec2 id=floor(sp);float st=h21(id);vec2 o=fract(sp)-.5-(vec2(h21(id+3.),h21(id+7.))-.5)*.6;c+=(1.-k)*smoothstep(.955,1.,st)*smoothstep(.10,.0,length(o))*uNight*uNight*(1.2+.8*sin(uTime*2.+st*400.));}
        c+=uSunCol*smoothstep(.99955,.9998,sd)*mix(14.,3.,uNight)*(1.-uStorm)*(1.-.85*uSmk);gl_FragColor=vec4(c,1.);}`}));
     this.sky.frustumCulled=false; this.sky.renderOrder=-1000; this.scene.add(this.sky);
@@ -128,11 +130,11 @@ export class Gfx {
   _post() {
     this.fs = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3)));
     this.fs.frustumCulled=false; this.fscene=new THREE.Scene(); this.fscene.add(this.fs); this.ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-    const M=(f,u)=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+f});
-    this.mDown=M(`uniform sampler2D t;uniform vec2 px;uniform float first;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)*2.-1.;vec3 s=min(texture2D(t,v+o*px).rgb,vec3(24.));if(first>.5){float l=max(s.r,max(s.g,s.b));s*=smoothstep(1.05,2.6,l);}c+=s;}gl_FragColor=vec4(c*.25,1.);}`,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0}});
+    const M=(f,u)=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+FIX+f});
+    this.mDown=M(`uniform sampler2D t;uniform vec2 px;uniform float first;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)*2.-1.;vec3 s=min(fix(texture2D(t,v+o*px).rgb),vec3(24.));if(first>.5){float l=max(s.r,max(s.g,s.b));s*=smoothstep(1.05,2.6,l);}c+=s;}gl_FragColor=vec4(c*.25,1.);}`,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0}});
     this.mUp=M(`uniform sampler2D t,b;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)*2.-1.;c+=texture2D(t,v+o*px).rgb*2.;c+=texture2D(t,v+(i<2?vec2(o.x,0.):vec2(0.,o.x))*px*1.6).rgb;}gl_FragColor=vec4(c/16.*.9+texture2D(b,v).rgb,1.);}`,{t:{value:null},b:{value:null},px:{value:new THREE.Vector2()}});
     // half-size copy of the frame with distance in alpha: feeds shading in the corners, sun shafts and next frame's reflections
-    this.mHist=M(`uniform sampler2D t;uniform highp sampler2D z;uniform float n,f;void main(){float d=texture2D(z,v).r;float q=2.*n*f/(f+n-(d*2.-1.)*(f-n));gl_FragColor=vec4(min(texture2D(t,v).rgb,vec3(20.)),q);}`,{t:{value:null},z:{value:null},n:{value:.1},f:{value:1000}});
+    this.mHist=M(`uniform sampler2D t;uniform highp sampler2D z;uniform float n,f;void main(){float d=texture2D(z,v).r;float q=2.*n*f/(f+n-(d*2.-1.)*(f-n));gl_FragColor=vec4(min(fix(texture2D(t,v).rgb),vec3(20.)),ok1(q)?q:f);}`,{t:{value:null},z:{value:null},n:{value:.1},f:{value:1000}});
     this.mAO=M(`uniform sampler2D t;uniform vec2 px,tan_;uniform float rad;
       vec3 P(vec2 u){return vec3((u*2.-1.)*tan_,1.)*texture2D(t,u).a;}
       void main(){vec3 p=P(v);if(p.z>900.){gl_FragColor=vec4(1.);return;}vec3 a=P(v+vec2(px.x,0.))-p,b=p-P(v-vec2(px.x,0.)),c=P(v+vec2(0.,px.y))-p,d=p-P(v-vec2(0.,px.y));vec3 dx=abs(a.z)<abs(b.z)?a:b,dy=abs(c.z)<abs(d.z)?c:d;vec3 n=normalize(cross(dy,dx));if(n.z>0.)n=-n;
@@ -145,8 +147,8 @@ export class Gfx {
       vec3 agx(vec3 c){ // Narkowicz-style filmic with a gentle shoulder
         c*=.62;return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){vec2 d=v-.5;vec3 c;if(blur>.003){c=vec3(0.);float n=h(gl_FragCoord.xy);for(int i=0;i<8;i++){float k=1.-blur*.16*dot(d,d)*4.*(float(i)+n)/8.;c+=texture2D(t,.5+d*k).rgb;}c/=8.;}else c=texture2D(t,v).rgb;
-      float A=texture2D(ao,v).r;c*=mix(vec3(A*A*.55+A*.45),vec3(1.),smoothstep(1.2,4.,dot(c,vec3(.33))))*vec3(1.);c+=rc*texture2D(ray,v).r*rk;
+      void main(){vec2 d=v-.5;vec3 c;if(blur>.003){c=vec3(0.);float n=h(gl_FragCoord.xy);for(int i=0;i<8;i++){float k=1.-blur*.16*dot(d,d)*4.*(float(i)+n)/8.;c+=fix(texture2D(t,.5+d*k).rgb);}c/=8.;}else c=fix(texture2D(t,v).rgb);
+      float A=clamp(texture2D(ao,v).r,0.,1.);c*=mix(vec3(A*A*.55+A*.45),vec3(1.),smoothstep(1.2,4.,dot(c,vec3(.33))))*vec3(1.);c=fix(c+rc*texture2D(ray,v).r*rk);
       c+=texture2D(b,v).rgb*.26;c*=ex;c=agx(c);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.17);c=mix(c,c*c*(3.-2.*c),.30);
       c*=1.-dot(d*vec2(min(asp,1.6),1.),d*vec2(min(asp,1.6),1.))*.24;c+=flash;c=clamp(c,0.,1.);
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));c+=(h(gl_FragCoord.xy+fract(time))-.5)/255.;gl_FragColor=vec4(c,1.);}`,

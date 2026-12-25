@@ -50,7 +50,7 @@ export class World{
         if(far_>0.){vec3 o_=mix(mix(gr,vec3(.20,.33,.12),.5),vec3(.44,.42,.38),smoothstep(.38,.5,fbm(p*.006+2.)));c=mix(c,o_,far_);N_=mix(N_,vec3(.5,.5,.9),far_);}
         // damage: dust, soot, cracks with depth, embers in the cracks
         {float du=smoothstep(.05,.75,hm.g+(n2-.5)*.7);vec3 ds=vec3(.37,.345,.31)*(.7+.6*n2);c=mix(c,ds,du*.72);float so=smoothstep(.05,.8,hm.r+(n2-.5)*.75);c=mix(c,vec3(.018,.016,.016)*(1.+1.6*n2),so*.93);float ck=smoothstep(.15,.7,cr);c*=1.-.82*ck;vec2 hg=vec2(dFdx(cr),dFdy(cr));vec3 gx=normalize(vec3(pX_.x,0.,pX_.y)+1e-6),gy=normalize(vec3(pY_.x,0.,pY_.y)+1e-6);nO_-=(viewMatrix*vec4(gx*hg.x+gy*hg.y,0.)).xyz/max(fw,.02)*.22*(1.-smoothstep(.5,2.5,fw));
-         N_.z=mix(N_.z,.97,max(so,du));float hot=hm.a*(.55+.45*sin(uTime*2.3+n2*19.));if(hm.a>.004)glow_+=vec3(2.6,.52,.05)*pow(hot,1.5)*smoothstep(.50,.66,fbm(p*2.7+uTime*.05))*.9*(1.-smoothstep(.4,2.,fw)*.6)+c*vec3(1.6,.6,.16)*hm.a*1.6;N_.xy=mix(N_.xy,vec2(.5),du*.4);}
+         N_.z=mix(N_.z,.97,max(so,du));float hot=hm.a*(.55+.45*sin(uTime*2.3+n2*19.));if(hm.a>.004)glow_+=vec3(2.6,.52,.05)*pow(max(hot,0.),1.5)*smoothstep(.50,.66,fbm(p*2.7+uTime*.05))*.9*(1.-smoothstep(.4,2.,fw)*.6)+c*vec3(1.6,.6,.16)*hm.a*1.6;N_.xy=mix(N_.xy,vec2(.5),du*.4);}
         float bmp=(1.-smoothstep(.02,.35,fw))*mix(1.,.65,rd);nO_+=(viewMatrix*vec4(N_.x*2.-1.,0.,N_.y*2.-1.,0.)).xyz*bmp;rg_=clamp(N_.z,.3,1.);
         // wet streets: puddles gather in the low spots
         {float hard=1.-max(g,gk)*.9;float lo=fbm(p*.21+4.)*.7+vn(p*1.3)*.16+(1.-smoothstep(.0,.8,a.r))*.03;float pu=smoothstep(.62-.40*uWet,.56-.40*uWet+.0,1.-lo)*0.;pu=smoothstep(.40+.02,.40-.05,lo-.20*uWet+.02)*smoothstep(.1,.25,uWet)*hard*(1.-far_);float w=max(pu,uWet*.55*hard);c*=1.-.42*w;rg_=mix(rg_,.06,pu);rg_=mix(rg_,.32,uWet*.6*hard*(1.-pu));nO_*=1.-pu*.95;
@@ -160,7 +160,7 @@ export class World{
     const B=[[],[],[]],C=[[],[],[]];this.nb=0;
     for(const b of this.b){if(b.top<=0&&!b.dead)continue;const h=b.h/2,s=sh(b.x,b.z,b.r+h);if(!s&&!vis(b.x,h,b.z,b.r+h+3))continue;B[nr(b.x,b.z,b.r+Math.min(b.h,60))?0:s?1:2].push(b);this.nb++;}
     const thr=this.q.small,m=_m,sm=shR*2/900;
-    for(const [,c] of this.cells)for(let i=0;i<c.length;i++){const o=c[i],d=Math.hypot(o.x-cx,cy,o.z-cz);if(i===0&&d>1700)break;const n=nr(o.x,o.z,o.sz);const e_=o.sz/d/((THIN[o.k]||1)*thr);if(e_<1&&!n)continue;o.e_=n||e_>1.25?1:.15+3.4*(e_-1);const s=!THIN[o.k]&&o.sz>sm*3&&sh(o.x,o.z,o.sz);if(!n&&!s&&!vis(o.x,o.sz*.5,o.z,o.sz))continue;o.d_=d;C[n?0:s?1:2].push(o);}
+    for(const [,c] of this.cells)for(let i=0;i<c.length;i++){const o=c[i],d=Math.hypot(o.x-cx,cy,o.z-cz);if(i===0&&d>1700)break;if(o.wb)continue;const n=nr(o.x,o.z,o.sz);const e_=o.sz/d/((THIN[o.k]||1)*thr);if(e_<1&&!n)continue;o.e_=n||e_>1.25?1:.15+3.4*(e_-1);const s=!THIN[o.k]&&o.sz>sm*3&&sh(o.x,o.z,o.sz);if(!n&&!s&&!vis(o.x,o.sz*.5,o.z,o.sz))continue;o.d_=d;C[n?0:s?1:2].push(o);}
     const far=55+S*2.2;
     for(let g=0;g<3;g++){
       for(const b of B[g]){const d=Math.hypot(b.x-cx,cy>b.h?cy-b.h:0,b.z-cz);this.putBuilding(b,d<near*(b.f==='T'?1.15:1),d);}

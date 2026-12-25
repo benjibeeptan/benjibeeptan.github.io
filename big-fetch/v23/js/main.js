@@ -30,12 +30,13 @@ const ui={side:touch&&innerWidth<innerHeight?0:1,
 const cv=$('c');
 async function boot(){
   if(!document.createElement('canvas').getContext('webgl2')){B.classList.add('failed');window.failed=1;return;}
-  g=new Game(cv,ui,q);window.game=g;await g.load(p=>$('load').firstElementChild.style.width=p*100+'%');g.snd.cap=(text,who,l)=>{$('cap').textContent=text;ui.cq={who,t:performance.now()+l*1000+700};};g.dog.coat(coat);
+  g=new Game(cv,ui,q);window.game=g;await g.load(p=>$('load').firstElementChild.style.width=p*100+'%');{const c=g.gfx.r.domElement;c.addEventListener('webglcontextlost',()=>{g.paused=true;setTimeout(()=>{if(g.gfx.r.getContext().isContextLost())g.ui.pop('The picture crashed. Refresh to play on');},2500);});c.addEventListener('webglcontextrestored',()=>{g.world.dirty=true;g.paused=false;g.resize();});}g.snd.cap=(text,who,l)=>{$('cap').textContent=text;ui.cq={who,t:performance.now()+l*1000+700};};g.dog.coat(coat);
   $('coats').innerHTML=Object.entries(COATS).map(([k,c])=>`<button role="radio" aria-checked="${k===coat}" aria-label="${c.name}" title="${c.name}" data-k="${k}" style="background:linear-gradient(135deg,${c.base} 55%,${c.white} 56%)"></button>`).join('');
   $('coats').onclick=e=>{const k=e.target.dataset.k;if(!k)return;coat=k;store.set('coat',k);g.dog.coat(k);$('coats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===k));};
   $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Shift to dash and sprint. Sprint, then Q to belly slide. Space to jump. E to bark. Flick the cursor to swing the stick.';
   g.update(1/60);g.render(1/60);B.classList.remove('loading');B.classList.add('ready');addEventListener('resize',()=>{ui.side=touch&&innerWidth<innerHeight?0:1;g.resize();});window.ready=1;g.snd.preload();for(const k of['touchend','click','keydown'])addEventListener(k,()=>g.snd.wake(),{capture:true,passive:true});if(!Q.has('manual'))requestAnimationFrame(loop);if(sessionStorage.getItem('bigfetch-go')){sessionStorage.removeItem('bigfetch-go');addEventListener('keydown',()=>g.snd.start(),{once:true});start();}
 }
+// a laptop short of graphics memory can take the picture away while the game runs on: wait for it, and say so if it stays gone
 let last=0,slow=0,acc=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||.016);last=t;if(document.hidden)return;g.frame(dt);hud(dt);
   pace(dt);}
