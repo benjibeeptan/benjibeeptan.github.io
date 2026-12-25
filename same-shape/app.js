@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const COLS = 240, SITE = 'https://benjibeeptan.github.io/same-shape/';
-const MONTHS = ['January', 'December'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PROMPTS = {
   year: { chip: 'My 2026', lead: 'My 2026 looks like', ask: 'Draw how your 2026 went', x: MONTHS, y: ['great', 'grim'] },
   day: { chip: 'My energy at work', lead: 'My energy at work looks like', ask: 'Draw your energy through a workday', x: ['9 am', '5 pm'], y: ['buzzing', 'asleep'] },
@@ -21,7 +21,7 @@ const SHAPES = {
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const cv = $('paper'), cx = cv.getContext('2d');
 let W = 0, H = 0, prompt = 'year', ys = new Array(COLS).fill(null), phase = 'idle', pen = null, last = null;
-let hits = [], hit = null, revealAt = 0, reqId = 0, guess = '', lastGuess = 0, timer = 0, ready = false, hover = null, raf = 0, auto = 0, seed = 0;
+let hits = [], hit = null, revealAt = 0, reqId = 0, guess = '', lastGuess = 0, ready = false, hover = null, raf = 0, auto = 0, seed = 0, undo = [], mine = false;
 
 /* ---------- talking to the matcher ---------- */
 const worker = new Worker('worker.js');
@@ -39,11 +39,12 @@ worker.onmessage = ({ data: m }) => {
   if (m.type === 'guess') { if (phase === 'drawing' && m.results[0]) { guess = cap(title(m.results[0])) + '?'; draw(); } return; }
   hits = m.results;
   if (m.hit) hits = [m.hit, ...hits.filter(h => h.code !== m.hit.code)].slice(0, 9);
-  if (!hits.length) { say('Nothing there has numbers in that shape. Try a wider search.'); phase = 'idle'; hit = null; layout(); return; }
+  if (!hits.length) { say('Nothing there has numbers in that shape. Try a wider search.'); phase = 'drawing'; hit = null; layout(); return; }
   show(0, true);
 };
 function fail() { say('The world data did not load. Check your connection and refresh the page.'); }
 function say(t) { $('hint').textContent = t; }
+const TIP = 'Take your time. Lift the pen and come back as often as you like.';
 
 /* ---------- the drawing ---------- */
 const ends = () => { let a = -1, b = -1; for (let i = 0; i < COLS; i++) if (ys[i] != null) { if (a < 0) a = i; b = i; } return [a, b]; };
@@ -65,36 +66,50 @@ function put(px, py) {
   last = { c, y }; pen = { x: px, y: py };
 }
 function clear() {
-  clearTimeout(timer); cancelAnimationFrame(auto); ys.fill(null); hit = null; hits = []; guess = ''; pen = last = hover = null; phase = 'idle'; reqId++;
+  cancelAnimationFrame(auto); auto = 0; undo = []; mine = false; ys.fill(null); hit = null; hits = []; guess = ''; pen = last = hover = null; phase = 'idle'; reqId++;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  say(''); layout();
+  say(TIP); layout();
 }
 const query = extra => ({ id: ++reqId, ys: solid(), geo: +$('where').value, topic: $('topic').value, ...extra });
 function finish() {
   const [a, b] = ends();
   if (a < 0) return;
-  if (b - a < COLS * .3) { say('Keep going. It needs a longer line, left to right.'); phase = 'drawing'; pen = null; draw(); return; }
-  phase = 'thinking'; pen = null; say(ready ? '' : 'Loading 60 years of world data…'); worker.postMessage(query()); draw();
+  if (b - a < COLS * .3) { phase = 'drawing'; pen = null; layout(); say('That one is too short to match. Draw a bit further across.'); return; }
+  phase = 'thinking'; pen = null; worker.postMessage(query()); layout(); say(ready ? '' : 'Loading 60 years of world data…');
+}
+let moved = false;
+function edit() { // back to the drawing, keeping everything drawn so far
+  undo.push(ys.slice()); if (undo.length > 60) undo.shift();
+  mine = true; reqId++; hit = null; hits = []; hover = null; phase = 'drawing'; last = null; say(TIP); layout();
 }
 const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => {
   if (e.button) return;
   e.preventDefault(); cv.classList.add('mouse'); cv.focus({ preventScroll: true });
-  if (phase === 'shown' || auto) { auto = 0; clear(); }
-  clearTimeout(timer); reqId++; cv.setPointerCapture(e.pointerId); phase = 'drawing'; last = null; say(''); put(...at(e)); draw();
+  if (!mine) clear(); // examples and shared lines make way; your own line is never wiped by a touch
+  edit(); cv.setPointerCapture(e.pointerId); moved = false; put(...at(e)); draw();
 });
 cv.addEventListener('pointermove', e => {
   if (phase === 'drawing' && last && cv.hasPointerCapture(e.pointerId)) {
+    const c0 = last.c;
     for (const p of (e.getCoalescedEvents?.() || []).concat(e)) put(...at(p));
+    if (last.c !== c0) moved = true;
     live(); draw();
   } else if (phase === 'shown' && e.pointerType === 'mouse') { hover = at(e)[0]; draw(); }
 });
 cv.addEventListener('pointerleave', () => { if (hover != null) { hover = null; draw(); } });
-const lift = () => { if (phase !== 'drawing' || !last) return; last = null; guess = ''; clearTimeout(timer); timer = setTimeout(finish, 450); draw(); };
+// Lifting the pen never ends the drawing. Only the button (or Enter) does.
+const lift = () => {
+  if (phase !== 'drawing' || !last) return;
+  const { c } = last, before = undo.at(-1);
+  // A tap on a finished stretch would leave a one-point spike, so ignore it. Taps in empty space join up like dots.
+  if (!moved && before && before[c] != null) ys = undo.pop();
+  last = pen = null; guess = ''; reqId++; layout();
+};
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 function live() {
   const n = performance.now(), [a, b] = ends();
-  if (!ready || n - lastGuess < 380 || b - a < COLS * .22) return;
+  if (!ready || n - lastGuess < 380 || b - a < COLS * .4) return;
   lastGuess = n; worker.postMessage(query({ quick: true, count: 1, seed: seed++ }));
 }
 cv.addEventListener('keydown', e => {
@@ -103,15 +118,14 @@ cv.addEventListener('keydown', e => {
   if (k === 'Escape') return clear();
   if (!/^Arrow/.test(k)) return;
   e.preventDefault();
-  if (phase === 'shown') clear();
-  clearTimeout(timer); phase = 'drawing';
+  if (!mine) clear();
+  edit();
   const B = box(W, H), [, b] = ends(), y = b < 0 ? .5 : ys[b];
-  if (k === 'ArrowLeft') { for (let i = Math.max(0, b - 5); i <= b; i++) ys[i] = null; return draw(); }
+  if (k === 'ArrowLeft') { for (let i = Math.max(0, b - 5); i <= b; i++) ys[i] = null; return layout(); }
   const ny = Math.max(0, Math.min(1, y + (k === 'ArrowUp' ? .07 : k === 'ArrowDown' ? -.07 : 0)));
   last = b < 0 ? null : { c: b, y };
   put(B.l + Math.min(COLS - 1, b < 0 ? 0 : b + 6) / (COLS - 1) * (B.r - B.l), B.b - ny * (B.b - B.t));
-  last = null; pen = null; draw();
-  if (ends()[1] >= COLS - 1) finish();
+  last = null; pen = null; layout();
 });
 function play(target, a, b, then) { // draws a line by itself: the examples and shared links
   clear(); phase = 'drawing';
@@ -192,6 +206,8 @@ function layout() {
   const on = phase === 'shown';
   document.body.classList.toggle('shown', on);
   $('intro').inert = on; $('result').inert = !on; $('after').hidden = !on;
+  const [a] = ends();
+  $('doing').hidden = on; $('go').disabled = a < 0 || phase === 'thinking'; $('undo').disabled = !undo.length; $('wipe').disabled = a < 0;
   draw();
 }
 
@@ -217,7 +233,10 @@ function paint(c, w, h, k, C, done) {
   const [a, b] = ends(), age = done ? 1 : phase === 'shown' ? (calm.matches ? 1 : Math.min(1, (performance.now() - revealAt) / 1100)) : 0;
   const ease = 1 - (1 - age) ** 2;
   c.textBaseline = 'alphabetic'; hand(24);
-  if (!(hit && age)) { text(P.x[0], B.l, B.b + 32 * k, 'left', C.soft); text(P.x[1], B.r, B.b + 32 * k, 'right', C.soft); }
+  if (!(hit && age) && P.x.length > 2) {
+    hand(w < 600 * k ? 18 : 24);
+    P.x.forEach((m, i) => text(m, B.l + (i + .5) / P.x.length * (B.r - B.l), B.b + 32 * k, 'center', C.soft)); hand(24);
+  } else if (!(hit && age)) { text(P.x[0], B.l, B.b + 32 * k, 'left', C.soft); text(P.x[1], B.r, B.b + 32 * k, 'right', C.soft); }
   if (!hit) { text(P.y[0], B.l, 24 * k, 'left', C.soft); text(P.y[1], B.l, B.b - 2 * k, 'left', C.soft, true); }
 
   let real = null;
@@ -231,6 +250,7 @@ function paint(c, w, h, k, C, done) {
     c.restore();
   }
   if (a >= 0) {
+    if (!hit && !auto) { c.fillStyle = C.pen; ys.forEach((y, i) => { if (y != null && ys[i - 1] == null && ys[i + 1] == null) { c.beginPath(); c.arc(X(i), Y(y), 5 * k, 0, 7); c.fill(); } }); }
     const q = solid(); c.strokeStyle = C.pen; c.lineCap = 'round';
     for (let i = 1; i < q.length; i++) {
       c.lineWidth = (3 + wob(a + i) * .7) * k; c.beginPath(); c.moveTo(X(a + i - 1), Y(q[i - 1])); c.lineTo(X(a + i), Y(q[i])); c.stroke();
@@ -329,16 +349,20 @@ $('save').onclick = async () => {
 $('copy').onclick = async () => { const u = SITE + link(); try { await navigator.clipboard.writeText(u); toast('Link copied. It opens your drawing and its match.'); } catch { toast(u); } };
 $('csv').onclick = () => save(new Blob([`year,"${title(hit).replaceAll('"', '""')} (${hit.unit})"\n` + hit.values.map((v, i) => `${hit.y0 + i},${+v.toPrecision(5)}`).join('\n') + '\n'], { type: 'text/csv' }), 'same-shape.csv');
 const toast = t => { $('toast').textContent = t; };
+$('go').onclick = finish;
+$('undo').onclick = () => { if (!undo.length) return; ys = undo.pop(); reqId++; phase = ends()[0] < 0 ? 'idle' : 'drawing'; layout(); };
+$('wipe').onclick = () => { undo.push(ys.slice()); ys.fill(null); reqId++; phase = 'idle'; layout(); };
+$('tweak').onclick = () => { $('sent').hidden = true; edit(); undo.pop(); layout(); $('stage').scrollIntoView({ block: 'nearest' }); };
 $('again').onclick = () => { $('sent').hidden = true; clear(); toast(''); $('stage').scrollIntoView({ block: 'nearest' }); };
 
 /* ---------- controls ---------- */
-function pick(id) { prompt = id; for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.id === id); cv.setAttribute('aria-label', `${PROMPTS[id].ask}. Drag across the paper, or use the arrow keys and press Enter.`); if (hit) show(hits.indexOf(hit)); else draw(); }
+function pick(id) { prompt = id; for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.id === id); cv.setAttribute('aria-label', `${PROMPTS[id].ask}. Drag across the paper, or use the arrow keys. Press Enter or the Find my match button when you are finished.`); if (hit) show(hits.indexOf(hit)); else draw(); }
 for (const [id, p] of Object.entries(PROMPTS)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = p.chip; b.onclick = () => pick(id); $('chips').append(b); }
 for (const [n, f] of Object.entries(SHAPES)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { $('sent').hidden = true; play(i => f((i - 6) / (COLS - 13)), 6, COLS - 7, finish); }; $('shapes').append(b); }
-for (const id of ['where', 'topic']) $(id).onchange = () => { if (ends()[0] >= 0) finish(); };
+for (const id of ['where', 'topic']) $(id).onchange = () => { if (phase === 'shown') finish(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colours(); draw(); });
 addEventListener('hashchange', openLink);
-colours(); pick('year'); layout();
+colours(); pick('year'); say(TIP); layout();
 document.fonts.load('30px "Nanum Pen Script"').then(draw, draw);
 if (location.hash) openLink();
 })();

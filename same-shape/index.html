@@ -19,7 +19,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://benjibeeptan.github.io/same-shape/#app", "name": "Same Shape", "url": "https://benjibeeptan.github.io/same-shape/", "description": "Draw any line, like how your 2026 went, and this free tool finds the country whose real data has the same shape. 200 countries and territories, 64 statistics, back to 1960.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (runs in a web browser)", "browserRequirements": "Requires JavaScript", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "AUD"}, "image": "https://benjibeeptan.github.io/same-shape/og.png", "datePublished": "2026-12-25", "author": {"@id": "https://benjibeeptan.github.io/#ben"}}, {"@type": "Person", "@id": "https://benjibeeptan.github.io/#ben", "name": "Benjamin Tan", "url": "https://benjibeeptan.github.io/", "sameAs": ["https://github.com/benjibeeptan"]}, {"@type": "FAQPage", "@id": "https://benjibeeptan.github.io/same-shape/#faq", "mainEntity": [{"@type": "Question", "name": "How does it find a match?", "acceptedAnswer": {"@type": "Answer", "text": "It slides your line along every statistic for every place, trying stretches from 10 to 60 years long, and scores how closely the two rise and fall together. That is roughly a million comparisons per drawing. The best 500 get a second look that forgives a bump landing slightly early or late."}}, {"@type": "Question", "name": "What does the match percentage mean?", "acceptedAnswer": {"@type": "Answer", "text": "It is the correlation between your line and the real one: 100% would mean they rise and fall in perfect step. It compares shape only. The height of your line is stretched to fit, so a 97% match says nothing about the size of the numbers."}}, {"@type": "Question", "name": "Where does the data come from?", "acceptedAnswer": {"@type": "Answer", "text": "Most of it is the World Bank’s World Development Indicators, through Gapminder’s open copy from October 2026. The electricity figures come from Our World in Data. Every result links to its source, so you can check it."}}, {"@type": "Question", "name": "Is anything left out?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Death and disease statistics are not included, and the best-known stretches of war, famine and disaster are blocked. Those shouldn’t be the punchline to someone’s bad year. Sudden jumps from a currency being replaced are removed too."}}, {"@type": "Question", "name": "Does a match mean the two things are linked?", "acceptedAnswer": {"@type": "Answer", "text": "No. With this much data, almost any shape turns up somewhere by chance. That’s the joke, and it’s also why two charts that look alike prove very little."}}, {"@type": "Question", "name": "Is my drawing saved?", "acceptedAnswer": {"@type": "Answer", "text": "No. The matching happens on your device and there is no tracking. If you copy a link, your drawing is stored inside the link itself."}}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,700..900&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="site"><div class="wrap"><a href="https://benjibeeptan.github.io/">B.Tan</a><a href="https://benjibeeptan.github.io/">More from Benji</a></div></header>
@@ -31,11 +31,11 @@
 <div id="result" aria-live="polite"><p class="answer"><span class="small" id="lead"></span><span class="hl" id="who"></span> <span class="small" id="when"></span></p></div>
 </div>
 <canvas id="paper" tabindex="0" role="application" aria-label="Drawing paper"></canvas>
-<p id="hint" role="status"></p>
+<div class="bar" id="doing"><button class="main" id="go" type="button">Find my match</button><button id="undo" type="button">Undo</button><button id="wipe" type="button">Clear</button><p id="hint" role="status"></p></div>
 <div id="after" hidden>
 <p class="note" id="sent" hidden>Someone sent you this one. Draw on the paper to try yours!</p>
 <p class="facts"><b id="verdict"></b> <span id="story"></span></p>
-<div class="bar"><button class="main" id="save" type="button">Save picture</button><button id="copy" type="button">Copy link</button><button id="again" type="button">Draw another</button><button class="quiet" id="csv" type="button">Get the numbers</button><a class="lab" id="source" target="_blank" rel="noopener" href="https://data.worldbank.org/">Check it at the World Bank</a></div>
+<div class="bar"><button class="main" id="save" type="button">Save picture</button><button id="copy" type="button">Copy link</button><button id="tweak" type="button">Keep drawing</button><button id="again" type="button">Start again</button><button class="quiet" id="csv" type="button">Get the numbers</button><a class="lab" id="source" target="_blank" rel="noopener" href="https://data.worldbank.org/">Check it at the World Bank</a></div>
 <p id="toast" role="status"></p>
 <h2>Also that shape</h2>
 <div class="others" id="others"></div>
@@ -60,6 +60,6 @@
 </main>
 <footer><div class="wrap">Built by Benjamin Tan with an AI coding assistant, December 2026. Data: World Bank World Development Indicators via Gapminder, and Our World in Data (Ember, Energy Institute), CC BY 4.0. Values are lightly rounded. Not affiliated with any of them.</div></footer>
 <noscript><p class="wrap">This tool needs JavaScript to draw and match lines.</p></noscript>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
