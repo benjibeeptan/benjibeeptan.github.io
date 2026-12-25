@@ -6,7 +6,7 @@ const V3=THREE.Vector3,Q4=THREE.Quaternion,M4=THREE.Matrix4,cl=(x,a=0,b=1)=>Math
 const NT=9,_m=new M4(),_p=new V3(),_q=new Q4(),_s=new V3(),_a=new V3(),_z=new V3(0,0,-1);
 export const Lizard={
   lizard(){const S=this.S,a=Math.atan2(this.owner.x-this.pos.x,this.owner.z-this.pos.z),D=Math.min(S*6,Math.hypot(this.owner.x-this.pos.x,this.owner.z-this.pos.z)*.6),r=new Rig('liz'),L=this.world.HW-90;this.lizT=0;this.lizD=1;
-    Object.assign(r,{k:'mech',liz:1,nm:'Mecha Tokage',rig:r,kk:58,x:cl(this.pos.x+Math.sin(a)*D,-L,L),z:cl(this.pos.z+Math.cos(a)*D,-L,L),a:a+Math.PI,hp:8,cd:2.2,f:0,st:'rise',t:0,inv:4,intro:0,vx:0,vz:0,last:'',sh:0,y:-100,fr:0,jw:0});r.world(58);this.enemies.push(r);this.radio('rb_lizard',1);this.say('Something is under the road!');this.snd.real('thunder',1,.5);},
+    Object.assign(r,{k:'mech',liz:1,nm:'Mogzilla',rig:r,kk:58,x:cl(this.pos.x+Math.sin(a)*D,-L,L),z:cl(this.pos.z+Math.cos(a)*D,-L,L),a:a+Math.PI,hp:8,cd:2.2,f:0,st:'rise',t:0,inv:4,intro:0,vx:0,vz:0,last:'',sh:0,y:-100,fr:0,jw:0});r.world(58);this.enemies.push(r);this.radio('rb_lizard',1);this.say('Something is under the road!');this.snd.real('thunder',1,.5);},
   lizUp(){return this.enemies.some(e=>e.liz&&e.st!=='rag'&&!e.dead);},
   // up through the tarmac, roaring
   rise(e,dt){const K=e.kk,F=this.fx,d=e.t;e.t+=dt;const t=e.t,k=sm((t-1.2)/1.6),gy=Math.max(0,this.world.hill(e.x,e.z));e.y=gy-K*1.95*(1-k);this.shake(.35*(1-cl(t-2.8)));const on=x=>d<x&&t>=x;
@@ -14,7 +14,7 @@ export const Lizard={
     if(t<2.9&&Math.random()<dt*30){const a=rnd(6.28),q=K*rnd(.2,.55);F.dust(e.x+Math.cos(a)*q,gy,e.z+Math.sin(a)*q,K*.2,3,[.5,.44,.38]);F.rocks(e.x+Math.cos(a)*q,gy+2,e.z+Math.sin(a)*q,K*.12,4,Math.cos(a)*K*.5,K*(.7+k),Math.sin(a)*K*.5,[.33,.31,.29]);}
     if(on(.05)||on(.6)||on(1.2)){for(let i=0;i<4;i++)this.ruin.stamp(3,e.x+rnd(-1,1)*K*.3,e.z+rnd(-1,1)*K*.3,K*(.5+t*.35));this.snd.real('crumble',1,.6,[e.x,e.z],{reach:80});}
     if(on(1.2)){this.snd.play('boom',1,.5);F.ring(e.x,gy+3,e.z,K*1.4);for(let i=0;i<5;i++)this.ruin.fire(e.x+rnd(-1,1)*K*.8,.2,e.z+rnd(-1,1)*K*.8,rnd(3,6),90);const T=[];this.world.near(this.world.bcell,e.x,e.z,K*.7,b=>{if(b.top>0)T.push(b);});for(const b of T)this.hitB(b,0,new V3(b.x-e.x,20,b.z-e.z).setLength(K*.6));}
-    if(on(2.7)){this.snd.real('roar',1.6,.62);this.snd.real('blizard',1.4,.8);this.pop_('Mecha Tokage!',1);this.say('A robot lizard?! Hit it with Skytree!');this.ui.boss(1,false,e.nm);F.ring(e.x,K*1.3,e.z,K*1.6,[1,.4,.8]);this.jolt(2);}
+    if(on(2.7)){this.snd.real('roar',1.6,.62);this.snd.real('blizard',1.4,.8);this.pop_('Mogzilla!',1);this.say('A robot lizard?! Hit it with Skytree!');this.ui.boss(1,false,e.nm);F.ring(e.x,K*1.3,e.z,K*1.6,[1,.4,.8]);this.jolt(2);}
     e.jw=sm((t-2.6)/.2)*(1-sm((t-3.9)/.3));e.fr=e.jw;if(t>4.2){e.st='arm';e.t=0;e.inv=0;}e.world(K);this.tail(e,dt);},
   // a rope of plates: it drags behind, or whips straight when it spins
   tail(e,dt){if(e.rag&&(e.st==='tum'||e.st==='rag'))this.ph.mat(e.rag.B.torso,e.J.torso);const K=e.kk,J=e.J.torso,L=.235*K,T=e.tl||(e.tl=Array.from({length:NT+1},()=>new V3())),O=e.to||(e.to=T.map(()=>new V3())),gy=Math.max(0,this.world.hill(e.x,e.z));_p.set(0,-.10,-.12).multiplyScalar(K).applyMatrix4(J);_a.set(0,-.35,-1).transformDirection(J);const first=!e.tOn;e.tOn=1;

@@ -8,13 +8,13 @@ const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 // each stick: how its model sits along x, where the jaws grip, its thickness
 const RZ=new M4().makeRotationZ(-Math.PI/2);
 export const STICKS=[
-  {name:'a twig',len:.84,grip:.42,rad:.04,parts:[['stick0',new M4()]],mass:1},
-  {name:'a bamboo pole',len:4.6,grip:2.3,rad:.09,parts:[['stick1',new M4().makeScale(4.6/3,1.15,1.15),0,1.5]],mass:1},
-  {name:'a cherry tree',len:6.2,grip:1.5,rad:.30,tree:1,parts:[['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.5,0,0)),0],['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.5,0,0)),1]],mass:1},
-  {name:'a street light',len:7.4,grip:3.3,rad:.22,parts:[['lamp',RZ.clone().premultiply(new M4().makeTranslation(-3.3,0,0))]],mass:1},
-  {name:'the train',len:56.4,grip:28.2,rad:1.4,parts:[['train',new M4().makeRotationY(Math.PI/2).premultiply(new M4().makeTranslation(0,-1.9,0))]],mass:1,train:1},
-  {name:'Tokyo Tower',len:130,grip:97,drag:11,rad:3.4,parts:[['tokyotower',RZ.clone().premultiply(new M4().makeTranslation(-97,0,0))]],mass:1,taper:1},
-  {name:'Skytree',len:250,grip:182,drag:10,rad:5,parts:[['skytree',RZ.clone().premultiply(new M4().makeTranslation(-182,0,0))]],mass:1,taper:1}];
+  {name:'a twig',len:.84,grip:.42,rad:.04,bite:.034,parts:[['stick0',new M4()]],mass:1},
+  {name:'a bamboo pole',len:4.6,grip:2.45,rad:.09,bite:.060,parts:[['stick1',new M4().makeScale(4.6/3,1.15,1.15),0,1.5]],mass:1},
+  {name:'a cherry tree',len:6.2,grip:1.15,rad:.30,bite:.26,tree:1,parts:[['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.15,0,0)),0],['cherry1',RZ.clone().premultiply(new M4().makeTranslation(-1.15,0,0)),1]],mass:1},
+  {name:'a street light',len:7.4,grip:2.5,rad:.22,bite:.075,parts:[['lamp',RZ.clone().premultiply(new M4().makeTranslation(-2.5,0,0))]],mass:1},
+  {name:'the train',len:56.4,grip:28.2,rad:1.4,bite:1.75,parts:[['train',new M4().makeRotationY(Math.PI/2).premultiply(new M4().makeTranslation(0,-1.9,0))]],mass:1,train:1},
+  {name:'Tokyo Tower',len:130,grip:72,drag:11,rad:3.4,bite:3.1,parts:[['tokyotower',RZ.clone().premultiply(new M4().makeTranslation(-72,0,0))]],mass:1,taper:1},
+  {name:'Skytree',len:250,grip:122,drag:10,rad:5,bite:6.6,parts:[['skytree',RZ.clone().premultiply(new M4().makeTranslation(-122,0,0))]],mass:1,taper:1}];
 export class Phys{
   static async init(){await R.init();}
   constructor(){this.w=new R.World({x:0,y:-9.8,z:0});this.w.timestep=1/60;const f=this.w.createRigidBody(R.RigidBodyDesc.fixed());this.w.createCollider(R.ColliderDesc.cuboid(4000,10,4000).setTranslation(0,-10,0).setFriction(.9).setCollisionGroups(grp(STAT,DYN|STICK|RAG)),f);

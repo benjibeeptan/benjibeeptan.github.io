@@ -5,7 +5,7 @@ const X=new V3(),Y=new V3(),Z=new V3(),UP=new V3(0,1,0),M=new THREE.Matrix4(),_v
 export const Drag={
   // where the jaws want the tower to point. It trails off to one side, swings with the head, and lags like the weight it is
   aimDrag(s,mp,q,dt){const rt=this.ph.rate,S=this.S,g=this.gaze,T=this.dg||(this.dg={});if(T.i!==s.i||s.t<.05){T.i=s.i;T.sd=T.sd||1;T.a=null;}
-    if(Math.abs(g.y)>.45)T.sd=Math.sign(g.y);T.sm=(T.sm??T.sd)+(T.sd-(T.sm??T.sd))*(1-Math.exp(-dt*2.2));const want=this.yaw+(this.tw||0)+Math.PI+T.sm*.55+g.y*1.15;if(T.a==null)T.a=want;
+    if(Math.abs(g.y)>.45)T.sd=Math.sign(g.y);T.sm=(T.sm??T.sd)+(T.sd-(T.sm??T.sd))*(1-Math.exp(-dt*2.2));const want=this.yaw+(this.tw||0)+Math.PI+T.sm*.88+g.y*1.15;if(T.a==null)T.a=want;
     // follow the turn the long way round when the body spins, never by the short cut
     T.last=T.last??want;let d=want-T.last;d=wrap(d);T.goal=(T.goal??T.a)+d;T.last=want;const e=T.goal-T.a,m=13*rt;T.v=cl(e*7*rt**.5,-m,m);T.a+=T.v*dt;if(Math.abs(e)>9){T.goal=T.a+wrap(e);}
     const L=s.s.grip,lift=Math.max(0,g.p)*S*1.5,gy=Math.max(0,this.world.hill(mp.x+Math.sin(T.a)*L*.9,mp.z+Math.cos(T.a)*L*.9));const sp=cl((mp.y-gy-s.s.drag-lift)/L,-.6,.8),cp=Math.sqrt(1-sp*sp);
