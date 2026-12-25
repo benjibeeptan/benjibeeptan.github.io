@@ -101,3 +101,7 @@ label{position:absolute;clip-path:inset(50%)}
 #thumb .f,.key .f{fill:var(--paper);stroke-width:1}
 @media(max-width:700px){.touch #clock{top:78px}}
 #howD .key svg{width:24px;height:24px;stroke:var(--paper);stroke-width:3}#howD .key .f{fill:var(--paper);stroke-width:1}
+#cap{position:absolute;left:0;top:0;max-width:min(300px,64vw);width:max-content;background:var(--paper);color:var(--ink);border-radius:18px;padding:7px 15px;font-weight:900;font-size:19px;line-height:1.2;text-align:center;opacity:0;transition:opacity .15s;will-change:transform}#cap.on{opacity:1}#cap:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}@media(max-width:700px){#cap{font-size:16px;padding:6px 12px}}
+/* phone held upright: the bill and clock sit top right, a boss top left, talk below them */
+@media(max-width:700px){.touch #bubble{top:118px}.touch #radio{top:178px}.touch #multi,.touch #feed{top:226px}.touch #bossbar{top:18px;left:16px;width:46vw;transform:none;text-align:left}.touch #hint{top:178px}}
+@media(max-width:700px){.touch #radio{top:186px}.touch #multi,.touch #feed{top:250px}.touch #bossbar{width:40vw}.touch #bossbar span{font-size:15px}}

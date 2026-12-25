@@ -1,0 +1,20 @@
+// What people in the street say. One person speaks at a time, and what they say fits what just happened to them.
+// Groups are the takes in music/ben.json?v=15: t_* are the jokes from the voice lab, b* are the first recordings.
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const WHY={
+  launch:(g)=>[['t_fly',4],['bfly',3],['t_big',g.S>8?1:0],['bpan',1.2]],
+  land:()=>[['t_land',4],['bleg',2.5],['bland',1]],
+  car:()=>[['t_car',4],['bcar',3]],
+  house:()=>[['t_house',4],['bpan',.6]],
+  fire:()=>[['t_fire',6],['bpan',.8]],
+  flee:(g)=>{const big=g.S>3?1:0,c=g.phase==='carry';return[['t_what',3],['t_calm',.8],['t_big',big*3],['bdog',big*2.5],['bback',c?1.5:.4],['btrain',c&&g.stage===4?5:0],['t_stick',c?3:0],['t_tower',c&&g.stage===5?5:0],['bpan',1.4]];},
+  cute:()=>[['t_small',3],['baww',2.5],['bhey',.6]],
+};
+export const Street={
+  // r says something about `why`. False if somebody else is talking or nothing fits
+  shout(why,r,p=0){const s=this.snd;if(!s.free(p))return false;const T=this.gT||(this.gT={}),L=WHY[why](this).filter(([g,w])=>w>0&&s.has(g)).map(([g,w])=>[g,w*cl((this.t-(T[g]??-99))/22,.04)]);let n=0;for(const q of L)n+=q[1];if(!n)return false;n*=Math.random();for(const[g,w]of L)if((n-=w)<=0){const l=s.talk(g,[r.x,r.z],{who:r,p});if(l)T[g]=this.t;return!!l;}return false;},
+  // somebody nearby always has an opinion
+  chatter(dt){if(this.mode!=='play'||(this.shT=(this.shT||0)-dt)>0)return;this.shT=.4;if(!this.snd.free(0))return;const p=this.pos,S=this.S,sx=Math.sin(this.camYaw),cz=Math.cos(this.camYaw),L=[];
+    for(const r of this.people){if(!r.on||r.st!=='flee')continue;const dx=r.x-p.x,dz=r.z-p.z,d=Math.hypot(dx,dz);if(d>14+S*6)continue;const front=dx*sx+dz*cz>-S*.5;L.push([d*(front?1:2.5)*(.7+Math.random()*.6),r]);}
+    if(!L.length)return;L.sort((a,b)=>a[0]-b[0]);if(this.snd.has('t_fire'))for(const[,r]of L.slice(0,12))if(this.ruin.f.some(f=>Math.hypot(f.x-r.x,f.z-r.z)<4+f.s))return this.shout('fire',r);this.shout('flee',L[0][1]);},
+};
