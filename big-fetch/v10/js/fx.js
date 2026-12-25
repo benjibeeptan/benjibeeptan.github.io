@@ -22,7 +22,7 @@ export class FX{
   sparks(x,y,z,v,n=8,c=[1,.7,.25]){for(let i=0;i<n;i++){const a=Math.random()*6.28,b=Math.random()*1.2-.2;this.add(2,x,y,z,v*.07,{vx:Math.cos(a)*v*(.5+Math.random()),vy:b*v,vz:Math.sin(a)*v*(.5+Math.random()),g:v*1.6,dr:.8,l:.4+Math.random()*.4,c,a:1});}}
   ring(x,y,z,s,c=[1,.95,.85]){this.add(4,x,y,z,s*.4,{gr:s*3.4,dr:0,l:.4,c,a:.7});}
   rocks(x,y,z,s,n,vx,vy,vz,col,r=.5){for(let i=0;i<n;i++){if(this.rock.length>900)this.rock.shift();const q=()=>(Math.random()-.5);const k=s*(.25+Math.random()*Math.random()*.9);this.rock.push({x:x+q()*s*2*r*2,y:Math.max(.1,y+q()*s*2),z:z+q()*s*2*r*2,vx:vx+q()*s*3.2,vy:vy+Math.random()*s*2.2,vz:vz+q()*s*3.2,s:k,rx:Math.random()*6,ry:Math.random()*6,wx:q()*9,wy:q()*9,t:0,l:3+Math.random()*3,k:Math.random()<.42?0:Math.random()<.5?1:Math.random()<.5?2:3,c:col,b:0});}}
-  rubble(M,k,c){if(this.rub.length>520)this.rub.shift();this.rub.push([M.clone().elements,k,c]);}
+  rubble(M,k,c){if(this.rub.length>1300)this.rub.shift();this.rub.push([M.clone().elements,k,c]);}
   update(dt,g,grav,groundY){const P=this.p,A=this.A.array,B=this.B.array,C=this.C.array;let n=0;
     for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;if(p.t>p.l){P[i]=P[P.length-1];P.pop();continue;}const d=Math.exp(-p.dr*dt);p.vx*=d;p.vy=p.vy*d-p.g*dt;p.vz*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.s+=p.gr*dt*(1-p.t/p.l);p.r+=p.w*dt;}
     const cp=U.uCam.value;P.sort((a,b)=>((b.x-cp.x)**2+(b.z-cp.z)**2)-((a.x-cp.x)**2+(a.z-cp.z)**2));

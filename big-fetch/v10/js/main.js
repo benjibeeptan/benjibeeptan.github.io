@@ -4,7 +4,7 @@ import { COATS } from './dog.js';
 const $=i=>document.getElementById(i),B=document.body,Q=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer:coarse)').matches||Q.has('touch');if(touch)B.classList.add('touch');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bigfetch-'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('bigfetch-'+k,JSON.stringify(v));}catch{}}};
-const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:85,small:.013,crowd:26,cars:14,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:120,small:.009,crowd:44,cars:22,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9},high:{shadow:3072,msaa:4,bloom:6,fur:22,fx:700,near:165,small:.006,crowd:64,cars:32,bodies:130,tops:9,rock:13,rags:9,pr:2,res:1}};
+const TIERS={low:{shadow:1024,msaa:0,bloom:4,fur:11,fx:300,near:85,small:.013,crowd:26,cars:14,bodies:50,tops:3,rock:6,rags:4,pr:1.5,res:.8,tex:512,ruin:1024,fires:46,motes:260,drops:1100},mid:{shadow:2048,msaa:2,bloom:5,fur:16,fx:480,near:120,small:.009,crowd:44,cars:22,bodies:85,tops:6,rock:9,rags:6,pr:1.5,res:.9,tex:512,ssr:1,ruin:2048,fires:80,motes:500,drops:2200},high:{shadow:3072,msaa:4,bloom:6,fur:22,fx:700,near:165,small:.006,crowd:64,cars:32,bodies:130,tops:9,rock:13,rags:9,pr:2,res:1,tex:1024,ssr:1,ruin:2048,fires:130,motes:800,drops:3600}};
 const tier=Q.get('q')||(touch?'low':'high');const q={...TIERS[tier],keep:Q.has('keep')};
 const fmtY=n=>n>=1e12?'¥'+(n/1e12).toFixed(2)+' trillion':n>=1e9?'¥'+(n/1e9).toFixed(1)+' billion':n>=1e6?'¥'+Math.round(n/1e6)+' million':'¥'+Math.round(n).toLocaleString('en');
 const short=n=>n>=1e12?'¥'+(n/1e12).toFixed(1)+' tn':n>=1e9?'¥'+(n/1e9).toFixed(n<1e10?1:0)+' bn':n>=1e8?'¥'+Math.round(n/1e6)+' m':'¥'+Math.round(n).toLocaleString('en');
@@ -19,7 +19,7 @@ const ui={side:touch&&innerWidth<innerHeight?0:1,
   radio(s){const h=$('radio');h.lastChild.textContent=s;h.classList.add('on');clearTimeout(ui.rT);ui.rT=setTimeout(()=>h.classList.remove('on'),3600);},
   hint(s,d=4500){const h=$('hint');h.textContent=s;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),d);},
   nudge(){const b=$('bottom');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');},
-  level(i){ui.pop(['','Growing boy!','Bigger!','Even bigger!','Much bigger!','Enormous!','Colossal!'][i]);if(i===1)ui.hint(touch?'Tap Dash to dart, hold it to sprint. Snacks refill it':'Click to dash, hold to sprint. Snacks refill your zoomies',6000);if(i===2)ui.hint(touch?'Drag the right side to swing the stick':'Flick the cursor to swing the stick',5000);},
+  level(i){ui.pop(['','Growing boy!','Bigger!','Even bigger!','Much bigger!','Enormous!','Colossal!'][i]);if(i===1)ui.hint(touch?'Tap Dash to dart, hold it to sprint. Snacks refill it':'Shift to dash, hold it to sprint. Snacks refill your zoomies',6000);if(i===2)ui.hint(touch?'Drag the right side to swing the stick':'Flick the cursor to swing the stick',5000);},
   split(i,t){const B=store.get('splits',null),c=$('clock'),e=c.lastElementChild,d=B&&B[i]!=null?t-B[i]:null;e.textContent=LEG[i]+' '+(d==null?fmtT(t):fmtD(d));e.className=d==null?'':d<=0?'up':'dn';c.classList.add('split');clearTimeout(ui.cT);ui.cT=setTimeout(()=>c.classList.remove('split'),5000);},
   boss(v){$('bossbar').classList.toggle('on',v!=null);if(v!=null)$('bossbar').querySelector('b').style.width=Math.max(0,v*100)+'%';},
   nap(on){$('napM').classList.toggle('on',on);$('napM').firstElementChild.textContent=on?`${name} needs a nap.`:'';},
@@ -33,7 +33,7 @@ async function boot(){
   g=new Game(cv,ui,q);window.game=g;await g.load(p=>$('load').firstElementChild.style.width=p*100+'%');g.dog.coat(coat);
   $('coats').innerHTML=Object.entries(COATS).map(([k,c])=>`<button role="radio" aria-checked="${k===coat}" aria-label="${c.name}" title="${c.name}" data-k="${k}" style="background:linear-gradient(135deg,${c.base} 55%,${c.white} 56%)"></button>`).join('');
   $('coats').onclick=e=>{const k=e.target.dataset.k;if(!k)return;coat=k;store.set('coat',k);g.dog.coat(k);$('coats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===k));};
-  $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Double tap W to sprint. Click to dash, right click or C to belly slide. Space to jump. E to bark. Flick the mouse to swing the stick.';
+  $('nm').value=name;$('keys').textContent=touch?'Left thumb runs. Right thumb swings the head. Dash and Jump are on the right.':'WASD to run. Shift to dash and sprint. Q to belly slide. Space to jump. E to bark. Flick the cursor to swing the stick.';
   g.update(1/60);g.render(1/60);B.classList.remove('loading');B.classList.add('ready');addEventListener('resize',()=>{ui.side=touch&&innerWidth<innerHeight?0:1;g.resize();});window.ready=1;g.snd.preload();addEventListener('pointerdown',()=>g.snd.start(),{once:true});if(!Q.has('manual'))requestAnimationFrame(loop);if(sessionStorage.getItem('bigfetch-go')){sessionStorage.removeItem('bigfetch-go');addEventListener('keydown',()=>g.snd.start(),{once:true});start();}
 }
 let last=0,slow=0,fast=0,res=q.res,acc=0;
