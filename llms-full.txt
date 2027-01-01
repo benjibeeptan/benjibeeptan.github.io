@@ -756,3 +756,9 @@ Analyst (real estate): $125k-$165k (Robert Walters Salary Guide 2026); Asset man
 https://benjibeeptan.github.io/same-shape/
 
 A free, fun way to review and reflect on your 2026. Draw how each month went as one line, and it finds the country whose real history has the same shape, with links to find out why. 64 statistics, 200 countries and territories, back to 1960. No account.
+
+## Big Fetch
+
+https://benjibeeptan.github.io/big-fetch/
+
+Free 3D browser game. You're a Shiba puppy in a mini Tokyo, fetching bigger and bigger sticks, from a twig to Skytree. There's no swing button: you move your head and the stick follows by real physics. Works on laptops and phones. No account.
