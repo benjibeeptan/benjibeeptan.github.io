@@ -1,0 +1,25 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Last Way Home: plan a night out in Sydney and get everyone back</title>
+<meta name="description" content="Plan a night out in Sydney with your mates. See when to leave, whose house is best for pres, what the night costs, and how everyone gets home the later you stay.">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#2232d6">
+<link rel="icon" href="icon.svg"><link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head><body data-tab="night"><a class="skip" href="#main">Skip to the plan</a>
+<header><div class="in"><a class="brand" href="./">Last Way Home</a><button id="share" class="btn hl">Send link</button></div></header>
+<main id="main"><h1 class="vh">Plan a night out in Sydney and get everyone home</h1>
+<section class="top"><div><label class="vh" for="pname">Name of the night</label><input id="pname" maxlength="40" autocomplete="off"><div class="meta"><label>Date <select id="pdate"></select></label><button class="link" id="fresh">Start my own</button></div></div><p id="demo" class="note" hidden>made-up mates, real timetable</p></section>
+<nav class="tabs" aria-label="Sections"><button data-t="night" aria-pressed="true">The night</button><button data-t="plan" aria-pressed="false">Stops</button><button data-t="crew" aria-pressed="false">Crew</button></nav>
+<div class="cols"><div class="edit">
+<section class="pane plan"><h2>Stops</h2><ol id="stops"></ol><button class="add" id="addstop">Add a stop</button></section>
+<section class="pane crew"><h2>Crew</h2><ul id="crew"></ul><button class="add" id="addme">Add someone</button></section></div>
+<div class="see">
+<section class="map" aria-label="Map of ways home"><canvas id="map"></canvas><div class="say"><p id="saytime"></p><p id="sayline" aria-live="polite"></p></div><p class="key"><i class="k1"></i>home within 40 min<i class="k2"></i>75<i class="k3"></i>2 hours</p>
+<div class="slide"><label for="leave">Leave the last stop at</label><input type="range" id="leave" step="10"><div class="ends"><span id="l0"></span><span id="l1"></span></div></div></section>
+<section id="warn"></section>
+<section><h2><span class="mark">The later you stay</span></h2><p class="sub">Each row is one person's way home. Tap a time to move the whole plan.</p><div id="strips"></div><p class="legend"><i class="rail"></i>train or metro<i class="bus"></i>bus, ferry or light rail<i class="slow"></i>slow, over 75 min<i class="none"></i>nothing useful</p></section>
+<section id="ridebox" hidden><h2>Split a ride</h2><p class="sub">Pick who's getting in. You'll see the drop-off order, a rough price and a fair share each.</p><label class="rf">From <select id="rfrom"></select></label><div id="rwho" role="group" aria-label="Who's in the car"></div><div id="rmode" role="group" aria-label="How to split"></div><div id="rout" aria-live="polite"></div></section>
+<section id="hostbox" hidden><h2>Best house for pres</h2><div id="hosts"></div></section>
+<section><h2>How the night runs</h2><ol id="run"></ol></section>
+<section><h2>What it costs</h2><div class="scroll"><table id="cost"></table></div><p class="sub" id="costnote"></p></section>
+</div></div></main>
+<footer><p>Timetables: Transport for NSW open data, <span id="built"></span>, used under CC BY. Delays and late changes aren't included, so check <a href="https://transportnsw.info/trip" rel="noopener">Trip Planner</a> before you rely on a last service. Places and roads: Overture Maps Foundation and OpenStreetMap contributors. Rideshare prices are estimates, and Uber sets the real one on the night.</p><p>If you've had anything to drink, don't drive. In an emergency call 000.</p><p>Made by <a href="https://benjibeeptan.github.io/">Benji Tan</a></p></footer>
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog><div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script></body></html>
